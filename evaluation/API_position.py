@@ -14,7 +14,8 @@ load_dotenv(PROJECT_ROOT / ".env", override=False)
 
 def _get_deepseek_client():
     api_key = (
-        os.environ.get("DEEPSEEK_API_KEY")
+        os.environ.get("AMOVE_LLM_API_KEY")
+        or os.environ.get("DEEPSEEK_API_KEY")
         or os.environ.get("SCVUM_LLM_API_KEY")
         or os.environ.get("APIPILOT_LLM_API_KEY")
         or os.environ.get("OPENAI_API_KEY")

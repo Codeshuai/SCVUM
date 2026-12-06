@@ -27,7 +27,7 @@ def _json_mode_unsupported(error):
 
 def get_api_key():
     """Resolve server-side LLM API key strictly from environment variables."""
-    for env_name in ('SCVUM_LLM_API_KEY', 'APIPILOT_LLM_API_KEY', 'DEEPSEEK_API_KEY', 'OPENAI_API_KEY'):
+    for env_name in ('AMOVE_LLM_API_KEY', 'SCVUM_LLM_API_KEY', 'APIPILOT_LLM_API_KEY', 'DEEPSEEK_API_KEY', 'OPENAI_API_KEY'):
         value = os.environ.get(env_name, '').strip()
         if value:
             return value
