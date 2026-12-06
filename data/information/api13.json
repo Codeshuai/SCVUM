@@ -1,0 +1,344 @@
+[
+  {
+    "title": "鼠标按键处理行为变更",
+    "reason": "在开发者为组件配置鼠标事件后，若在组件区域内按下鼠标非左键并拖拽至组件区域外释放，此时将无法接收到按键释放事件，这可能导致事件配对失败，进而引发应用程序行为异常。此变更确保开发者能够接收到匹配的按键按下与释放事件。",
+    "advice": "默认行为变更，应注意变更后的行为是否对整体应用逻辑产生影响。",
+    "API information": [
+      {
+        "API": "onMouse",
+        "before": "在开发者为组件配置了鼠标事件后，如果在组件区域内按下鼠标非左键，并将鼠标移动至组件区域外再释放按键，此时将无法接收到按键释放事件。",
+        "after": "在开发者为组件配置了鼠标事件后，如果在组件区域内按下鼠标非左键，并将鼠标移动至组件区域外再释放按键，此时可以接收到按键释放事件。",
+        "API level": "8"
+      },
+      {
+        "API": "OH_NativeXComponent_GetMouseEvent",
+        "before": "在开发者为组件配置了鼠标事件后，如果在组件区域内按下鼠标非左键，并将鼠标移动至组件区域外再释放按键，此时将无法接收到按键释放事件。",
+        "after": "在开发者为组件配置了鼠标事件后，如果在组件区域内按下鼠标非左键，并将鼠标移动至组件区域外再释放按键，此时可以接收到按键释放事件。",
+        "API level": "8"
+      },
+      {
+        "API": "registerNodeEvent(NODE_ON_MOUSE)",
+        "before": "在开发者为组件配置了鼠标事件后，如果在组件区域内按下鼠标非左键，并将鼠标移动至组件区域外再释放按键，此时将无法接收到按键释放事件。",
+        "after": "在开发者为组件配置了鼠标事件后，如果在组件区域内按下鼠标非左键，并将鼠标移动至组件区域外再释放按键，此时可以接收到按键释放事件。",
+        "API level": "8"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b112#鼠标按键处理行为变更"
+  },
+  {
+    "title": "动画接口在播放次数为无限循环时的行为变更",
+    "reason": "非动画的闭包函数修改状态变量，存在被带入无限循环动画的风险，产生预期外的无限循环动画且无法停止。",
+    "advice": "为了创建无限循环的动画，必须明确地将修改操作置于动画接口（例如：无限循环的animateTo）的闭包函数内。\n\nanimateTo适配前：\n\n@Entry\n@Component\nstruct Example {\n  @State rotateAngle: number = 0\n  @State wid: number = 100\n  @State color: Color = Color.Red\n\n  build() {\n    Column() {\n      Column()\n        .size({width: 100, height: 100})\n        .backgroundColor(this.color)\n      Button('animate')\n        .margin(50)\n        .rotate({ x: 0, y: 0, z: 1, angle: this.rotateAngle })\n        .onSizeChange((oldValue: SizeOptions, newValue: SizeOptions)=>{\n          // animateTo前修改wid时的布局同步的触发了onSizeChange事件，也会被带入无限循环动画中\n          // 产生背景色的无限循环动画\n          if (Number(newValue.width) >= 150) {\n            this.color = Color.Blue;\n          } else {\n            this.color = Color.Red;\n          }\n        })\n        .onClick(()=>{\n          this.wid = 200;\n          animateTo({\n            iterations: -1, // 设置-1表示动画无限循环\n            playMode: PlayMode.Alternate,\n          }, () => {\n            this.rotateAngle = 90\n          })\n        })\n    }.width('100%').margin({ top: 5 })\n  }\n}\n\nanimateTo适配后：\n\n@Entry\n@Component\nstruct Example {\n  @State rotateAngle: number = 0\n  @State wid: number = 100\n  @State color: Color = Color.Red\n\n  build() {\n    Column() {\n      Column()\n        .size({width: 100, height: 100})\n        .backgroundColor(this.color)\n      Button('animate')\n        .margin(50)\n        .rotate({ x: 0, y: 0, z: 1, angle: this.rotateAngle })\n        .onSizeChange((oldValue: SizeOptions, newValue: SizeOptions)=>{\n          // onSizeChange为同步回调，最好不在同步回调中直接修改状态变量。  \n        })\n        .onClick(()=>{\n          this.wid = 200;\n          // 如果不需要产生color的动画则在动画外直接修改color，this.color = Color.Blue，而不是在同步回调中\n          animateTo({\n            iterations: -1, // 设置-1表示动画无限循环\n            playMode: PlayMode.Alternate,\n          }, () => {\n            this.rotateAngle = 90\n            // 如果需要产生color的动画则在此处加上this.color = Color.Blue，将color的改变放在动画闭包中\n          })\n        })\n    }.width('100%').margin({ top: 5 })\n  }\n}",
+    "API information": [
+      {
+        "API": "animateTo",
+        "before": "在调用无限循环动画接口（例如：无限循环的animateTo）时，首次布局过程中触发的同步回调里所做的修改，会被纳入无限循环动画中，从而产生多余的动画。",
+        "after": "在调用无限循环动画接口（例如：无限循环的animateTo）时，首次布局过程中触发的同步回调里所做的修改，系统至多做2次额外刷新保护，避免动画前的同步回调被纳入无限循环动画中，对于2次额外刷新仍不能保护住的同步回调，和原行为一致也会产生无限循环动画。",
+        "API level": "7"
+      },
+      {
+        "API": "animateToImmediately",
+        "before": "在调用无限循环动画接口（例如：无限循环的animateTo）时，首次布局过程中触发的同步回调里所做的修改，会被纳入无限循环动画中，从而产生多余的动画。",
+        "after": "在调用无限循环动画接口（例如：无限循环的animateTo）时，首次布局过程中触发的同步回调里所做的修改，系统至多做2次额外刷新保护，避免动画前的同步回调被纳入无限循环动画中，对于2次额外刷新仍不能保护住的同步回调，和原行为一致也会产生无限循环动画。",
+        "API level": "12"
+      },
+      {
+        "API": "UIContext.keyframeAnimateTo",
+        "before": "在调用无限循环动画接口（例如：无限循环的animateTo）时，首次布局过程中触发的同步回调里所做的修改，会被纳入无限循环动画中，从而产生多余的动画。",
+        "after": "在调用无限循环动画接口（例如：无限循环的animateTo）时，首次布局过程中触发的同步回调里所做的修改，系统至多做2次额外刷新保护，避免动画前的同步回调被纳入无限循环动画中，对于2次额外刷新仍不能保护住的同步回调，和原行为一致也会产生无限循环动画。",
+        "API level": "11"
+      },
+      {
+        "API": "UIContext.animateTo",
+        "before": "在调用无限循环动画接口（例如：无限循环的animateTo）时，首次布局过程中触发的同步回调里所做的修改，会被纳入无限循环动画中，从而产生多余的动画。",
+        "after": "在调用无限循环动画接口（例如：无限循环的animateTo）时，首次布局过程中触发的同步回调里所做的修改，系统至多做2次额外刷新保护，避免动画前的同步回调被纳入无限循环动画中，对于2次额外刷新仍不能保护住的同步回调，和原行为一致也会产生无限循环动画。",
+        "API level": "11"
+      },
+      {
+        "API": "UIContext.animateToImmediately",
+        "before": "在调用无限循环动画接口（例如：无限循环的animateTo）时，首次布局过程中触发的同步回调里所做的修改，会被纳入无限循环动画中，从而产生多余的动画。",
+        "after": "在调用无限循环动画接口（例如：无限循环的animateTo）时，首次布局过程中触发的同步回调里所做的修改，系统至多做2次额外刷新保护，避免动画前的同步回调被纳入无限循环动画中，对于2次额外刷新仍不能保护住的同步回调，和原行为一致也会产生无限循环动画。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b112#动画接口在播放次数为无限循环时的行为变更"
+  },
+  {
+    "title": "系统对单应用最大创建UIAbility数量限制变更",
+    "reason": "系统防护机制增强，系统会针对设备上单应用最大创建UIAbility数量进行限制，如果数量超过限制，系统可能会将最早未使用的任务删除。",
+    "advice": "系统针对单应用有最大UIAbility数量限制机制，应用开发需保证正常使用情况下任务数量不超过系统限制；如果超过，再次启动新的UIAbility任务时系统会将最早未使用的任务删除，该情况下需保证删除最早的任务不影响应用正常功能。",
+    "API information": [
+      {
+        "API": "任务管理规格",
+        "before": "单应用最大创建UIAbility数量限制为128",
+        "after": "手机及平板单应用最大创建UIAbility数量限制默认为10，具体限制数由产品配置。当单个应用创建UIAbility数量超过限制时，再次启动新的任务系统可能会将最早未使用的任务删除",
+        "API level": "不涉及"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b112#系统对单应用最大创建UIAbility数量限制变更"
+  },
+  {
+    "title": "onErrorReceive接口在首次加载woff等在线字体资源不再触发的行为变更",
+    "reason": "woff等在线字体资源首次加载时不再指定仅从缓存中读取。",
+    "advice": "默认行为变更，应注意变更后的行为是否对整体应用逻辑产生影响。",
+    "API information": [
+      {
+        "API": "web.d.ts的onErrorReceive接口",
+        "before": "首次加载woff等在线字体资源时，会触发错误码为-400（ERR_CACHE_MISS）的onErrorReceive回调。",
+        "after": "首次加载woff等在线字体资源时，不再触发错误码为-400（ERR_CACHE_MISS）的onErrorReceive回调。",
+        "API level": "8"
+      }
+    ],
+    "kit": "ArkWeb",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b112#onErrorReceive接口在首次加载woff等在线字体资源不再触发的行为变更"
+  },
+  {
+    "title": "PostCardAction的router事件允许拉起Ability类型范围变更",
+    "reason": "PostCardAction的router事件当前未对被拉起的Ability类型进行校验，但实际此事件应只允许拉起UIAbility，针对使用router事件拉起非UIAbility的场景，需要做安全加固。",
+    "advice": "应用侧使用PostCardAction接口的router事件拉起Ability时，需确保拉起的目标Ability属于UIAbility。若需要拉起其他类型的Ability，建议通过其他类型的事件，例如message事件， 跳转到FormExtensionAbility内处理。",
+    "API information": [
+      {
+        "API": "PostCardAction",
+        "before": "通过PostCardAction接口的router事件，可以拉起所有类型的Ability。",
+        "after": "通过PostCardAction接口的router事件，仅允许拉起UIAbility。",
+        "API level": "9"
+      }
+    ],
+    "kit": "Form Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b112#PostCardAction的router事件允许拉起Ability类型范围变更"
+  },
+  {
+    "title": "禁止Extension进程拉起启动框架",
+    "reason": "Extension进程不应拉起启动框架，启动框架是用于优化UIAbility启动时的一些启动任务，当Extension可以拉起启动框架时，可能会导致应用未启动便执行启动框架，导致一些代码在不应执行的时间点执行。",
+    "advice": "默认行为变更，应注意变更后的行为是否对整体应用逻辑产生影响。",
+    "API information": [
+      {
+        "API": "AppStartup启动框架模块默认行为",
+        "before": "Extension进程可以拉起启动框架并执行启动任务。",
+        "after": "Extension进程无法拉起启动框架，只有UIAbility可以拉起启动框架并执行启动任务。",
+        "API level": "12"
+      }
+    ],
+    "kit": "Ability Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b106#禁止Extension进程拉起启动框架"
+  },
+  {
+    "title": "convertXml模块未支持parentKey属性的行为变更",
+    "reason": "convertXml模块未实现parentKey属性，生成的object中不具有parentKey属性的值。",
+    "advice": "变更：convertToJSObject接口对xml字符串的入参进行解析时，可以正确设置parentKey属性的值。\nimport { convertxml } from '@kit.ArkTS';\n\nlet xml =\n  '<?xml version=\"1.0\" encoding=\"utf-8\"?>' +\n    '<note importance=\"high\" logged=\"true\">' +\n    '    <title>Happy</title>' +\n    '    <todo>Work</todo>' +\n    '    <todo>Play</todo>' +\n    '</note>';\nlet conv = new convertxml.ConvertXML()\nlet options: convertxml.ConvertOptions = {\n  trim: false,\n  declarationKey: \"_declaration\",\n  instructionKey: \"_instruction\",\n  attributesKey: \"_attributes\",\n  textKey: \"_text\",\n  cdataKey: \"_cdata\",\n  doctypeKey: \"_doctype\",\n  commentKey: \"_comment\",\n  parentKey: \"_parent\",\n  typeKey: \"_type\",\n  nameKey: \"_name\",\n  elementsKey: \"_elements\"\n}\nlet result: ESObject = conv.convertToJSObject(xml, options);\n\n// 变更前：result的值实际为： {\"_declaration\":{\"_attributes\":{\"version\":\"1.0\",\"encoding\":\"utf-8\"}},\"_elements\":[{\"_type\":\"element\",\"_name\":\"note\",\"_attributes\":{\"importance\":\"high\",\"logged\":\"true\"},\"_elements\":[{\"_type\":\"element\",\"_name\":\"title\",\"_elements\":[{\"_type\":\"text\",\"_text\":\"Happy\"}]},{\"_type\":\"element\",\"_name\":\"todo\",\"_elements\":[{\"_type\":\"text\",\"_text\":\"Work\"}]},{\"_type\":\"element\",\"_name\":\"todo\",\"_elements\":[{\"_type\":\"text\",\"_text\":\"Play\"}]}]}]}\n\n// 变更后：result的值实际为（新增parentKey属性）： {\"_declaration\":{\"_attributes\":{\"version\":\"1.0\",\"encoding\":\"utf-8\"}},\"_elements\":[{\"_type\":\"element\",\"_name\":\"note\",\"_attributes\":{\"importance\":\"high\",\"logged\":\"true\"},\"_elements\":[{\"_type\":\"element\",\"_name\":\"title\",\"_parent\":\"note\",\"_elements\":[{\"_type\":\"text\",\"_text\":\"Happy\"}]},{\"_type\":\"element\",\"_name\":\"todo\",\"_parent\":\"note\",\"_elements\":[{\"_type\":\"text\",\"_text\":\"Work\"}]},{\"_type\":\"element\",\"_name\":\"todo\",\"_parent\":\"note\",\"_elements\":[{\"_type\":\"text\",\"_text\":\"Play\"}]}]}]}\n\n// 对于开发者使用场景来说，不影响开发者使用。\n// 获取title标签的parentKey属性的方法是：result1[\"_elements\"][0][\"_elements\"][0]._parent \n// 变更前：获取title标签的parentKey属性为：undefined\n// 变更后：获取title标签的parentKey属性为实际值：note",
+    "API information": [
+      {
+        "API": "convertToJSObject(xml: string, options?: ConvertOptions): Object;",
+        "before": "convertToJSObject接口对xml字符串的入参进行解析时，无法设置parentKey属性的值。",
+        "after": "convertToJSObject接口对xml字符串的入参进行解析时，可以正确设置parentKey属性的值。",
+        "API level": "9"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b106#convertXml模块未支持parentKey属性的行为变更"
+  },
+  {
+    "title": "在字节码HAR中通过router.getState()获取的path内容变更",
+    "reason": "当开发者使用中间码HAR升级到字节码HAR时，通过router.getState()方法获取的path信息不正确。",
+    "advice": "当开发者在代码中有通过router.getState()使用path值时，需要根据获取到的内容进行整改。",
+    "API information": [
+      {
+        "API": "router.getState()",
+        "before": "当开发者使用的是源码HAR时使用router.getState()方法获取的是相对路径。通过router.getState()方法获取的path信息为\"../../../../library/src/main/ets/components/\"。当开发者把源码HAR升级为字节码HAR时，通过router.getState()方法获取的path信息为\"/__harDefaultPagePath__\"，不能获取正确的name和path值。当开发者使用的是中间码HAR时使用router.getState()方法获取的是相对路径。通过router.getState()方法获取的path信息为\"../../../../ + 哈希值 + library/src/main/ets/components/\"。当开发者把中间码HAR升级为字节码HAR时，通过router.getState()方法获取的path信息为\"/__harDefaultPagePath__\"，不能获取正确的name和path值。",
+        "after": "当开发者把源码HAR升级为字节码HAR时使用router.getState()方法获取的是绝对路径。通过router.getState()方法获取的path信息为\"library/src/main/ets/components/\"。当开发者把中间码HAR升级为字节码HAR时使用router.getState()方法获取的是绝对路径。通过router.getState()方法获取的path信息为\"library/src/main/ets/components/\"。",
+        "API level": "10"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b106#在字节码HAR中通过router.getState()获取的path内容变更"
+  },
+  {
+    "title": "禁止在转场动画过程中，更新消失节点的属性。",
+    "reason": "在转场动画过程中改变正在消失节点的属性，可能造成数据访问异常，产生crash。例如，动画过程中将data置为undefined，Text组件增加默认转场不会立即被删除，在更新状态时，数据访问异常产生crash。因此，需要变更为在转场动画过程中，禁止更新消失节点的属性。",
+    "advice": "如果要对转场动画过程中，消失的节点进行属性更新，应当在节点下树之前产生，而不是在消失过程中。\n\n示例：\n\n@Entry\n@Component\nstruct Index {\n  @State flag: Boolean = true;\n  @State color: Color = Color.Red;\n  build() {\n    Column(){\n      if (this.flag) {\n        Text('abc')\n          .transition(TransitionEffect.OPACITY)\n          .backgroundColor(this.color)\n      }\n\n      Button(\"play with animation\")\n        .onClick(()=>{\n          // 变更前，消失过程中的节点可以更新属性，Text组件的颜色在消失过程中变为蓝色\n          // animateTo({},()=>{\n          //   this.flag ? this.color = Color.Blue : this.color = Color.Red;\n          //   this.flag = !this.flag;\n          // })\n\n          // 变更后，消失过程中的节点无法更新属性，Text组件的颜色在消失过程中一直为红色\n          // 如果需要更新属性，使Text组件的颜色在消失过程中变为蓝色，应当在节点下树之前更新\n          animateTo({},()=>{\n            this.flag ? this.color = Color.Blue : this.color = Color.Red;\n          }) // 节点下树前改变颜色属性\n          animateTo({},()=>{\n            this.flag = !this.flag;\n          })\n        })\n        .width(\"100%\")\n        .padding(10)\n    }\n  }\n}",
+    "API information": [
+      {
+        "API": "transition属性",
+        "before": "转场动画过程中，正在消失的节点可以更新属性。",
+        "after": "转场动画过程中，禁止消失的节点更新属性。",
+        "API level": "10"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b106#禁止在转场动画过程中，更新消失节点的属性。"
+  },
+  {
+    "title": "优化getWindowProperties，增加返回值中drawableRect的实时性，调用行为变更",
+    "reason": "应用调用getWindowProperties可以获取窗口属性，返回的结构体中表示可绘制区域的字段为drawableRect，如果在on('windowSizeChange')回调中调用getWindowproperties，可能获得未更新的drawableRect。通过本次变更，在on('windowSizeChange')回调中同步更新windowRect和drawableRect，应用可基于此进行更加灵活的自绘制布局。",
+    "advice": "drawableRect字段从API 11开始提供。在API 11、API 12中，不建议使用该字段进行布局，可以基于windowRect进行布局。在API 13及之后的版本，建议使用该字段进行布局，可以获得精准的布局效果。",
+    "API information": [
+      {
+        "API": "getWindowProperties",
+        "before": "on('windowSizeChange')回调中调用getWindowProperties获取drawableRect，可能获得未更新的drawableRect。",
+        "after": "on('windowSizeChange')回调中调用getWindowProperties获取drawableRect，可以获取更新后的drawableRect。",
+        "API level": "11"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b106#优化getWindowProperties，增加返回值中drawableRect的实时性，调用行为变更"
+  },
+  {
+    "title": "RichEditor（富文本）从组件外拖入内容onWillChange、onDidChange回调变更",
+    "reason": "从组件外拖入内容时，onWillChange、onDidChange多回调了一次相同的内容，不符合实际文本变化情况。",
+    "advice": "默认行为变更，应注意变更后的行为是否对整体应用逻辑产生影响。",
+    "API information": [
+      {
+        "API": "onWillChange",
+        "before": "从组件外拖入内容时，onWillChange、onDidChange回调了两次同样的内容。",
+        "after": "从组件外拖入时，onWillChange、onDidChange回调一次。",
+        "API level": "12"
+      },
+      {
+        "API": "onDidChange",
+        "before": "从组件外拖入内容时，onWillChange、onDidChange回调了两次同样的内容。",
+        "after": "从组件外拖入时，onWillChange、onDidChange回调一次。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b106#RichEditor（富文本）从组件外拖入内容onWillChange、onDidChange回调变更"
+  },
+  {
+    "title": "RichEditor（富文本）onWillChange接口返回值变更",
+    "reason": "在添加Symbol时onWillChange接口返回值中缺少了SymbolId。",
+    "advice": "默认行为变更，应注意变更后的行为是否对整体应用逻辑产生影响。",
+    "API information": [
+      {
+        "API": "onWillChange",
+        "before": "在使用addSymbolSpan接口添加symbol时，onWillChange接口返回的RichEditorTextSpanResult中的value字段为空。",
+        "after": "在使用addSymbolSpan接口添加symbol时，onWillChange接口返回的RichEditorTextSpanResult中的value字段返回SymboId。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b106#RichEditor（富文本）onWillChange接口返回值变更"
+  },
+  {
+    "title": "RichEditor（富文本）TypingStyle默认字体大小变更",
+    "reason": "开发者在设置TypingStyle但是没有设置其中的字体大小时，TypingStyle的默认字体大小为14px，显示效果异常。",
+    "advice": "默认行为变更，应注意变更后的行为是否对整体应用逻辑产生影响。",
+    "API information": [
+      {
+        "API": "setTypingStyle",
+        "before": "开发者使用setTypingStyle接口设置TypingStyle但是没有设置其中的字体大小时，输入新的内容，新输入的文本字体大小为14px。",
+        "after": "开发者使用setTypingStyle接口设置TypingStyle但是没有设置其中的字体大小时，输入新的内容，新输入的文本字体大小为16fp。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b106#RichEditor（富文本）TypingStyle默认字体大小变更"
+  },
+  {
+    "title": "RichEditor（富文本）onDidChange接口变更",
+    "reason": "在用户执行删除操作，但实际未删除内容时（例如在aboutToDelete接口中拦截了删除操作），也回调了OnDidChange接口，不符合接口行为定义。",
+    "advice": "默认行为变更，应注意变更后的行为是否对整体应用逻辑产生影响。",
+    "API information": [
+      {
+        "API": "onDidChange",
+        "before": "在用户执行删除操作，但实际未删除内容时回调了OnDidChange接口。",
+        "after": "在用户执行删除操作，但实际未删除内容时不回调OnDidChange接口。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b106#RichEditor（富文本）onDidChange接口变更"
+  },
+  {
+    "title": "RichEditor（富文本）删除完成后光标位置变更",
+    "reason": "开发者在aboutToDelete回调中设置光标/选中区后，删除完成后，光标位置异常。",
+    "advice": "默认行为变更，应注意变更后的行为是否对整体应用逻辑产生影响。",
+    "API information": [
+      {
+        "API": "RichEditor",
+        "before": "1、开发者在aboutToDelete回调中设置光标，删除完成后，光标位置为开发者设置的光标位置。2、开发者在aboutToDelete回调中设置选中区，删除完成后，光标位置为开发者设置的选中区的右边界。",
+        "after": "开发者在aboutToDelete回调中设置光标/选中区，删除完成后，光标位置为被删除内容的起始索引位置。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b106#RichEditor（富文本）删除完成后光标位置变更"
+  },
+  {
+    "title": "国家、地区本地化名称变更",
+    "reason": "1、当前中国香港、中国澳门、中国台湾地区的本地化名称中使用逗号或空格作为分隔符，当多个国家并列时，存在歧义。\n2、巴勒斯坦国家名称在国际上已由\"巴勒斯坦领土\"变更为\"巴勒斯坦\"",
+    "advice": "不要对接口返回值做特殊判断，该接口返回值仅用于界面显示。",
+    "API information": [
+      {
+        "API": "i18n.System.getDisplayCountry",
+        "before": "使用逗号或者空格作为地区与归属地国家之间的分隔符。巴勒斯坦国家名称为\"巴勒斯坦领土\"",
+        "after": "使用将归属地国家放入地区后的小括号中，例如\"Hong Kong(China)\"。巴勒斯坦国家名称为\"巴勒斯坦\"",
+        "API level": "9"
+      }
+    ],
+    "kit": "Localization Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b106#国家、地区本地化名称变更"
+  },
+  {
+    "title": "日期时间段格式化在zh-Hant-HK下结果错误问题修改",
+    "reason": "当区域为zh-Hant-HK时，日期时间段格式化结果返回空字串。",
+    "advice": "不要对该接口的返回值做特殊的判断，该接口返回值仅用于界面显示。",
+    "API information": [
+      {
+        "API": "intl.DateTimeFormat.formatRange",
+        "before": "当区域为zh-Hant-HK时，日期时间段格式化结果返回空字串。",
+        "after": "当区域为zh-Hant-HK时，日期时间段格式化结果返回正确的格式化结果。",
+        "API level": "6"
+      }
+    ],
+    "kit": "Localization Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b106#日期时间段格式化在zh-Hant-HK下结果错误问题修改"
+  },
+  {
+    "title": "归属地获取接口对无效号码的归属计算错误问题修改",
+    "reason": "归属地获取接口在传入无效号码时，会返回PhoneNumberFormat对象创建时传入的地区作为号码归属地。",
+    "advice": "不要对该接口的返回值做特殊的判断，该接口返回值仅用于界面显示。",
+    "API information": [
+      {
+        "API": "i18n.PhoneNumberFormat.getLocationName",
+        "before": "归属地获取接口在传入无效号码时，会返回PhoneNumberFormat对象创建时传入的地区作为号码归属地。",
+        "after": "归属地获取接口在传入无效号码时，返回空字串。",
+        "API level": "9"
+      }
+    ],
+    "kit": "Localization Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b106#归属地获取接口对无效号码的归属计算错误问题修改"
+  },
+  {
+    "title": "系统支持国家地区列表变更",
+    "reason": "不丹当前不在系统支持的国家地区列表中。",
+    "advice": "不要对接口返回字符串数字的数量做强制判断。",
+    "API information": [
+      {
+        "API": "i18n.System.getSystemCountries",
+        "before": "系统支持的国家地区列表中不包含不丹。",
+        "after": "系统支持的国家地区列表中包含不丹。",
+        "API level": "9"
+      }
+    ],
+    "kit": "Localization Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b106#系统支持国家地区列表变更"
+  },
+  {
+    "title": "禁止bm命令进行跨用户操作",
+    "reason": "bm命令行工具未对sh调用方用户身份做校验，用户A可以通过bm命令安装、卸载其他用户空间下的应用，并且可以通过bm命令嗅探其他空间下已安装的应用，违反安全规范。",
+    "advice": "若要对其他用户下的应用执行bm命令行的相关操作，必须先切换至相应的用户，才能执行。",
+    "API information": [
+      {
+        "API": "bm命令行工具",
+        "before": "bm命令中install（安装）、uninstall（卸载）、dump（查询）、clean（清空缓存）等命令可以通过-u参数指定其他用户。",
+        "after": "bm命令中install、uninstall、dump、clean等命令通过-u参数指定其他用户无效，仅支持对当前用户下的应用进行相应操作。",
+        "API level": "不涉及"
+      }
+    ],
+    "kit": "工具",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b106#禁止bm命令进行跨用户操作"
+  }
+]

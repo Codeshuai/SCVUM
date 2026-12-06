@@ -1,0 +1,1505 @@
+[
+  {
+    "title": "Navigation嵌套使用时的生命周期行为优化",
+    "reason": "在嵌套使用Navigation的场景下,如果内层Navigation处于不可见的状态，不应该触发对应的onShown生命周期。",
+    "advice": "默认行为变更，应注意变更后的行为是否对整体应用逻辑产生影响。",
+    "API information": [
+      {
+        "API": "onShown()",
+        "before": "在嵌套Navigation的场景下如果内层的Navigation不可见，此时如果应用对不可见的Navigation进行栈操作，会触发对应的onShown生命周期。",
+        "after": "在嵌套Navigation的场景下如果内层的Navigation不可见，此时如果应用对不可见的Navigation进行栈操作，不会触发对应的onShown生命周期。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b071#Navigation嵌套使用时的生命周期行为优化"
+  },
+  {
+    "title": "禁止通过wantAgent拉起ExtensionAbility",
+    "reason": "三方应用创建拉起ExtensionAbility的wantAgent，并发送携带此wantAgent的通知。通过桌面点击通知拉起该ExtensionAbility，应用退出后，该ExtensionAbility进程无法退出从而影响功耗。",
+    "advice": "建议不要创建拉起ExtensionAbility的wantAgent，否则通过wantAgent的trigger接口拉起该ExtensionAbility会拉起失败。",
+    "API information": [
+      {
+        "API": "wantAgent.trigger接口",
+        "before": "三方应用创建拉起ExtensionAbility的wantAgent，并发送携带此wantAgent的通知。通过桌面点击通知可以拉起该ExtensionAbility。",
+        "after": "三方应用创建拉起ExtensionAbility的wantAgent，并发送携带此wantAgent的通知。通过桌面点击通知无法拉起该ExtensionAbility。",
+        "API level": "9"
+      }
+    ],
+    "kit": "Ability Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b071#禁止通过wantAgent拉起ExtensionAbility"
+  },
+  {
+    "title": "@ohos.file.photoAccessHelper相册添加资产、移除资产等接口行为变更",
+    "reason": "为了优化资产的保存逻辑，修改了媒体库对于“资产-相册”的对应关系。修改前一个图片/视频资源可以通过关系映射存在于多个逻辑相册中，修改后一张照片仅能归属一个实体相册。",
+    "advice": "接口使用方式没有变化，开发者在调用接口过程中无需额外适配，但接口行为发生变化，开发者应当注意其关联变化并适当调整。\n1. 调用addAssets向相册添加照片后，并非将原照片加入到当前相册，而是将复制体添加到相册内。后续若想操作资产，应操作当前相册内的复制体资产。\n2. 调用removeAssets移除资产后，资产将到回收站中。\n3. 调用deleteAlbums删除相册，会将相册内资产一并放到回收站。\n4. 调用setAlbumName和commitModify修改相册名称，会将原相册删除再新建一个新的改名相册。后续若想继续操作相册，应操作新建的相册。接口行为变更后，在调用setAlbumName和commitModify修改相册名后，需使用getAlbums获取新命名的相册进行后续操作。\n5. 调用registerChange注册对指定uri的监听，在调用addAssets接口时会收到复制体资产添加的新增通知，在调用removeAssets和deleteAlbums时会收到相册内资产的删除通知，在调用setAlbumName和commitModify时，会收到相册更新通知。",
+    "API information": [
+      {
+        "API": "addAssets(assets: Array<PhotoAsset>): void",
+        "before": "直接添加查询得到的资产。",
+        "after": "添加该资产的复制体，复制资产与原资产的内容和元数据一致，用户相册表现无差异。",
+        "API level": "10和11"
+      },
+      {
+        "API": "removeAssets(assets: Array<PhotoAsset>): void",
+        "before": "删除相册与资产的映射关系。",
+        "after": "将对应资产从相册移除到回收站。",
+        "API level": "10和11"
+      },
+      {
+        "API": "setAlbumName(name: string):void",
+        "before": "直接修改该相册的album_name。",
+        "after": "删除该相册，并新建一条元数据相同的相册，命名为新名称。",
+        "API level": "10和11"
+      },
+      {
+        "API": "commitModify(callback: AsyncCallback<void>): void",
+        "before": "直接修改该相册的album_name。",
+        "after": "删除该相册，并新建一条元数据相同的相册，命名为新名称。",
+        "API level": "10和11"
+      },
+      {
+        "API": "registerChange(uri: string, forChildUris: boolean, callback: Callback<ChangeData>): void",
+        "before": "注册查询出来的Asset uri监听，添加删除修改等行为通知查询出来的Asset Uri。",
+        "after": "操作的对象均为复制体，故通知时通知复制体uri变更。",
+        "API level": "10和11"
+      }
+    ],
+    "kit": "Media Library Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b071#@ohos.file.photoAccessHelper相册添加资产、移除资产等接口行为变更"
+  },
+  {
+    "title": "禁止BackupExtensionAbility进程拉起启动框架",
+    "reason": "BackupExtensionAbility进程用于数据迁移服务，进行数据迁移时，应用还未启动，此时拉起启动框架会影响数据迁移的正常执行。",
+    "advice": "默认行为变更，应注意变更后的行为是否对整体应用逻辑产生影响。",
+    "API information": [
+      {
+        "API": "AppStartup启动框架模块默认行为",
+        "before": "BackupExtensionAbility进程可以拉起启动框架并执行启动任务。",
+        "after": "BackupExtensionAbility进程无法拉起启动框架。",
+        "API level": "12"
+      }
+    ],
+    "kit": "Ability",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b065#禁止BackupExtensionAbility进程拉起启动框架"
+  },
+  {
+    "title": "StringDecoder中特定场景下解码错误数据行为变更",
+    "reason": "StringDecoder对于入参Uint8Array中存在元素0的情况，无法解码出Uint8Array中元素0后数据，在元素0位置截断，导致获取不到完整的解码数据。",
+    "advice": "变更描述：Uint8Array中存在元素0的情况，无需适配，属于问题修复。\nimport { util } from '@kit.ArkTS';\n\nlet decoder = new util.StringDecoder('utf-8');\n// 0xE4, 0xBD, 0xA0 解码结果：你\n// 0                解码结果：\\u0000(不可见字符，占一个长度)\n// 0xE5, 0xA5, 0xBD 解码结果：好\nlet input = new Uint8Array([0xE4, 0xBD, 0xA0, 0, 0xE5, 0xA5, 0xBD]);\nconst decoded = decoder.write(input);\nconst decodedend = decoder.end(input);\n\n// 变更前:\n// console.info(\"decoded:\", decoded);// 你\n// console.info(\"decoded.length:\", decoded.length);// 1\n// console.info(\"decodedend:\", decodedend);// 你\n// console.info(\"decodedend.length:\", decodedend.length);// 1\n\n// 变更后：\nconsole.info(\"decoded:\", decoded);// 你好\nconsole.info(\"decoded.length:\", decoded.length);// 3\nconsole.info(\"decodedend:\", decodedend);// 你好\nconsole.info(\"decodedend.length:\", decodedend.length);// 3",
+    "API information": [
+      {
+        "API": "StringDecoder.write(chunk: string | Uint8Array): string;",
+        "before": "对于存在元素0的Uint8Array对象进行编码时，数据不完整。对解码出的值进行编码时，无法正常恢复为原始Uint8Array。",
+        "after": "对存在元素0的Uint8Array对象，正确进行解码，解码数据完整。",
+        "API level": "12"
+      },
+      {
+        "API": "StringDecoder.end(chunk?: string | Uint8Array): string;",
+        "before": "对于存在元素0的Uint8Array对象进行编码时，数据不完整。对解码出的值进行编码时，无法正常恢复为原始Uint8Array。",
+        "after": "对存在元素0的Uint8Array对象，正确进行解码，解码数据完整。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b065#StringDecoder中特定场景下解码错误数据行为变更"
+  },
+  {
+    "title": "状态管理V2版本组件内的@Local,@Param,@Event,@Provider,@Consumer,@BuilderParam,必须声明类型",
+    "reason": "V2组件内的@Local,@Param,@Event,@Provider,@Consumer,@BuilderParam装饰器不需要写类型就可以编译成功，而装饰器是有类型限制的，所以这些装饰器需要加上类型校验。",
+    "advice": "在V2组件内，每一个被@Local,@Param,@Event,@Provider,@Consumer,@BuilderParam修饰的变量加上类型声明。\n<div _ngcontent-pdh-c106=\"\" class=\"highlight-div\"><div _ngcontent-pdh-c106=\"\" class=\"highlight-div-header\"><div _ngcontent-pdh-c106=\"\" class=\"highlight-div-header-left\"><div _ngcontent-pdh-c106=\"\" class=\"handle-button expand-button\"><div _ngcontent-pdh-c106=\"\" class=\"handle-hover-tips\">收起</div></div></div><div _ngcontent-pdh-c106=\"\" class=\"highlight-div-header-right\"><div _ngcontent-pdh-c106=\"\" class=\"handle-button ai-button\"></div><div _ngcontent-pdh-c106=\"\" class=\"handle-button line-button\"><div _ngcontent-pdh-c106=\"\" class=\"handle-hover-tips\">自动换行</div></div><div _ngcontent-pdh-c106=\"\" class=\"handle-button theme-button\"><div _ngcontent-pdh-c106=\"\" class=\"handle-hover-tips\">深色代码主题</div></div><div _ngcontent-pdh-c106=\"\" class=\"handle-button copy-button\"><div _ngcontent-pdh-c106=\"\" class=\"handle-hover-tips\">复制</div></div></div></div><div _ngcontent-pdh-c106=\"\" class=\"highlight-scroll-div\"><pre class=\"ts prettyprint linenums hljs language-typescript\" hw-language=\"ts\" data-highlighted=\"yes\"><ol class=\"linenums\"><li><span class=\"hljs-meta\">@Builder</span></li><li><span class=\"hljs-keyword\">function</span> <span class=\"hljs-title function_\">testBuilder</span>(<span class=\"hljs-params\"></span>) {</li><li>  </li><li>}</li><li>\n</li><li><span class=\"hljs-meta\">@Entry</span></li><li><span class=\"hljs-meta\">@ComponentV2</span></li><li>struct V2ComponentMember {</li><li>  <span class=\"hljs-meta\">@Local</span> <span class=\"hljs-attr\">localValue</span>: <span class=\"hljs-built_in\">string</span> = <span class=\"hljs-string\">'localValue'</span>;</li><li>  <span class=\"hljs-meta\">@BuilderParam</span> <span class=\"hljs-attr\">builderParamValue</span>: <span class=\"hljs-function\">() =&gt;</span> <span class=\"hljs-built_in\">void</span> = testBuilder;</li><li>  <span class=\"hljs-meta\">@Param</span> <span class=\"hljs-attr\">paramValue</span>: <span class=\"hljs-built_in\">string</span> = <span class=\"hljs-string\">'paramValue'</span>;</li><li>  <span class=\"hljs-meta\">@Event</span> <span class=\"hljs-attr\">eventValue</span>: <span class=\"hljs-built_in\">string</span> = <span class=\"hljs-string\">'eventValue'</span>;</li><li>  <span class=\"hljs-meta\">@Provider</span>() <span class=\"hljs-attr\">providerValue</span>: <span class=\"hljs-built_in\">string</span> = <span class=\"hljs-string\">'providerValue'</span>;</li><li>  <span class=\"hljs-meta\">@Consumer</span>() <span class=\"hljs-attr\">consumerValue</span>: <span class=\"hljs-built_in\">string</span> = <span class=\"hljs-string\">'consumerValue'</span>;</li><li>  <span class=\"hljs-title function_\">build</span>(<span class=\"hljs-params\"></span>) {</li><li>\n</li><li>  }</li><li>}</li></ol></pre></div></div>",
+    "API information": [],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b065#状态管理V2版本组件内的@Local,@Param,@Event,@Provider,@Consumer,@BuilderParam,必须声明类型"
+  },
+  {
+    "title": "修复C-API场景下NODE_TIME_PICKER_DISAPPEAR_TEXT_STYLE的get接口的错误行为",
+    "reason": "该接口用于C API中TimePicker组件设置或者获取待消失字体样式。该变更修复了此处返回值的实现错误。",
+    "advice": "原先使用该接口的场景，如要保持原效果不变，换用NODE_TIME_PICKER_TEXT_STYLE接口即可。即将原先使用 nodeApi->getAttribute(node, NODE_TIME_PICKER_DISAPPEAR_TEXT_STYLE) 变更为 nodeApi->getAttribute(node, NODE_TIME_PICKER_TEXT_STYLE)",
+    "API information": [
+      {
+        "API": "nodeApi->getAttribute(node, NODE_TIME_PICKER_DISAPPEAR_TEXT_STYLE)",
+        "before": "通过该接口返回的值指向的是组件的普通字体样式。",
+        "after": "通过该接口返回的值指向的是组件正确的待消失行字体的样式。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b065#修复C-API场景下NODE_TIME_PICKER_DISAPPEAR_TEXT_STYLE的get接口的错误行为"
+  },
+  {
+    "title": "component3d获取资源的路径格式由Resource类型变更到ResourceStr类型",
+    "reason": "扩展component3D组件获取系统路径资源能力，目前只支持从应用沙箱路径获取资源。",
+    "advice": "import { Scene, Image, SceneResourceParameters, SceneResourceFactory } from '@kit.ArkGraphics3D'\n\nconst params1: SceneResourceParameters = { name: \"name1\", uri: $rawfile(\"default_path\") }\n// 变更前\n// const test_uri: Resource | undefined = params1.uri;\n// 变更后适配为\nconst test_uri: ResourceStr | undefined = params1.uri;\n\n@Entry\n@Component\nstruct node_geometry {\n    scene: Scene | null = null;\n    @State sceneOpt: SceneOptions | null = null; \n    envImg: Image | null = null;\n\n    onPageShow(): void {\n        this.Init();\n    }\n\n    onPageHide(): void {\n        if (this.scene) {\n            this.scene.destroy();\n        }\n    }\n\n    Init(): void {\n        if (this.scene == null) {\n            Scene.load($rawfile(\"default_path\"))\n            .then(async (result: Scene) => {\n                this.scene = result;\n                this.sceneOpt = { scene: this.scene, modelType: ModelType.SURFACE } as SceneOptions;\n                let rf: SceneResourceFactory = this.scene.getResourceFactory();\n\n                this.envImg = await rf.createImage({ name: \"image1\", uri: test_uri });\n            });\n        }\n    }\n\n    build() {\n        Column() {\n            Component3D(this.sceneOpt)\n                .renderWidth('100%')\n                .renderHeight('100%')\n                .width('100%')\n                .height('100%')\n        }\n    }\n}",
+    "API information": [
+      {
+        "API": "SceneOptions.scene",
+        "before": "component3D资源获取通过Resource方式，只支持从rawfile路径读取。",
+        "after": "component3D资源获取修改为通过ResourceStr方式，既支持从rawfile路径读取也支持从磁盘路径读取。",
+        "API level": "12"
+      },
+      {
+        "API": "Scene.uri",
+        "before": "component3D资源获取通过Resource方式，只支持从rawfile路径读取。",
+        "after": "component3D资源获取修改为通过ResourceStr方式，既支持从rawfile路径读取也支持从磁盘路径读取。",
+        "API level": "12"
+      },
+      {
+        "API": "SceneResources.uri",
+        "before": "component3D资源获取通过Resource方式，只支持从rawfile路径读取。",
+        "after": "component3D资源获取修改为通过ResourceStr方式，既支持从rawfile路径读取也支持从磁盘路径读取。",
+        "API level": "12"
+      },
+      {
+        "API": "component3d.environment(ResourceStr)",
+        "before": "component3D资源获取通过Resource方式，只支持从rawfile路径读取。",
+        "after": "component3D资源获取修改为通过ResourceStr方式，既支持从rawfile路径读取也支持从磁盘路径读取。",
+        "API level": "12"
+      },
+      {
+        "API": "component3d.customRender(ResourceStr)",
+        "before": "component3D资源获取通过Resource方式，只支持从rawfile路径读取。",
+        "after": "component3D资源获取修改为通过ResourceStr方式，既支持从rawfile路径读取也支持从磁盘路径读取。",
+        "API level": "12"
+      },
+      {
+        "API": "component3d.shader(ResourceStr)",
+        "before": "component3D资源获取通过Resource方式，只支持从rawfile路径读取。",
+        "after": "component3D资源获取修改为通过ResourceStr方式，既支持从rawfile路径读取也支持从磁盘路径读取。",
+        "API level": "12"
+      },
+      {
+        "API": "component3d.shaderImageTexture(ResourceStr)",
+        "before": "component3D资源获取通过Resource方式，只支持从rawfile路径读取。",
+        "after": "component3D资源获取修改为通过ResourceStr方式，既支持从rawfile路径读取也支持从磁盘路径读取。",
+        "API level": "12"
+      },
+      {
+        "API": "Scene.load(ResourceStr)",
+        "before": "component3D资源获取通过Resource方式，只支持从rawfile路径读取。",
+        "after": "component3D资源获取修改为通过ResourceStr方式，既支持从rawfile路径读取也支持从磁盘路径读取。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b065#component3d获取资源的路径格式由Resource类型变更到ResourceStr类型"
+  },
+  {
+    "title": "CustomDialog内嵌Web组件软键盘避让方式由改变Web高度避让软键盘变更为抬升CustomDialog避让软键盘",
+    "reason": "CustomDialog内嵌Web组件软键盘避让方式不符合CustomDialog软键盘避让的规范，与其他ArkUI组件避让方式不一致。",
+    "advice": "CustomDialog弹窗避让软键盘时，会将弹窗整个抬升，并且与软键盘之间存在一定的安全间距。如果应用不期望弹窗被抬升或存在安全间距，应当合理配置CustomDialog的属性或改用其他组件替代。",
+    "API information": [
+      {
+        "API": "不涉及具体API",
+        "before": "CustomDialog内嵌Web组件，在Web组件内点击输入框弹出软键盘时，会默认通过改变Web的高度来避让软键盘。",
+        "after": "CustomDialog内嵌Web组件，在Web组件内点击输入框弹出软键盘时，会默认通过抬升CustomDialog来避让软键盘。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkWeb",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b065#CustomDialog内嵌Web组件软键盘避让方式由改变Web高度避让软键盘变更为抬升CustomDialog避让软键盘"
+  },
+  {
+    "title": "通用密钥库为了满足未来mini平台算法能力扩展诉求，将加解密算法相关TAG的SystemCapability由SystemCapability.Security.Huks.Extension调整为SystemCapability.Security.Huks.Core。且由于mini平台算法能力较弱，部分算法当前返回不支持，待后续扩展。",
+    "reason": "通用密钥库为了满足未来mini平台算法能力扩展诉求，将加解密算法相关TAG的SystemCapability由SystemCapability.Security.Huks.Extension调整为SystemCapability.Security.Huks.Core。且由于mini平台算法能力较弱，部分算法当前返回不支持，待后续扩展。",
+    "advice": "SystemCapability.Security.Huks.Core为必选基础能力，SystemCapability.Security.Huks.Extension为可选扩展能力。当前SDK默认定义的device-define都包含SystemCapability.Security.Huks.Core必选能力，因此涉及Universal Keystore组件的功能代码原则上无需适配。但如果代码中涉及调用canIUse()方法对本次变更涉及算法支持情况进行判断，则应修改canIUse()方法传入的SystemCapability，同时参考资料，结合API level判断。",
+    "API information": [
+      {
+        "API": "huks.importKeyItem",
+        "before": "相关接口的系统能力要求为“SystemCapability.Security.Huks.Extension”。判断设备是否支持本次变更涉及算法需使用canIUse(\"SystemCapability.Security.Huks.Extension\")。",
+        "after": "相关接口的系统能力要求为“SystemCapability.Security.Huks.Core”。判断设备是否支持本次变更涉及算法需改为使用canIUse(\"SystemCapability.Security.Huks.Core\")。",
+        "API level": "12"
+      },
+      {
+        "API": "huks.importWrappedKeyItem",
+        "before": "相关接口的系统能力要求为“SystemCapability.Security.Huks.Extension”。判断设备是否支持本次变更涉及算法需使用canIUse(\"SystemCapability.Security.Huks.Extension\")。",
+        "after": "相关接口的系统能力要求为“SystemCapability.Security.Huks.Core”。判断设备是否支持本次变更涉及算法需改为使用canIUse(\"SystemCapability.Security.Huks.Core\")。",
+        "API level": "12"
+      },
+      {
+        "API": "huks.exportKeyItem",
+        "before": "相关接口的系统能力要求为“SystemCapability.Security.Huks.Extension”。判断设备是否支持本次变更涉及算法需使用canIUse(\"SystemCapability.Security.Huks.Extension\")。",
+        "after": "相关接口的系统能力要求为“SystemCapability.Security.Huks.Core”。判断设备是否支持本次变更涉及算法需改为使用canIUse(\"SystemCapability.Security.Huks.Core\")。",
+        "API level": "12"
+      },
+      {
+        "API": "huks.getKeyItemProperties",
+        "before": "相关接口的系统能力要求为“SystemCapability.Security.Huks.Extension”。判断设备是否支持本次变更涉及算法需使用canIUse(\"SystemCapability.Security.Huks.Extension\")。",
+        "after": "相关接口的系统能力要求为“SystemCapability.Security.Huks.Core”。判断设备是否支持本次变更涉及算法需改为使用canIUse(\"SystemCapability.Security.Huks.Core\")。",
+        "API level": "12"
+      },
+      {
+        "API": "huks.deleteKey",
+        "before": "相关接口的系统能力要求为“SystemCapability.Security.Huks.Extension”。判断设备是否支持本次变更涉及算法需使用canIUse(\"SystemCapability.Security.Huks.Extension\")。",
+        "after": "相关接口的系统能力要求为“SystemCapability.Security.Huks.Core”。判断设备是否支持本次变更涉及算法需改为使用canIUse(\"SystemCapability.Security.Huks.Core\")。",
+        "API level": "12"
+      }
+    ],
+    "kit": "Crypto Architecture Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b065#通用密钥库为了满足未来mini平台算法能力扩展诉求，将加解密算法相关TAG的SystemCapability由SystemCapability.Security.Huks.Extension调整为SystemCapability.Security.Huks.Core。且由于mini平台算法能力较弱，部分算法当前返回不支持，待后续扩展。"
+  },
+  {
+    "title": "@ohos.security.cryptoFramework 接口SysCap变更",
+    "reason": "加解密算法库框架为了灵活适配不同平台，按照算法类型对接口重新划分SysCap。",
+    "advice": "（1）判断设备是否支持加解密算法库框架的随机数能力需使用canIUse(\"SystemCapability.Security.CryptoFramework.Rand\")，其他算法类型类似。\n（2）若自定义设备的能力集配置文件中包含了SystemCapability.Security.CryptoFramework，则需要添加此次变更新增的10个SysCap。",
+    "API information": [
+      {
+        "API": "不适用",
+        "before": "加解密算法库框架所有接口的SysCap均是SystemCapability.Security.CryptoFramework。\n（1）可以使用canIUse(\"SystemCapability.Security.CryptoFramework\")判断设备是否支持加解密算法库能力。\n（2）若自定义设备支持加解密算法库能力能力，只需在设备的能力集配置中配置SystemCapability.Security.CryptoFramework。",
+        "after": "加解密算法库框架按照算法类型对接口重新划分SysCap，如随机数相关接口SysCap变更为SystemCapability.Security.CryptoFramework.Rand。\n（1）应该使用具体的Syscap判断设备的加解密算法库是否支持对应算法，如使用canIUse(\"SystemCapability.Security.CryptoFramework.Rand\")判断设备的加解密算法库能力是否支持随机数能力。\n（2）若自定义设备原本就支持加解密算法库能力，则需在设备的能力集配置中添加加解密算法库框架的所有SysCap，具体SysCap名见“变更的接口/组件”。",
+        "API level": "12"
+      }
+    ],
+    "kit": "Crypto Architecture Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b065#@ohos.security.cryptoFramework 接口SysCap变更"
+  },
+  {
+    "title": "拉起UIExtensionAbility增加调用方为前台应用的校验",
+    "reason": "UIExtensionAbility仅支持拥有前台窗口的应用拉起，虽有该约束，但未校验调用方是否为前台应用，存在后台应用拉起UIExtensionAbility的风险。",
+    "advice": "行为变更：无需适配，变更后不允许后台应用拉起UIExtensionAbility。",
+    "API information": [
+      {
+        "API": "UIAbilityContext.startAbilityByType",
+        "before": "未对后台应用拉起UIExtensionAbility做约束限制。",
+        "after": "后台应用不允许拉起UIExtensionAbility。",
+        "API level": "11"
+      },
+      {
+        "API": "UIExtensionContentSession.startAbilityByType",
+        "before": "未对后台应用拉起UIExtensionAbility做约束限制。",
+        "after": "后台应用不允许拉起UIExtensionAbility。",
+        "API level": "11"
+      }
+    ],
+    "kit": "Ability Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b065#拉起UIExtensionAbility增加调用方为前台应用的校验"
+  },
+  {
+    "title": "childProcessManager增加子进程最大数量限制",
+    "reason": "应用可以无限制启动子进程，这个场景存在恶意调用风险，因此需要增加子进程最大数量限制。",
+    "advice": "行为变更：无需适配，通过childProcessManager最大可以启动的子进程数量为512个，超过后无法启动。",
+    "API information": [
+      {
+        "API": "childProcessManager.startChildProcess(非SELF_FORK模式)",
+        "before": "每个应用通过childProcessManager启动的子进程总数没有限制。",
+        "after": "每个应用通过childProcessManager(非SELF_FORK模式)启动的子进程总数上限为512个。",
+        "API level": "11"
+      },
+      {
+        "API": "childProcessManager.startArkChildProcess",
+        "before": "每个应用通过childProcessManager启动的子进程总数没有限制。",
+        "after": "每个应用通过childProcessManager(非SELF_FORK模式)启动的子进程总数上限为512个。",
+        "API level": "11"
+      }
+    ],
+    "kit": "Ability Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b065#childProcessManager增加子进程最大数量限制"
+  },
+  {
+    "title": "包管理@ohos.bundle.bundleManager.d.ts中的bundleManager.verifyAbc接口以及bundleManager.deleteAbc接口变更为system API",
+    "reason": "因安全合规要求，包管理@ohos.bundle.bundleManager.d.ts中的bundleManager.verifyAbc接口以及bundleManager.deleteAbc接口变更为system API。",
+    "advice": "取消对相关接口的调用，非系统应用调用相关接口会返回202错误。",
+    "API information": [
+      {
+        "API": "bundleManager.verifyAbc(abcPaths: Array<string>, deleteOriginalFiles: boolean, callback: AsyncCallback<void>)",
+        "before": "包管理@ohos.bundle.bundleManager.d.ts中的bundleManager.verifyAbc接口以及bundleManager.deleteAbc接口访问级别为public API，外部开发者可以调用。",
+        "after": "包管理@ohos.bundle.bundleManager.d.ts中的bundleManager.verifyAbc接口以及bundleManager.deleteAbc接口访问级别变更为system API，仅供系统应用调用，外部开发者将无法调用相关接口，非系统应用调用相关接口会返回202错误。",
+        "API level": "11"
+      },
+      {
+        "API": "bundleManager.verifyAbc(abcPaths: Array<string>, deleteOriginalFiles: boolean)",
+        "before": "包管理@ohos.bundle.bundleManager.d.ts中的bundleManager.verifyAbc接口以及bundleManager.deleteAbc接口访问级别为public API，外部开发者可以调用。",
+        "after": "包管理@ohos.bundle.bundleManager.d.ts中的bundleManager.verifyAbc接口以及bundleManager.deleteAbc接口访问级别变更为system API，仅供系统应用调用，外部开发者将无法调用相关接口，非系统应用调用相关接口会返回202错误。",
+        "API level": "11"
+      },
+      {
+        "API": "bundleManager.deleteAbc(abcPath: string)",
+        "before": "包管理@ohos.bundle.bundleManager.d.ts中的bundleManager.verifyAbc接口以及bundleManager.deleteAbc接口访问级别为public API，外部开发者可以调用。",
+        "after": "包管理@ohos.bundle.bundleManager.d.ts中的bundleManager.verifyAbc接口以及bundleManager.deleteAbc接口访问级别变更为system API，仅供系统应用调用，外部开发者将无法调用相关接口，非系统应用调用相关接口会返回202错误。",
+        "API level": "11"
+      }
+    ],
+    "kit": "Ability Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b065#包管理@ohos.bundle.bundleManager.d.ts中的bundleManager.verifyAbc接口以及bundleManager.deleteAbc接口变更为system API"
+  },
+  {
+    "title": "startAbility从后台发起时，即使应用正在运行长时任务，也不能调用成功。",
+    "reason": "应用从后台使用startAbility拉起自己或者其他应用，这种行为是禁止的。但是利用长时任务，当前可以达到应用在后台依然startAbility成功的效果。这个场景存在恶意弹窗等风险，因此现在禁止应用在运行长时任务时，从后台调用startAbility的行为。",
+    "advice": "行为变更：无需适配，变更后即使应用正在运行长时任务，在后台调用startAbility也会失败。如工程中已使用此种行为，建议删除。",
+    "API information": [
+      {
+        "API": "context.startAbility()",
+        "before": "应用运行长时任务时，可以在后台调用startAbility成功。",
+        "after": "应用运行长时任务时，在后台调用startAbility会失败。",
+        "API level": "9"
+      }
+    ],
+    "kit": "Ability Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b065#startAbility从后台发起时，即使应用正在运行长时任务，也不能调用成功。"
+  },
+  {
+    "title": "util.TextEncoder模块utf-16le和utf-16be编码数据行为变更",
+    "reason": "TextEncoder编码器在编码格式设置为utf-16le和utf-16be时，获得的编码数据相反。utf-16le为小端编码格式，编码出数据应该符合小端编码数据，但是实际表现为大端编码数据。utf-16be为大端编码格式，编码出数据应该符合大端编码数据，但是实际表现为小端编码数据。这两种编码格式所编码出的数据行为与标准定义不符合，需要修复此问题。",
+    "advice": "变更描述： 修复TextEncoder编码器在编码格式设置为utf-16le和utf-16be时获取编码数据与定义不相符的BUG。\n\nencodeInto接口的表现：\nimport { util } from '@kit.ArkTS';\n\nlet encoderUtf16Le = new util.TextEncoder(\"utf-16le\");\nlet encoderUtf16Be = new util.TextEncoder(\"utf-16be\");\n\n// 变更前：\n// let u16_le = encoderUtf16Le.encodeInto('abcdefg'); // u16_le: 0,97,0,98,0,99,0,100,0,101,0,102,0,103\n// let u16_be = encoderUtf16Be.encodeInto('abcdefg'); // u16_be: 97,0,98,0,99,0,100,0,101,0,102,0,103,0\n\n\n// 变更后：\nlet u16_le = encoderUtf16Le.encodeInto('abcdefg'); // u16_le: 97,0,98,0,99,0,100,0,101,0,102,0,103,0\nlet u16_be = encoderUtf16Be.encodeInto('abcdefg'); // u16_be: 0,97,0,98,0,99,0,100,0,101,0,102,0,103\n\nencodeIntoUint8Array接口的表现：\nimport { util } from '@kit.ArkTS';\n\nlet encoderUtf16Le = new util.TextEncoder(\"utf-16le\");\nlet encoderUtf16Be = new util.TextEncoder(\"utf-16be\");\n\n// 变更前：\n// let dest_le = new Uint8Array(14);\n// let dest_be = new Uint8Array(14);\n// let res_le = encoderUtf16Le.encodeIntoUint8Array('abcdefg', dest_le); // dest_le: 0,97,0,98,0,99,0,100,0,101,0,102,0,103\n// let res_be = encoderUtf16Be.encodeIntoUint8Array('abcdefg', dest_be); // dest_be: 97,0,98,0,99,0,100,0,101,0,102,0,103,0\n\n// 变更后：\nlet dest_le = new Uint8Array(14);\nlet dest_be = new Uint8Array(14);\nlet res_le = encoderUtf16Le.encodeIntoUint8Array('abcdefg', dest_le); // dest_le: 97,0,98,0,99,0,100,0,101,0,102,0,103,0\nlet res_be = encoderUtf16Be.encodeIntoUint8Array('abcdefg', dest_be); // dest_be: 0,97,0,98,0,99,0,100,0,101,0,102,0,103",
+    "API information": [
+      {
+        "API": "TextEncoder.encodeInto(input?: string): Uint8Array;",
+        "before": "utf-16le为小端编码格式，编码出数据应该符合小端编码数据，但是实际表现为大端编码数据。utf-16be为大端编码格式，编码出数据应该符合大端编码数据，但是实际表现为小端编码数据。",
+        "after": "utf-16le为小端编码格式，实际表现为小端编码数据。utf-16be为大端编码格式，实际表现为大端编码数据。",
+        "API level": "9"
+      },
+      {
+        "API": "TextEncoder.encodeIntoUint8Array(input: string, dest: Uint8Array): EncodeIntoUint8ArrayInfo;",
+        "before": "utf-16le为小端编码格式，编码出数据应该符合小端编码数据，但是实际表现为大端编码数据。utf-16be为大端编码格式，编码出数据应该符合大端编码数据，但是实际表现为小端编码数据。",
+        "after": "utf-16le为小端编码格式，实际表现为小端编码数据。utf-16be为大端编码格式，实际表现为大端编码数据。",
+        "API level": "9"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b065#util.TextEncoder模块utf-16le和utf-16be编码数据行为变更"
+  },
+  {
+    "title": "Worker模块中RestrictedWorker的接口变更为system API",
+    "reason": "因安全合规要求，RestrictedWorker的接口由public API变更为system API。",
+    "advice": "如果业务场景只涉及线程间通信，可以选择使用worker.ThreadWorker类创建worker线程。",
+    "API information": [
+      {
+        "API": "RestrictedWorker",
+        "before": "Worker模块中RestrictedWorker类中的接口访问级别为public API，外部开发者可以调用。",
+        "after": "Worker模块中RestrictedWorker类中的接口访问级别变更为system API，相关接口将不再对外暴露，仅供系统应用调用，外部开发者使用时会出现无法找到RestrictedWorker相关接口的编译失败问题。",
+        "API level": "11"
+      },
+      {
+        "API": "RestrictedWorker.constructor(scriptURL: string, options?: WorkerOptions)",
+        "before": "Worker模块中RestrictedWorker类中的接口访问级别为public API，外部开发者可以调用。",
+        "after": "Worker模块中RestrictedWorker类中的接口访问级别变更为system API，相关接口将不再对外暴露，仅供系统应用调用，外部开发者使用时会出现无法找到RestrictedWorker相关接口的编译失败问题。",
+        "API level": "11"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b065#Worker模块中RestrictedWorker的接口变更为system API"
+  },
+  {
+    "title": "OH_AVCodecBufferAttr 接口行为变更",
+    "reason": "针对视频轨获取的 OH_AVCodecBufferAttr 中 pts 属性，会在文件实际封装信息的基础上减去轨道起始时间，使其从0开始，导致音视频轨道 pts 处理不一致，调用方依赖 pts 实现音画同步时，部分视频效果异常。",
+    "advice": "变更后 pts 获取方式不变，内部不再进行额外处理，为文件实际封装的时间戳信息，调用方可使用变更后 pts，结合业务逻辑进行使用和处理，获取方式如下所示：\nOH_AVBuffer *buffer = OH_AVBuffer_Create(w * h * 3 >> 1);\nif (buffer == nullptr) {\n    // 处理异常\n}\nint32_t ret = OH_AVDemuxer_ReadSampleBuffer(demuxer, trackIndex, buffer);\nif (ret != AV_ERR_OK) {\n    // 处理异常\n}\n\nOH_AVCodecBufferAttr info;\nret = OH_AVBuffer_GetBufferAttr(buffer, &info);\nif (ret != AV_ERR_OK) {\n    // 处理异常\n}\nint64_t newPts = info.pts;\n\n并且从API12开始，支持获取轨道起始时间信息 OH_MD_KEY_TRACK_START_TIME，用户也可通过变更后 pts，结合轨道起始时间，转换为变更前 pts，代码如下：\nOH_AVFormat *trackFormat = OH_AVSource_GetTrackFormat(source, trackIndex);\nif (trackFormat == nullptr) {\n    // 处理异常\n}\nint64_t startTime = 0;\nif (!OH_AVFormat_GetLongValue(trackFormat, OH_MD_KEY_TRACK_START_TIME, &startTime)) {\n    // 处理异常\n}\nint64_t oldPts = newPts - startTime;",
+    "API information": [
+      {
+        "API": "OH_AVCodecBufferAttr",
+        "before": "用户获取的视频轨 pts 属性值，会在文件实际封装信息的基础上减去轨道起始时间，使其从0开始。",
+        "after": "用户获取的视频轨 pts 属性值变更，不再统一从0开始，统一提供文件实际封装的原始 pts 信息。",
+        "API level": "10"
+      }
+    ],
+    "kit": "AVCodec Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b065#OH_AVCodecBufferAttr 接口行为变更"
+  },
+  {
+    "title": "CameraPosition.CAMERA_POSITION_FOLD_INNER接口废弃",
+    "reason": "原方案采集镜头的位置信息只能满足部分产品，为了满足其他不同形态产品，需要将@ohos.multimedia.camera.d.ts文件内CameraPosition.CAMERA_POSITION_FOLD_INNER接口废弃。",
+    "advice": "方案1：开发者可以使用@ohos.display.d.ts模块的display.on('foldStatusChange')监听折叠屏折叠状态变化，在监听到折叠屏折叠状态变化后需要重新通过@ohos.multimedia.camera.d.ts模块的getSupportedCameras接口获取镜头信息，再按需选择要打开的镜头。其中display.on('foldStatusChange')回调返回的数据FoldStatus为FOLD_STATUS_HALF_FOLDED或者FOLD_STATUS_EXPANDED状态时在getSupportedCameras接口获取镜头信息是一致的。方案2：开发者可以使用@ohos.multimedia.camera.d.ts模块的CameraManager.on('foldStatusChange')监听折叠屏折叠状态变化，在监听到折叠屏折叠状态变化后会回调FoldStatusInfo，包含了当前设备的折叠状态和当前折叠状态所支持的相机列表信息，再按需选择要打开的镜头。",
+    "API information": [
+      {
+        "API": "CameraPosition.CAMERA_POSITION_FOLD_INNER",
+        "before": "使用CameraPosition.CAMERA_POSITION_FOLD_INNER接口会有废弃提示。需要开发者进行适配。",
+        "after": "废弃，无替代接口",
+        "API level": "11"
+      }
+    ],
+    "kit": "Camera Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b065#CameraPosition.CAMERA_POSITION_FOLD_INNER接口废弃"
+  },
+  {
+    "title": "分布式文件业务在检测到可信设备连接同一个Wi-Fi会自动触发建链，但该规格存在以下两个问题：",
+    "reason": "分布式文件业务在检测到可信设备连接同一个Wi-Fi会自动触发建链，但该规格存在以下两个问题：\n1.只适用于同Wi-Fi设备场景，不同Wi-Fi间无法建链，导致分布式文件业务无法使用。\n2.自动建链功能也存在功耗开销，即使用户不使用分布式文件功能，但链路一直存在。\n鉴于以上两个原因，需要在新版本上对该规格进行整改。",
+    "advice": "应用使用新接口可以同时支持用同Wi-Fi和不同Wi-Fi场景下的跨设备文件访问能力，详见跨设备文件访问。",
+    "API information": [
+      {
+        "API": "connectDfs(networkId: string, listeners: DfsListeners)",
+        "before": "由分布式文件业务监测同Wi-Fi可信设备并自动触发建链，应用无需主动建链，但仅适用同Wi-Fi场景。",
+        "after": "新增主动建链接口，由应用通过主动调用接口触发建链，适用于同Wi-Fi和不同Wi-Fi的场景。",
+        "API level": "11"
+      }
+    ],
+    "kit": "Core File Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b065#分布式文件业务在检测到可信设备连接同一个Wi-Fi会自动触发建链，但该规格存在以下两个问题："
+  },
+  {
+    "title": "setSecurityLabel接口行为变更",
+    "reason": "setSecurityLabel接口未对设置的安全等级进行校验，未阻止应用将高风险等级数据设置为低风险等级，有安全风险，需要进行整改。",
+    "advice": "此修改为Bugfix，如果应用未多次设置数据风险等级，则无需适配，没有影响。\n\n如果应用需多次设置数据风险等级，需注意设置数据风险等级应该符合安全规范，数据风险等级仅可由低向高或设置相同的等级。将高风险等级数据设置为低风险等级接口将会抛错。",
+    "API information": [
+      {
+        "API": "setSecurityLabel(path:string, type:DataLevel):Promise<void>",
+        "before": "数据风险等级由高向低设置未做拦截",
+        "after": "数据风险等级由高向低设置时抛错",
+        "API level": "9"
+      },
+      {
+        "API": "setSecurityLabel(path:string, type:DataLevel, callback: AsyncCallback<void>):void",
+        "before": "数据风险等级由高向低设置未做拦截",
+        "after": "数据风险等级由高向低设置时抛错",
+        "API level": "9"
+      },
+      {
+        "API": "setSecurityLabelSync(path:string, type:DataLevel):void",
+        "before": "数据风险等级由高向低设置未做拦截",
+        "after": "数据风险等级由高向低设置时抛错",
+        "API level": "9"
+      }
+    ],
+    "kit": "Core File Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b065#setSecurityLabel接口行为变更"
+  },
+  {
+    "title": "getSecurityLabel接口行为变更",
+    "reason": "getSecurityLabel接口获取未对设置过的数据风险等级的数据返回值为空字符串，不符合安全设计。需要修改实现返回“s3”。",
+    "advice": "此变更属于Bugfix，应用无需适配。使用getSecurityLabel接口获取未设置过数据风险等级标签的数据时，默认返回“s3”。",
+    "API information": [
+      {
+        "API": "getSecurityLabel(path:string, callback:AsyncCallback<string>): void",
+        "before": "默认返回空字符串",
+        "after": "默认返回“s3”",
+        "API level": "9"
+      },
+      {
+        "API": "getSecurityLabel(path:string):Promise<string>",
+        "before": "默认返回空字符串",
+        "after": "默认返回“s3”",
+        "API level": "9"
+      },
+      {
+        "API": "getSecurityLabelSync(path:string):string",
+        "before": "默认返回空字符串",
+        "after": "默认返回“s3”",
+        "API level": "9"
+      }
+    ],
+    "kit": "Core File Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b065#getSecurityLabel接口行为变更"
+  },
+  {
+    "title": "文件授权接口行为变更",
+    "reason": "基于对用户个人文件资产保护，文件必须先授权后使用。文件授权接口实行强管控，提供目录授权和文件持久化授权。",
+    "advice": "行为变更：默认行为变更，需应用适配，如应用未按申请应用无法访问文件。\n参考开发指南的指导进行文件授权持久化，或者参考获取并使用公共目录使用公共资源。",
+    "API information": [
+      {
+        "API": "ohos.fileshare.persistPermission",
+        "before": "应用退出后再次打开访问获取到URI的文件时获得该文件的持久化未做强制校验；3D目录（下载/文档/桌面)目录预授权未做强制校验。",
+        "after": "应用退出后再次打开访问获取到URI的文件时需先获得该文件的持久化，即调用文件持久化授权；3D目录授权应用需先申请才可访问对应目录下的文件。",
+        "API level": "11"
+      },
+      {
+        "API": "ohos.permission.READ_WRITE_DOWNLOAD_DIRECTORY",
+        "before": "应用退出后再次打开访问获取到URI的文件时获得该文件的持久化未做强制校验；3D目录（下载/文档/桌面)目录预授权未做强制校验。",
+        "after": "应用退出后再次打开访问获取到URI的文件时需先获得该文件的持久化，即调用文件持久化授权；3D目录授权应用需先申请才可访问对应目录下的文件。",
+        "API level": "11"
+      },
+      {
+        "API": "ohos.permission.READ_WRITE_DOCUMENTS_DIRECTORY",
+        "before": "应用退出后再次打开访问获取到URI的文件时获得该文件的持久化未做强制校验；3D目录（下载/文档/桌面)目录预授权未做强制校验。",
+        "after": "应用退出后再次打开访问获取到URI的文件时需先获得该文件的持久化，即调用文件持久化授权；3D目录授权应用需先申请才可访问对应目录下的文件。",
+        "API level": "11"
+      },
+      {
+        "API": "ohos.permission.READ_WRITE_DESKTOP_DIRECTORY",
+        "before": "应用退出后再次打开访问获取到URI的文件时获得该文件的持久化未做强制校验；3D目录（下载/文档/桌面)目录预授权未做强制校验。",
+        "after": "应用退出后再次打开访问获取到URI的文件时需先获得该文件的持久化，即调用文件持久化授权；3D目录授权应用需先申请才可访问对应目录下的文件。",
+        "API level": "11"
+      }
+    ],
+    "kit": "Core File Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b065#文件授权接口行为变更"
+  },
+  {
+    "title": "命令行调试工具使用权限缩小",
+    "reason": "基于对应用的安全隐私保护，调试能力遵循以下原则进行调整：\n1.在开发者模式下，开发者只能调试自己的应用，无法调试其他三方APP。\n2.调试信息不包含开发者无权读取的信息。",
+    "advice": "将应用的编译模式由release修改为debug，重新编译调试。",
+    "API information": [
+      {
+        "API": "hidumper --mem-smaps pid [-v]",
+        "before": "有内存信息打印，且能获取内存地址信息",
+        "after": "将打印帮助信息，不支持该命令",
+        "API level": "不涉及"
+      },
+      {
+        "API": "hidumper -p [pid]",
+        "before": "可以导出任意进程的maps信息以及/proc/pid/mountinfo等信息",
+        "after": "只支持导出debug应用的基础信息，所有进程均不支持导出maps信息",
+        "API level": "不涉及"
+      },
+      {
+        "API": "hiprofiler nativehook",
+        "before": "nativehook插件可以对任意进程进行调优",
+        "after": "使用nativehook插件仅支持对debug应用进行调试",
+        "API level": "不涉及"
+      },
+      {
+        "API": "hiperf record/stat",
+        "before": "支持对release应用进行调试",
+        "after": "仅支持对debug应用进行调试",
+        "API level": "不涉及"
+      },
+      {
+        "API": "hiperf dump",
+        "before": "可以输出采集进程的maps信息以及其他信息",
+        "after": "不输出maps信息，其他信息不变",
+        "API level": "不涉及"
+      },
+      {
+        "API": "hiperf 日志输出",
+        "before": "可以输出hiperf日志信息",
+        "after": "不支持该功能",
+        "API level": "不涉及"
+      }
+    ],
+    "kit": "调试命令",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b065#命令行调试工具使用权限缩小"
+  },
+  {
+    "title": "RelationalStore execute，executeSync接口执行不合法SQL语句错误码变更",
+    "reason": "提升该场景接口错误码准确性，提升开发者问题定位效率。",
+    "advice": "在调用execute，executeSync接口执行SQL语句场景，如使用14800000错误码作为判定条件，需要将对应判定条件错误码修改为14800021。\n\n修改前execute接口执行SQL语句报错错误码：\ntry {\n    await rdbStore.execute(\"COMMIT\");\n} catch (err) {\n    if (err.code === 14800000) {\n        console.log(`execute failed, code: ${err.code}`);\n    }\n}\n\n修改后execute接口执行SQL语句报错错误码：\ntry {\n    await rdbStore.execute(\"COMMIT\");\n} catch (err) {\n    if (err.code === 14800021) {\n        console.log(`execute failed, code: ${err.code}`);\n    }\n}",
+    "API information": [
+      {
+        "API": "execute(sql: string)",
+        "before": "执行不合法的SQL语句，报错的error对象code值为14800000。",
+        "after": "执行不合法的SQL语句，报错的error对象code值为14800021。",
+        "API level": "12"
+      },
+      {
+        "API": "executeSync(sql: string)",
+        "before": "执行不合法的SQL语句，报错的error对象code值为14800000。",
+        "after": "执行不合法的SQL语句，报错的error对象code值为14800021。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkData",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b060#RelationalStore execute，executeSync接口执行不合法SQL语句错误码变更"
+  },
+  {
+    "title": "xml.XmlPullParser.parse接口解析实体引用事件的行为变更",
+    "reason": "parse接口解析xml时，会把实体引用事件识别为文本事件，用户在tokenValueCallbackFunction中指定的回调函数无法得到实体引用事件的解析结果，解析内容会被整合在文本事件中，不符合设计预期，需要修改。",
+    "advice": "如果xml原本就不会涉及实体引用事件，则无需适配，没有影响。\n\n如果xml涉及实体引用事件，以下面的例子说明变更前后差异，strXml存放待解析的xml，func为开发者自行准备的tokenValueCallbackFunction型回调函数，parse接口解析后得到的每个事件都会触发一次回调，并传入事件类型和对应的xml解析结果。\n\nlet strXml = '<?xml version=\"1.0\" encoding=\"utf-8\"?>\\n' +\n                '<note>&amp;amp;happy&amp;amp;</note>';    // 此处第一个实体引用“&amp;amp;”属于实体引用事件，而第二个实体引用“&amp;amp;”由于紧随文本“happy”，“happy&amp;amp;”作为整体属于文本事件。\nlet textEncoder = new util.TextEncoder();\nlet arrbuffer = textEncoder.encodeInto(strXml);\nlet that = new xml.XmlPullParser(arrbuffer.buffer as object as ArrayBuffer, 'UTF-8');\nlet str = \"\";\nfunction func(key: xml.EventType, value: xml.ParseInfo){\n  str += 'key:' + key +' value:' + value.getText() + '  ';\n  return true;\n}\nlet options: xml.ParseOptions = {supportDoctype:true, ignoreNameSpace:true, tokenValueCallbackFunction:func}\nthat.parse(options);\nconsole.log(str);\n\nAPI 11及之前版本：\n\n&amp;amp;happy&amp;amp;解析结果为：\nkey为4（文本事件），value为&amp;happy&amp;\n\nAPI 12起：\n\n&amp;amp;happy&amp;amp;解析结果为2个：\nkey为9（实体引用事件），value为&amp;\nkey为4（文本事件），value为happy&amp;\n\n开发者如果需要使用实体引用事件，需要至少使用API12，并在xml中严格遵从实体引用事件的格式，不在实体引用前加普通文本形成文本事件。\n\n开发者如果不需要使用实体引用事件，在xml中实体引用前面加普通文本形成文本事件就行，或者自行适配回调函数。\n\n实体引用事件说明：\n\n目前仅支持在XML中5个预定义的实体引用对应的实体引用事件：\n\n&amp;lt;    <  less than\n&amp;gt;    >  greater than\n&amp;amp;   &  ampersand\n&amp;apos;  '  apostrophe\n&amp;quot;  \"  quotation mark\n\n另外，实体引用前存在文本时会被一起视为文本事件，如：\n\n<note>happy&amp;lt;&amp;gt;</note> 依次为：启动标签事件；文本事件；结束标签事件。\n<note>&amp;lt;&amp;gt;happy</note> 依次为：启动标签事件；实体引用事件；实体引用事件；文本事件；结束标签事件。",
+    "API information": [
+      {
+        "API": "xml.XmlPullParser.parse(options: ParseOptions)",
+        "before": "实体引用事件的xml信息被解析为文本事件，用户无法在回调函数中针对实体引用事件进行操作，也无法仅通过xml解析结果判断实体引用事件是否存在。",
+        "after": "在API12及更高版本中，实体引用事件的xml信息被解析为实体引用事件，用户可以在回调函数中针对实体引用事件进行操作，也能仅通过xml解析结果判断实体引用事件是否存在。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b060#xml.XmlPullParser.parse接口解析实体引用事件的行为变更"
+  },
+  {
+    "title": "FrameNode的isModifiable值为false时，无法通过addComponentContent挂载节点",
+    "reason": "addComponentContent接口用于实现ComponentContent对象的挂载，但是只有isModifiable为true的FrameNode对象允许更改其子节点，当前实现与设计不一致。",
+    "advice": "开发者在使用addComponentContent前需要判断父节点的isModifiable是否为true，不支持isModifiable为false的FrameNode节点使用addComponentContent新增子节点。需要在声明式组件中动态添加内容时，可以通过占位节点NodeContainer、ContentSlot进行操作。\nimport { ComponentContent, NodeContent, typeNode } from \"@kit.ArkUI\"\n\ninterface ParamsInterface {\n  text: string;\n}\n\n@Builder\nfunction buildText(params: ParamsInterface) {\n  Column() {\n    Text(params.text)\n      .fontSize(20)\n      .fontWeight(FontWeight.Bold)\n      .margin({ bottom: 36 })\n  }\n}\n\n@Entry\n@Component\nstruct Index {\n  @State message: string = \"hello\"\n  private content: NodeContent = new NodeContent();\n\n  build() {\n    Row() {\n      Column() {\n        Button('addComponentContent')\n          .onClick(() => {\n            let column = typeNode.createNode(this.getUIContext(), \"Column\");\n            column.initialize();\n            if (column.isModifiable()) {\n              column.addComponentContent(new ComponentContent<ParamsInterface>(this.getUIContext(),\n                wrapBuilder<[ParamsInterface]>(buildText), { text: 'Colum Text isModifiable true' }))\n            }\n            this.content.addFrameNode(column)\n            let column1 = this.getUIContext().getFrameNodeById('column1');\n            if (!column1?.isModifiable()) {\n              try {\n                column1?.addComponentContent(new ComponentContent<ParamsInterface>(this.getUIContext(),\n                  wrapBuilder<[ParamsInterface]>(buildText), { text: 'Colum1 Text isModifiable false' }))\n              } catch (e) {\n                console.error('addComponentContent fail, err: ' + e);\n              }\n            }\n          })\n        ContentSlot(this.content)\n      }\n      .id('column1')\n      .width('100%')\n      .height('100%')\n    }\n    .height('100%')\n  }\n}",
+    "API information": [
+      {
+        "API": "FrameNode.addComponentContent(ComponentContent)",
+        "before": "addComponentContent可以向isModifiable为false的FrameNode对象挂载子节点。",
+        "after": "addComponentContent无法向isModifiable为false的FrameNode对象挂载子节点，调用addComponent接口后会抛出异常导致子节点挂载失败，并出现白屏，可以通过try catch捕获异常解决。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b060#FrameNode的isModifiable值为false时，无法通过addComponentContent挂载节点"
+  },
+  {
+    "title": "可信应用服务接口增加端云认证服务开通检测",
+    "reason": "为规范安全摄像头和安全地理位置的使用场景，使用可信应用服务接口前需要通过白名单审核，审核通过后方可开通可信应用服务。",
+    "advice": "开发者需要申请加入可信应用服务开通白名单，等待审核通过后，在AppGallery Connect上开通可信应用服务，详细步骤可参考指导文档。",
+    "API information": [
+      {
+        "API": "createAttestKey",
+        "before": "开发者不需要开通可信应用服务就可以正常使用接口。",
+        "after": "开发者需要开通可信应用服务才可以正常使用接口，否则调用接口会抛出异常，已上架的应用需要开通服务后重新上架。",
+        "API level": "12"
+      },
+      {
+        "API": "destroyAttestKey",
+        "before": "开发者不需要开通可信应用服务就可以正常使用接口。",
+        "after": "开发者需要开通可信应用服务才可以正常使用接口，否则调用接口会抛出异常，已上架的应用需要开通服务后重新上架。",
+        "API level": "12"
+      },
+      {
+        "API": "initializeAttestContext",
+        "before": "开发者不需要开通可信应用服务就可以正常使用接口。",
+        "after": "开发者需要开通可信应用服务才可以正常使用接口，否则调用接口会抛出异常，已上架的应用需要开通服务后重新上架。",
+        "API level": "12"
+      },
+      {
+        "API": "finalizeAttestContext",
+        "before": "开发者不需要开通可信应用服务就可以正常使用接口。",
+        "after": "开发者需要开通可信应用服务才可以正常使用接口，否则调用接口会抛出异常，已上架的应用需要开通服务后重新上架。",
+        "API level": "12"
+      }
+    ],
+    "kit": "Device Security Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b060#可信应用服务接口增加端云认证服务开通检测"
+  },
+  {
+    "title": "bm install、bm uninstall命令在-u（即用户）未指定情况下，默认为全部用户。基于安全考虑，变更为默认当前活跃用户。",
+    "reason": "bm install、bm uninstall命令在-u（即用户）未指定情况下，默认为全部用户。基于安全考虑，变更为默认当前活跃用户。",
+    "advice": "如果自动化用例中涉及该命令的使用，建议判断是否需要对全部用户执行命令，并通过-u指定用户id逐一进行安装或卸载。",
+    "API information": [
+      {
+        "API": "bm install",
+        "before": "bm install、bm uninstall命令在-u未指定情况下，默认为全部用户。",
+        "after": "bm install、bm uninstall命令在-u未指定情况下，默认当前活跃用户。如果需要为全部用户安装或卸载应用，需要通过-u指定用户id逐一进行安装或卸载。",
+        "API level": "不涉及"
+      },
+      {
+        "API": "bm uninstall",
+        "before": "bm install、bm uninstall命令在-u未指定情况下，默认为全部用户。",
+        "after": "bm install、bm uninstall命令在-u未指定情况下，默认当前活跃用户。如果需要为全部用户安装或卸载应用，需要通过-u指定用户id逐一进行安装或卸载。",
+        "API level": "不涉及"
+      }
+    ],
+    "kit": "Ability Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b060#bm install、bm uninstall命令在-u（即用户）未指定情况下，默认为全部用户。基于安全考虑，变更为默认当前活跃用户。"
+  },
+  {
+    "title": "键值型数据库跨设备自动同步的使用场景变更",
+    "reason": "解决跨设备无效数据同步问题。",
+    "advice": "键值型数据库的跨设备自动同步功能只支持在跨设备协同场景下使用。详见<a href=\"https://developer.huawei.com/consumer/cn/doc/harmonyos-guides-V5/data-sync-of-kv-store-V5\" target=\"_blank\">键值型数据库跨设备同步开发指导</a>。\n\n非跨设备协同场景下，请不要使用键值型数据跨设备自动同步功能，即autoSync需要设置为false，即使配置autoSync为true也不生效。",
+    "API information": [
+      {
+        "API": "distributedKVStore.autoSync",
+        "before": "使用autoSync配置为true的键值型数据库，进行数据增删改操作时，可自动触发向同一组网环境内的设备进行跨设备数据同步。",
+        "after": "使用autoSync配置为true的键值型数据库，进行数据增删改操作时，可自动触发向同一组网环境内处于多端协同状态下的设备进行跨设备数据同步。",
+        "API level": "9"
+      }
+    ],
+    "kit": "ArkData",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b060#键值型数据库跨设备自动同步的使用场景变更"
+  },
+  {
+    "title": "util.TextDecoder模块ignoreBOM功能行为变更",
+    "reason": "util.TextDecoder模块ignoreBOM参数未使能，无法对存在BOM标记的数据进行正常解析。",
+    "advice": "新增接口与废弃接口功能保持一致，主要是对于接受的数据进行解码，新增了ignoreBOM功能。\nimport { util } from '@kit.ArkTS';\n\nlet textDecoderOptions: util.TextDecoderOptions = {\n  fatal: false,\n  ignoreBOM : true\n}\nlet decodeToStringOptions: util.DecodeToStringOptions = {\n  stream: false\n}\nlet textDecoder = util.TextDecoder.create('utf-8', textDecoderOptions);\nlet result = new Uint8Array(6);\nresult[0] = 0xEF;\nresult[1] = 0xBB;\nresult[2] = 0xBF;\nresult[3] = 0x61;\nresult[4] = 0x62;\nresult[5] = 0x63;\n\n// 废弃接口decodeWithStream表现:\n// let decodeWithStreamOptions: util.DecodeWithStreamOptions = {\n//   stream: false\n// }\n// let retStr = textDecoder.decodeWithStream(result , decodeWithStreamOptions);\n// console.info(\"retStr length: \" + retStr.length); // retStr length: 4\n// console.info(\"retStr value: \" + retStr); // retStr value: abc\n\n// 新增接口decodeToString表现:\nlet retStr = textDecoder.decodeToString(result , decodeToStringOptions);\nconsole.info(\"retStr length: \" + retStr.length); // retStr length: 3\nconsole.info(\"retStr value: \" + retStr); // retStr value: abc",
+    "API information": [
+      {
+        "API": "util.TextDecoder.decodeWithStream(input: Uint8Array, options?: DecodeWithStreamOptions): string;",
+        "before": "ignoreBOM参数未使能，无法对存在BOM标记的数据进行正常解析。",
+        "after": "废弃，由新增接口替代。",
+        "API level": "9"
+      },
+      {
+        "API": "util.TextDecoder.decodeToString(input: Uint8Array, options?: DecodeWithStreamOptions): string;",
+        "before": "无此接口。",
+        "after": "新增接口，功能与废弃接口保持一致，新增了ignoreBOM功能。",
+        "API level": "9"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b060#util.TextDecoder模块ignoreBOM功能行为变更"
+  },
+  {
+    "title": "Base64Helper、StringDecoder模块部分接口参数异常错误码由undefined变更为401",
+    "reason": "接口参数异常错误码规格为401，但实际为抛出错误码为undefined，开发者无法精确找到问题原因。",
+    "advice": "基于以上变更错误码的接口，开发者若存在对相关接口参数异常的错误码判断为undefined的情况，需要整改为判断401。",
+    "API information": [
+      {
+        "API": "util.Base64Helper.encodeToStringSync(src: Uint8Array, options?: Type)",
+        "before": "参数异常由undefined变更为401。",
+        "after": "参数异常由undefined变更为401。",
+        "API level": "9"
+      },
+      {
+        "API": "util.Base64Helper.encode(src: Uint8Array, options?: Type)",
+        "before": "参数异常由undefined变更为401。",
+        "after": "参数异常由undefined变更为401。",
+        "API level": "9"
+      },
+      {
+        "API": "util.Base64Helper.encodeSync(src: Uint8Array, options?: Type)",
+        "before": "参数异常由undefined变更为401。",
+        "after": "参数异常由undefined变更为401。",
+        "API level": "9"
+      },
+      {
+        "API": "util.Base64Helper.encodeToString(src: Uint8Array, options?: Type)",
+        "before": "参数异常由undefined变更为401。",
+        "after": "参数异常由undefined变更为401。",
+        "API level": "9"
+      },
+      {
+        "API": "util.Base64Helper.decode(src: Uint8Array | string, options?: Type)",
+        "before": "参数异常由undefined变更为401。",
+        "after": "参数异常由undefined变更为401。",
+        "API level": "9"
+      },
+      {
+        "API": "util.StringDecoder.constructor(encoding?: string)",
+        "before": "参数异常由undefined变更为401。",
+        "after": "参数异常由undefined变更为401。",
+        "API level": "12"
+      },
+      {
+        "API": "util.StringDecoder.write(chunk: string | Uint8Array)",
+        "before": "参数异常由undefined变更为401。",
+        "after": "参数异常由undefined变更为401。",
+        "API level": "12"
+      },
+      {
+        "API": "util.StringDecoder.end(chunk?: string | Uint8Array)",
+        "before": "参数异常由undefined变更为401。",
+        "after": "参数异常由undefined变更为401。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b060#Base64Helper、StringDecoder模块部分接口参数异常错误码由undefined变更为401"
+  },
+  {
+    "title": "reminderAgentManager.publishReminder权限管控",
+    "reason": "由于应用存在滥用后台代理提醒能力，利用该能力发送广告、营销类延时提醒，影响用户体验；因此针对此问题，后台代理提醒增加管控机制，未通过管控的应用无法使用后台代理提醒能力。",
+    "advice": "方案一：\n\n开发者可以使用日历 API，创建延时类提醒，详见Calendar Kit开发指南。\n\n方案二：\n\n开发者若需要使用后台代理提醒能力，发送延时类提醒，需要提供如下信息，申请方式详见代理提醒开发指南。\n\n申请权限名称：后台代理提醒\n\n应用名称：详见配置文件(module.json5)中 label 字段对应的值。\n\n应用包名：详见配置文件(app.json)中 bundleName 字段对应的值。\n\n使用场景：提供申请理由/用途/尽可能附上图片，及使用代理提醒的必要性。",
+    "API information": [
+      {
+        "API": "reminderAgentManager.publishReminder(timer, callback)",
+        "before": "应用使用后台代理提醒创建延时提醒，调用接口成功，返回提醒 id。",
+        "after": "应用使用后台代理提醒创建延时提醒，调用接口失败，返回错误码 1700002。",
+        "API level": "9"
+      }
+    ],
+    "kit": "Background Tasks Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b060#reminderAgentManager.publishReminder权限管控"
+  },
+  {
+    "title": "@ohos.multimedia.medialibrary模块中的所有接口将从SDK中删除，不再支持新开发应用使用，历史代码工程编译报错。",
+    "reason": "根据工信部关于应用软件调用行为记录能力要求，需要进行媒体库接口能力变更。",
+    "advice": "开发者需停止使用@ohos.multimedia.medialibrary模块，并使用@ohos.file.photoAccessHelper模块替代实现相关功能。\n\n新接口使用指南请参考Media Library Kit使用指导。",
+    "API information": [
+      {
+        "API": "@ohos.multimedia.medialibrary模块中的所有接口",
+        "before": "此变更涉及应用适配。\n\n@ohos.multimedia.medialibrary模块中的所有接口将从SDK中删除，不再支持新开发应用使用，历史代码工程编译报错。\n\n针对已上架的应用，medialibrary接口原本的功能无法正常使用，调用接口会抛出错误码8000001。",
+        "after": "此变更涉及应用适配。\n\n@ohos.multimedia.medialibrary模块中的所有接口将从SDK中删除，不再支持新开发应用使用，历史代码工程编译报错。\n\n针对已上架的应用，medialibrary接口原本的功能无法正常使用，调用接口会抛出错误码8000001。",
+        "API level": "6"
+      }
+    ],
+    "kit": "Media Library Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b060#@ohos.multimedia.medialibrary模块中的所有接口将从SDK中删除，不再支持新开发应用使用，历史代码工程编译报错。"
+  },
+  {
+    "title": "JSON.parse解析非法字符串行为变更",
+    "reason": "JSON.parse解析非法字符串未抛JS异常，表现与预期及ECMA规范不一致",
+    "advice": "针对JSON.parse解析非法字符串的异常场景，开发者需要保证传入的字符串为合法字符串，或者使用try-catch捕获异常。",
+    "API information": [
+      {
+        "API": "JSON.parse(strErr)",
+        "before": "JSON.parse解析非法字符串strErr能够正常解析，未抛出JS异常。",
+        "after": "JSON.parse解析非法字符串strErr抛出JS异常。",
+        "API level": "12"
+      },
+      {
+        "API": "ASON.parse(strErr)",
+        "before": "JSON.parse解析非法字符串strErr能够正常解析，未抛出JS异常。",
+        "after": "JSON.parse解析非法字符串strErr抛出JS异常。",
+        "API level": "12"
+      },
+      {
+        "API": "util.json.parse(strErr)",
+        "before": "JSON.parse解析非法字符串strErr能够正常解析，未抛出JS异常。",
+        "after": "JSON.parse解析非法字符串strErr抛出JS异常。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b035#JSON.parse解析非法字符串行为变更"
+  },
+  {
+    "title": "JSON.parse解析浮点数下溢或-0行为变更",
+    "reason": "JSON.parse相关接口解析字符串含有浮点数下溢或-0的情况，表现与规范不一致。",
+    "advice": "对于开发者，排查代码中是否存在对JSON.parse相关接口传入下溢的浮点数字符串与-0的情况，如果存在该现象，则排查代码逻辑是否能适配正确的值。",
+    "API information": [
+      {
+        "API": "JSON.parse()",
+        "before": "JSON.parse('123.456e-789'); 返回 -Infinity，是错误结果。1/JSON.parse('-0'); 返回 Infinity，是错误结果。",
+        "after": "JSON.parse('123.456e-789'); 返回 0，是正确结果。1/JSON.parse('-0'); 返回 -Infinity，是正确结果。",
+        "API level": "12"
+      },
+      {
+        "API": "ASON.parse()",
+        "before": "JSON.parse('123.456e-789'); 返回 -Infinity，是错误结果。1/JSON.parse('-0'); 返回 Infinity，是错误结果。",
+        "after": "JSON.parse('123.456e-789'); 返回 0，是正确结果。1/JSON.parse('-0'); 返回 -Infinity，是正确结果。",
+        "API level": "12"
+      },
+      {
+        "API": "util.json.parse()",
+        "before": "JSON.parse('123.456e-789'); 返回 -Infinity，是错误结果。1/JSON.parse('-0'); 返回 Infinity，是错误结果。",
+        "after": "JSON.parse('123.456e-789'); 返回 0，是正确结果。1/JSON.parse('-0'); 返回 -Infinity，是正确结果。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b035#JSON.parse解析浮点数下溢或-0行为变更"
+  },
+  {
+    "title": "命令式渲染节点RenderNode属性clipToFrame行为变更",
+    "reason": "原先命令式渲染节点RenderNode的clipToFrame设为false不生效，现设置为false，超出节点大小范围的子节点内容不会被剪裁。",
+    "advice": "若开发者在设置clipToFrame为false的情况下，仍想保持之前的“超出节点大小范围的内容会被剪裁”的行为，可通过设置clipToFrame为true来实现。\nimport {  RenderNode, FrameNode, NodeController } from '@kit.ArkUI';\n\nconst renderNode = new RenderNode();\nrenderNode.frame = { x: 50, y: 50, width: 200, height: 200 };\nrenderNode.backgroundColor = 0xffd5d5d5;\nrenderNode.clipToFrame = true;  // 设置clipToFrame为true，对超出节点大小的内容进行剪裁。\n\nconst childNode = new RenderNode();\nchildNode.frame = { x: 10, y: 10, width: 250, height: 100 };\nchildNode.backgroundColor = 0xff004aaf;\nrenderNode.appendChild(childNode);\n\nclass MyNodeController extends NodeController {\n  private rootNode: FrameNode | null = null;\n\n  makeNode(uiContext: UIContext): FrameNode | null {\n    this.rootNode = new FrameNode(uiContext);\n\n    const rootRenderNode = this.rootNode.getRenderNode();\n    if (rootRenderNode !== null) {\n      rootRenderNode.appendChild(renderNode);\n    }\n\n    return this.rootNode;\n  }\n}\n\n@Entry\n@Component\nstruct Index {\n  private myNodeController: MyNodeController = new MyNodeController();\n\n  build() {\n    Row() {\n      NodeContainer(this.myNodeController)\n    }\n  }\n}",
+    "API information": [
+      {
+        "API": "RenderNode.clipToFrame",
+        "before": "API 11：RenderNode的clipToFrame设为false不生效，超出节点大小范围的子节点内容会被剪裁。开发者在未显式设置clipToFrame属性的情况下，clipToFrame默认值为false。",
+        "after": "API 12及以上版本：RenderNode的clipToFrame设为false时，超出节点大小范围的子节点内容不会被剪裁。为保证变更前后clipToFrame的默认行为一致，开发者在未显式设置clipToFrame属性的情况下，clipToFrame默认值变更为true。",
+        "API level": "11"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b035#命令式渲染节点RenderNode属性clipToFrame行为变更"
+  },
+  {
+    "title": "使用局部@Builder方法引用传参时，使用bind(this)后，状态管理的父子关系和组件的父子关系不一致，比如使用@ohos.arkui.advanced.ChipGroup高级组件崩溃解决方法",
+    "reason": "开发者使用局部@Builder方法引用传参时，使用bind(this)后，在使用 @Provide和@Consume时状态管理的父子关系和组件的父子关系不一致。运行时报错：\n@Component 'MyComponent2'[11] missing @Provide property with name value.Fail to resolve @Consume(value).",
+    "advice": "将原来的局部@Builder变成@LocalBuilder。\n变更前：\n@Component\nstruct MyComponent {\n  @Provide(\"value\") value: number = 10;\n  @BuilderParam content: () => void;\n\n  build() {\n    Column() {\n      this.content();\n    }\n  }\n}\n\n@Component\nstruct MyComponent2 {\n  @Consume(\"value\") value: number;\n\n  build() {\n    Text(`${this.value}`)\n  }\n}\n\n@Entry\n@Component\nstruct Index {\n  @State stateValue: string = '';\n\n  @Builder\n  content() {\n    MyComponent2()\n  }\n\n  build() {\n    Column() {\n      MyComponent({\n        content: this.content.bind(this)\n      })\n    }\n  }\n}\n变更后：\n@Component\nstruct MyComponent {\n  @Provide(\"value\") value: number = 10;\n  @BuilderParam content: () => void;\n\n  build() {\n    Column() {\n      this.content();\n    }\n  }\n}\n\n@Component\nstruct MyComponent2 {\n  @Consume(\"value\") value: number;\n\n  build() {\n    Text(`${this.value}`)\n  }\n}\n\n@Entry\n@Component\nstruct Index {\n  @State stateValue: string = '';\n// 将 @Builder 改成@LocalBuilder\n  @LocalBuilder\n  content() {\n    MyComponent2()\n  }\n\n  build() {\n    Column() {\n      // 去掉bind(this)\n      MyComponent({\n        content: this.content\n      })\n    }\n  }\n}",
+    "API information": [
+      {
+        "API": "@ohos.arkui.advanced.ChipGroup",
+        "before": "开发者使用局部@Builder方法引用传参时，使用bind(this)后，状态管理的父子关系和组件的父子关系不一致，涉及高级组件@ohos.arkui.advanced.ChipGroup在内的使用局部@Builder且使用@Builder函数处使用bind(this)的一些自定义组件。",
+        "after": "开发者使用局部@Builder方法引用传参时，使用bind(this)后，状态管理的父子关系和组件的父子关系不一致，涉及高级组件@ohos.arkui.advanced.ChipGroup在内的使用局部@Builder且使用@Builder函数处使用bind(this)的一些自定义组件。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b035#使用局部@Builder方法引用传参时，使用bind(this)后，状态管理的父子关系和组件的父子关系不一致，比如使用@ohos.arkui.advanced.ChipGroup高级组件崩溃解决方法"
+  },
+  {
+    "title": "RichEditor设置预设样式的接口传入默认值时，文本样式效果变更",
+    "reason": "RichEditor设置用户预设样式的接口setTypingStyle，传入默认值undefined/null后，开发者自定义预置样式依然存在，未恢复成不设置时效果。不设置时，当用户输入文本，输入后的文本样式跟随前一个文本的文本样式。",
+    "advice": "开发者需要清除TypingStyle使用组件默认样式时，请参照如下代码。\n\n@Entry\n@Component\nstruct Index {\n  controller: RichEditorController = new RichEditorController()\n  options: RichEditorOptions = { controller: this.controller }\n  build() {\n      Column() {\n        RichEditor(this.options)\n          .borderWidth(1)\n          .borderColor(Color.Green)\n          .width(\"100%\")\n          .height(\"50%\")\n        Button('ResetTypingStyle')\n          .fontSize(10)\n          .onClick(() => {\n            // 清除TypingStyle\n            this.controller.setTypingStyle(undefined)\n            // this.controller.setTypingStyle(null)\n          })\n        Button('SetTypingStyle')\n          .fontSize(10)\n          .onClick(() => {\n            // 设置TypingStyle\n            this.controller.setTypingStyle({fontColor:\"#ff0000\"})\n          })\n    }\n  }\n}",
+    "API information": [
+      {
+        "API": "RichEditorController.setTypingStyle(undefined)",
+        "before": "当setTypingStyle设置为默认值时，调用接口setTypingStyle不生效。其效果为在任何文本后面持续输入的文本会一直保持之前开发者设置的预置样式，不会跟随前一个文本样式。",
+        "after": "当setTypingStyle设置为默认值时，会恢复为不设置时效果。其效果为在任何文本后面持续输入的文本时，会根据前一个文本样式去更新当前输入文本样式。",
+        "API level": "11"
+      },
+      {
+        "API": "RichEditorController.setTypingStyle(null)",
+        "before": "当setTypingStyle设置为默认值时，调用接口setTypingStyle不生效。其效果为在任何文本后面持续输入的文本会一直保持之前开发者设置的预置样式，不会跟随前一个文本样式。",
+        "after": "当setTypingStyle设置为默认值时，会恢复为不设置时效果。其效果为在任何文本后面持续输入的文本时，会根据前一个文本样式去更新当前输入文本样式。",
+        "API level": "11"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b035#RichEditor设置预设样式的接口传入默认值时，文本样式效果变更"
+  },
+  {
+    "title": "RichEditor占位文本接口中文本样式属性传入异常值/默认值时，占位文本样式的效果变更",
+    "reason": "1. RichEditor设置占位文本的接口placeholder，其占位文本样式属性PlaceHolderStyle为异常值\"{}\"时，组件未将占位文本样式属性设置为默认效果。\n2. 当占位文本样式属性中各个属性为默认值undefined时，对应默认效果未生效。\n占位文本样式属性：\n* 文本尺寸（默认值 16vp）\n* 文本粗细（默认值 400）\n* 文本字体（默认值 当前系统字体/注册自定义字体）\n* 文本样式（默认值 FontStyle.Normal）\n* 文本颜色（默认值：跟随系统主题，一般为黑色）",
+    "advice": "开发者需要排查调用设置占位文本placeholder中PlaceHolderStyle为异常值或其各个属性为异常值时，是否按照默认效果生效。\n以style为\"{}\"和fontcolor为默认值为例，见如下代码，请开发者自行排查。\n@Entry\n@Component\nstruct Index {\n  controller: RichEditorController = new RichEditorController()\n  options: RichEditorOptions = { controller: this.controller }\n  @State style: PlaceholderStyle = { fontColor: \"#ff0000\" };\n\n  build() {\n    Column() {\n      RichEditor(this.options)\n        .borderWidth(1)\n        .borderColor(Color.Green)\n        .width(\"100%\")\n        .height(\"50%\")\n        .placeholder(\"hello world\", this.style)\n      Button('change style to {}')\n        .fontSize(10)\n        .onClick(() => {\n          this.style = {};\n        })\n      Button('change style.fontColor to undefined')\n        .fontSize(10)\n        .onClick(() => {\n          this.style = { fontColor: undefined };\n        })\n      Button('change style.fontColor to normal value')\n        .fontSize(10)\n        .onClick(() => {\n          this.style = { fontColor: \"#ff0000\" };\n        })\n    }\n  }\n}",
+    "API information": [
+      {
+        "API": "placeholder(placeholder: string, style?: PlaceholderStyle)",
+        "before": "占位文本样式属性为异常值或其内部其他属性设为默认值时，调用接口placeholder未生效。",
+        "after": "占位文本样式属性为异常值或其内部其他属性设为默认值时，按组件默认占位文本样式/对应属性默认样式生效。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b035#RichEditor占位文本接口中文本样式属性传入异常值/默认值时，占位文本样式的效果变更"
+  },
+  {
+    "title": "自定义MenuItem的onChange触发逻辑变更",
+    "reason": "基于CustomBuilder创建的MenuItem，无法触发onChange事件。变更后事件触发符合预期。",
+    "advice": "由于此前基于CustomBuilder创建的MenuItem，设置onChange不生效，变更后请按应用场景正确使用onChange。",
+    "API information": [
+      {
+        "API": "MenuItem.onChange",
+        "before": "API 11及以下版本：基于CustomBuilder创建的MenuItem，无法触发onChange事件。",
+        "after": "API 12及以上版本：基于CustomBuilder创建的MenuItem，正常触发onChange事件。",
+        "API level": "9"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b035#自定义MenuItem的onChange触发逻辑变更"
+  },
+  {
+    "title": "Refresh组件promptText参数设置为undefined时清空文本内容",
+    "reason": "Refresh组件通过promptText参数可传入文本字符串显示在刷新区域，该参数设置为undefined时未清空文本内容，不符合ArkUI通用规范，变更后开发者可设置该参数为undefined清空文本内容。",
+    "advice": "开发者需要判断变更后promptText参数设置undefined时清空文本内容后的效果是否符合预期，如不符合可通过对Refresh组件promptText参数设置期望值以达到预期。\n\n@Entry\n@Component\nstruct RefreshExample {\n  @State isRefreshing: boolean = false\n  @State arr: String[] = ['0', '1', '2', '3', '4','5','6','7','8','9','10']\n  @State promptText: string|undefined = \"Loading...\"\n\n  build() {\n    Column() {\n      Refresh({ refreshing: $$this.isRefreshing ,\n        promptText: this.promptText  // 设置刷新区域显示文本内容，设置为undefined时清空文本内容\n      }) {\n        List() {\n          ForEach(this.arr, (item: string) => {\n            ListItem() {\n              Text('' + item)\n                .width('80%').height(100).fontSize(16).margin(10)\n                .textAlign(TextAlign.Center).borderRadius(10).backgroundColor(0xFFFFFF)\n            }\n          }, (item: string) => item)\n        }\n        .width('100%')\n        .height('100%')\n        .alignListItem(ListItemAlign.Center)\n        .scrollBar(BarState.Off)\n      }\n      .backgroundColor(0x89CFF0)\n      .refreshOffset(96)\n    }\n  }\n}",
+    "API information": [
+      {
+        "API": "Refresh.promptText",
+        "before": "promptText参数设置为undefined时会保持当前值不变，刷新区域显示对应文本内容。",
+        "after": "promptText参数设置为undefined时会清空当前文本内容，刷新区域不显示文本内容。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b035#Refresh组件promptText参数设置为undefined时清空文本内容"
+  },
+  {
+    "title": "onBeforeUnload接口行为变更",
+    "reason": "API version 11及之前，刷新或关闭场景下，在即将离开当前页面时触发onBeforeUnload回调，默认情况下会触发系统弹窗能力，弹窗提示语(回调内参数OnBeforeUnloadEvent对应的message内容)为固定英文\"Is it OK to leave/reload this page?\"，中文环境出现英文提示信息，影响体验。",
+    "advice": "默认行为变更，应注意变更后的行为是否对整体应用显示产生影响。",
+    "API information": [
+      {
+        "API": "Web.onBeforeUnload(callback: Callback<OnBeforeUnloadEvent, boolean>)",
+        "before": "此变更涉及应用适配。从API version 12开始，onBeforeUnload回调内参数OnBeforeUnloadEvent对应的message内容发生变化，中文环境为\"系统可能不会保存您所做的更改。\"，且该字串内容支持国际化。",
+        "after": "此变更涉及应用适配。从API version 12开始，onBeforeUnload回调内参数OnBeforeUnloadEvent对应的message内容发生变化，中文环境为\"系统可能不会保存您所做的更改。\"，且该字串内容支持国际化。",
+        "API level": "8"
+      }
+    ],
+    "kit": "ArkWeb",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b035#onBeforeUnload接口行为变更"
+  },
+  {
+    "title": "TextEncoder.encodeInto()接口变更",
+    "reason": "TextEncoder.encodeInto编码字符串，当字符串中每多一个'\\0'字符，返回的数组长度会增加2，长度异常。",
+    "advice": "针对TextEncoder.encodeInto编码字符串时，注意返回的数组长度。",
+    "API information": [
+      {
+        "API": "TextEncoder.encodeInto()",
+        "before": "变更前：arr = [0x00, 0x61, 0x62, 0x00], arr.length 为4",
+        "after": "变更后：arr = [0x00, 0x61, 0x62], arr.length 为3",
+        "API level": "9"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b035#TextEncoder.encodeInto()接口变更"
+  },
+  {
+    "title": "Search/TextInput/TextArea onchange回调新增可选参数预上屏文本",
+    "reason": "在输入过程中，新增预上屏行为，需要将当前已提交上屏的文本和预上屏信息实时返回给开发者。",
+    "advice": "适配前：\n默认开启预上屏功能。回调唯一参数为已正式上屏文本；回调时机为输入过程中，每一次预上屏内容变更时触发。\n@Entry\n@Component\nstruct SearchExample {\n  @State text: string = 'Search支持文本预上屏前...'\n\n  build() {\n    Column() {\n      Search({\n        value: this.text,\n        placeholder: 'input your word...',\n      })\n        .placeholderFont({ size: 16, weight: 400 })\n        .width(336)\n        .height(56)\n        // onChange回调唯一参数为已正式上屏文本；回调时机为输入过程中，每一次预上屏内容变更时触发\n        .onChange((value: string) => {\n          this.text = value\n          console.log(\"===get onchange ===\")\n          console.log(\"body text value = \" + value)\n        })\n    }\n    .width(\"90%\")\n    .margin(\"5%\")\n  }\n}\n适配后：\n默认开启预上屏功能，需要适配在输入过程中，回调返回的首个参数为空字符串或者多次回调的首个参数为重复内容的场景；需要适配文本框内所有文本长度变更为含预上屏内容的总长度。\n示例代码列举了预上屏状态下，用来适配各问题场景所需要的信息。\n@Entry\n@Component\nstruct SearchExample {\n  @State text: string = 'Search回调预上屏信息...'\n\n  build() {\n    Column() {\n      Search({\n        value: this.text,\n        placeholder: 'input your word...',\n      })\n        .placeholderFont({ size: 16, weight: 400 })\n        .width(336)\n        .height(56)\n        // onChange回调首个参数为已经存在的正式上屏文本\n        // 第二个参数为可选参数，返回的是预上屏内容的信息\n        .onChange((value: string, previewText: PreviewText) => {\n          this.text = value\n          console.log(\"===get onchange and get previewText info===\")\n          let bodyTextValue = value\n          console.log(\"body text value = \" + bodyTextValue)          \n          let previewTextValue = previewText.value\n          console.log(\"previewText value = \" + previewTextValue)\n          let previewTextStart = previewText.offset\n          let previewTextEnd = previewText.offset + previewTextValue.length\n          console.log(\"previewText index range in [ \" + previewTextStart + \", \" + previewTextEnd + \" ]\")\n          let isPreviewTextWorking = previewTextValue != \"\";\n          console.log(\"now is inputing at previewText working= \" + isPreviewTextWorking)\n          let wholeTextValue = value + previewTextValue\n          console.log(\"whole text value = \" + wholeTextValue)\n        })\n    }\n    .width(\"90%\")\n    .margin(\"5%\")\n  }\n}\n在不需要预上屏功能场景时，可使用enablePreviewText属性关闭预上屏功能。\n@Entry\n@Component\nstruct SearchExample {\n  @State text: string = 'Search支持关闭文本预上屏...'\n\n  build() {\n    Column() {\n      Search({\n        value: this.text,\n        placeholder: 'input your word...',\n      })\n        .placeholderFont({ size: 16, weight: 400 })\n        .width(336)\n        .height(56)\n        .enablePreviewText(false) // 使用该属性，可以关闭预上屏功能，使回调内容与回调时机与变更前保持一致\n        .onChange((value: string) => {\n          this.text = value\n          console.log(\"===get onchange ===\")\n          console.log(\"body text value = \" + value)\n        })\n    }\n    .width(\"90%\")\n    .margin(\"5%\")\n  }\n}",
+    "API information": [
+      {
+        "API": "Search.onChange(value: string, previewText?: PreviewText)",
+        "before": "1.onChange回调在用户全部输入完成，提交正式上屏时触发。\n2.onChange唯一参数是已正式提交上屏的文本。",
+        "after": "1.onChange回调在用户输入过程中，随预上屏内容变更触发。\n2.onChange首个参数仍是已正式提交上屏的文本。新增可选参数PreviewText，PreviewText包含预上屏内容的起始位置和文本。",
+        "API level": "7"
+      },
+      {
+        "API": "TextInput.onChange(value: string, previewText?: PreviewText)",
+        "before": "1.onChange回调在用户全部输入完成，提交正式上屏时触发。\n2.onChange唯一参数是已正式提交上屏的文本。",
+        "after": "1.onChange回调在用户输入过程中，随预上屏内容变更触发。\n2.onChange首个参数仍是已正式提交上屏的文本。新增可选参数PreviewText，PreviewText包含预上屏内容的起始位置和文本。",
+        "API level": "7"
+      },
+      {
+        "API": "TextArea.onChange(value: string, previewText?: PreviewText)",
+        "before": "1.onChange回调在用户全部输入完成，提交正式上屏时触发。\n2.onChange唯一参数是已正式提交上屏的文本。",
+        "after": "1.onChange回调在用户输入过程中，随预上屏内容变更触发。\n2.onChange首个参数仍是已正式提交上屏的文本。新增可选参数PreviewText，PreviewText包含预上屏内容的起始位置和文本。",
+        "API level": "7"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b035#Search/TextInput/TextArea onchange回调新增可选参数预上屏文本"
+  },
+  {
+    "title": "资源匹配逻辑变更",
+    "reason": "插入SIM卡时未能获取到正确的mcc目录资源，影响开发者差异化定制资源。",
+    "advice": "相关接口查看<a href=\"https://developer.huawei.com/consumer/cn/doc/harmonyos-references-V5/js-apis-resource-manager-V5\" target=\"_blank\">接口文档</a>",
+    "API information": [
+      {
+        "API": "SystemCapability.Global.ResourceManager获取资源相关接口",
+        "before": "应用配置了mcc目录等差异化资源，插sim卡显示的是默认语言目录下资源，未插sim卡显示的是mcc目录下资源。如：插卡时会显示“Wi-Fi”字串，不插卡时会显示“WLAN”字串。",
+        "after": "插sim卡显示的是mcc目录下资源，未插sim卡显示的是默认语言目录下资源。如：插卡时会显示“WLAN”字串，不插卡时会显示“Wi-Fi”字串。",
+        "API level": "9"
+      }
+    ],
+    "kit": "Localization Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b035#资源匹配逻辑变更"
+  },
+  {
+    "title": "raw_file模块头文件变更",
+    "reason": "raw_file模块引用了string头文件，string头文件是C++标准库文件，导致raw_file模块在C语言环境下无法使用。",
+    "advice": "C++编译环境下开发者使用raw_file.h头文件，但开发者没有引用string头文件，调用了\"std::string\"等string库函数，需要进行适配，通过include引入string头文件即可解决。\n#include <rawfile/raw_file_manager.h>\n#include <rawfile/raw_file.h>\n#include <string>           // 手动引用string头文件\n\nstatic napi_value GetRawFileContent(napi_env env, napi_callback_info info) {\n    size_t argc = 2;\n    napi_value argv[2] = {NULL};\n    napi_get_cb_info(env, info, &argc, argv, NULL, NULL);\n    napi_valuetype valueType;\n    napi_typeof(env, argv[0], &valueType);\n    NativeResourceManager *mNativeResMgr = OH_ResourceManager_InitNativeResourceManager(env, argv[0]);\n    size_t strSize;\n    char strBuf[256];\n    napi_get_value_string_utf8(env, argv[1], strBuf, sizeof(strBuf), &strSize);\n    std::string filename(strBuf, strSize);   // 编译通过\n    RawFile *rawFile = OH_ResourceManager_OpenRawFile(mNativeResMgr, filename.c_str());\n}",
+    "API information": [
+      {
+        "API": "raw_file.h",
+        "before": "C++编译环境下开发者使用了raw_file.h头文件，但开发者没有引用string头文件，调用了\"std::string\"等string库函数，可以编译成功。",
+        "after": "C++编译环境下开发者使用了raw_file.h头文件，但开发者没有引用string头文件，调用了\"std::string\"等string库函数，会编译失败。",
+        "API level": "8"
+      }
+    ],
+    "kit": "Localization Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b035#raw_file模块头文件变更"
+  },
+  {
+    "title": "webSocket.connect接口新增2302998错误码",
+    "reason": "为规范元服务请求域名范围，提升元服务上架审核效率和平台合规经营安全性，当用户使用元服务时，将根据该元服务的域名配置进行域名访问；若是访问未配置域名，则connect接口会返回该错误码。",
+    "advice": "开发者在进行元服务应用开发时，涉及webSocket.connect接口建立连接是，先到AppGallery Connect完成服务器域名相关配置，可参考此指导文档进行配置。开发者在进行元服务应用开发时，若遇到webSocket.connect接口失败，请用catch捕获错误；若webSocket.connect接口失败错误码是2302998，可以到AppGallery Connect完成服务器域名相关配置，可参考此指导文档进行配置。",
+    "API information": [
+      {
+        "API": "webSocket.connect()",
+        "before": "API version 11及以下元服务应用访问未配置域名，connect接口不会有任何影响。",
+        "after": "API version 12开始，元服务应用访问未配置域名，connect接口抛出该错误码。",
+        "API level": "6"
+      }
+    ],
+    "kit": "Network Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b035#webSocket.connect接口新增2302998错误码"
+  },
+  {
+    "title": "restartApp接口变更",
+    "reason": "避免恶意应用在非获焦状态下重启自身，实现霸屏。",
+    "advice": "开发者需要在应用处于获焦状态时调用restartApp接口。\n\n示例：\nimport { UIAbility, Want } from '@kit.AbilityKit';\n\nexport default class MyAbility extends UIAbility {\n  onForeground() {\n    let applicationContext = this.context.getApplicationContext();\n    let want: Want = {\n      bundleName: 'com.example.myapp',\n      abilityName: 'EntryAbility'\n    };\n    try {\n      applicationContext.restartApp(want);\n    } catch (error) {\n      console.error(`restartApp fail, error: ${JSON.stringify(error)}`);\n    }\n  }\n}",
+    "API information": [
+      {
+        "API": "applicationContext.restartApp(want)",
+        "before": "此变更涉及应用适配。开发者需要在应用处于获焦状态时使用该接口，否则会影响功能。",
+        "after": "此变更涉及应用适配。开发者需要在应用处于获焦状态时使用该接口，否则会影响功能。",
+        "API level": "12"
+      }
+    ],
+    "kit": "Ability Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b031#restartApp接口变更"
+  },
+  {
+    "title": "ValueType增加类型",
+    "reason": "由于接口能力增强，ValueType需要增加类型。",
+    "advice": "getValue接口的使用可参考getValue示例代码。",
+    "API information": [
+      {
+        "API": "getValue()",
+        "before": "变更之前，ValueType类型如下：type ValueType = number | string | image.PixelMap | Want | ArrayBuffer",
+        "after": "变更之后，ValueType类型如下：type ValueType = number | string  | boolean | image.PixelMap | Want | ArrayBuffer | object | null | undefined",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkData",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b031#ValueType增加类型"
+  },
+  {
+    "title": "Sendable语法规则编译检查完善",
+    "reason": "Sendable对象需要遵循一定使用规则，在Sendable泛型类的部分语法中，编译器没有对应的检查，导致这些语法下的Sendable对象用在并发场景中运行异常但是没有无编译时错误。在本次版本更新中，我们修复了这些场景下Sendable约束的编译时检查，将运行时异常提前到编译时。旨在通过编译时错误，帮助开发者更早发现Sendable使用约束，减少运行时定位成本。",
+    "advice": "Sendable泛型类的类型必须使用Sendable类型。",
+    "API information": [],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b031#Sendable语法规则编译检查完善"
+  },
+  {
+    "title": "Sendable赋值语法规则编译检查完善",
+    "reason": "Sendable赋值时需要遵循一定使用规则，但是在Non-sendable对象赋值给Sendable类型的部分场景中，编译没有对应的检查，导致这些场景下的Non-sendable对象被当成Sendable对象使用，运行异常但是没有编译时报错。在本次版本更新中，我们修复了这些场景下Sendable赋值约束的编译时检查，将运行时异常提前到编译时。旨在通过编译时错误，帮助开发者更早发现Sendable使用约束，减少运行时定位成本。错误对象：使用Sendable类型/接口进行声明，但是被赋值为Non-sendable对象的变量/参数/返回值。",
+    "advice": "避免把Non-sendable对象赋值给Sendable变量/参数/返回值。",
+    "API information": [],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b031#Sendable赋值语法规则编译检查完善"
+  },
+  {
+    "title": "按下鼠标任意按键移动鼠标情况下不再上报鼠标事件的行为变更",
+    "reason": "优化鼠标按压态下拖移的执行效率。",
+    "advice": "如果开发者需要在按住鼠标按键移动情况下，中间经过的控件也要有hover效果，则需要整改为通过点击开始时命中的控件接收鼠标事件，自行处理。如果当前鼠标移动为拖拽场景，则不要使用onHover和onMouse而是通过onDragMove去处理鼠标移动事件。",
+    "API information": [
+      {
+        "API": "onHover",
+        "before": "按压鼠标按键拖移过程中，中途经过的控件会收到鼠标事件。",
+        "after": "按压鼠标按键拖移过程中，中途经过的控件不再会收到鼠标事件。",
+        "API level": "12"
+      },
+      {
+        "API": "onMouse",
+        "before": "按压鼠标按键拖移过程中，中途经过的控件会收到鼠标事件。",
+        "after": "按压鼠标按键拖移过程中，中途经过的控件不再会收到鼠标事件。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b031#按下鼠标任意按键移动鼠标情况下不再上报鼠标事件的行为变更"
+  },
+  {
+    "title": "构造@ComponentV2修饰的自定义组件时，增加对常规变量的构造赋值校验",
+    "reason": "在@ComponentV2修饰的自定义组件中使用@Local、@Provider()、@Consumer()、常规变量(没有任何装饰器修饰的，不涉及更新的普通变量)，在构造的时候传参赋值，进行校验并输出错误信息。",
+    "advice": "如果开发者不按规范使用对应范式，则需按日志提示信息进行修改。",
+    "API information": [
+      {
+        "API": "testChild({regular_value: string, local_value: string, provider_value: string, consumer_value: string})",
+        "before": "变更前无报错",
+        "after": "变更后报错信息为：Property 'regular_value' in the custom component 'testChild' cannot initialize here (forbidden to specify). Property 'local_value' in the custom component 'testChild' cannot initialize here (forbidden to specify). Property 'provider_value' in the custom component 'testChild' cannot initialize here (forbidden to specify). Property 'consumer_value' in the custom component 'testChild' cannot initialize here (forbidden to specify).",
+        "API level": "V2装饰器从API 12开始提供。"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b031#构造@ComponentV2修饰的自定义组件时，增加对常规变量的构造赋值校验"
+  },
+  {
+    "title": "@ohos.arkui.advanced.SubHeader删除SymbolRenderingStrategy和SymbolEffectStrategy",
+    "reason": "SymbolGlyph中已定义SymbolRenderingStrategy和SymbolEffectStrategy，避免重复枚举定义。减少开发者引用工作量。",
+    "advice": "如果开发者不按规范使用对应范式，则需按编译提示信息进行修改。参考API文档，删除引用SubHeader中SymbolRenderingStrategy和SymbolEffectStrategy，自动引用SymbolGlyph中SymbolRenderingStrategy和SymbolEffectStrategy。\n\n适配示例：\n\nimport { promptAction, OperationType, SubHeader } from '@kit.ArkUI'\n\n@Entry\n@Component\nstruct SubHeaderExample {\n  build() {\n    Column() {\n      SubHeader({\n        icon: $r('sys.symbol.ohos_wifi'),\n        iconSymbolOptions: {\n          effectStrategy: SymbolEffectStrategy.HIERARCHICAL,\n          renderingStrategy: SymbolRenderingStrategy.MULTIPLE_COLOR,\n          fontColor: [Color.Blue, Color.Grey, Color.Green],\n        },\n        secondaryTitle: '标题',\n        operationType: OperationType.BUTTON,\n        operationItem: [{ value: '操作',\n          action: () => {\n            promptAction.showToast({ message: 'demo' })\n          }\n        }]\n      })\n    }\n  }\n}",
+    "API information": [
+      {
+        "API": "SubHeader.SymbolRenderingStrategy",
+        "before": "变更前，引用@ohos.arkui.advanced.SubHeader中SymbolRenderingStrategy和SymbolEffectStrategy，运行时报错：\n1.Eerror message:the requested module '@ohos.arkui.advanced.SubHeader' does not provide an export name 'SymbolRenderingStrategy' and 'SymbolEffectStrategy'.",
+        "after": "变更后，引用@ohos.arkui.advanced.SubHeader中SymbolRenderingStrategy和SymbolEffectStrategy，编译期报错：\n1.Module '@ohos.arkui.advanced.SubHeader' has no exported member 'SymbolRenderingStrategy' and 'SymbolEffectStrategy'.",
+        "API level": "12"
+      },
+      {
+        "API": "SubHeader.SymbolEffectStrategy",
+        "before": "变更前，引用@ohos.arkui.advanced.SubHeader中SymbolRenderingStrategy和SymbolEffectStrategy，运行时报错：\n1.Eerror message:the requested module '@ohos.arkui.advanced.SubHeader' does not provide an export name 'SymbolRenderingStrategy' and 'SymbolEffectStrategy'.",
+        "after": "变更后，引用@ohos.arkui.advanced.SubHeader中SymbolRenderingStrategy和SymbolEffectStrategy，编译期报错：\n1.Module '@ohos.arkui.advanced.SubHeader' has no exported member 'SymbolRenderingStrategy' and 'SymbolEffectStrategy'.",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b031#@ohos.arkui.advanced.SubHeader删除SymbolRenderingStrategy和SymbolEffectStrategy"
+  },
+  {
+    "title": "setWindowSystemBarEnable、setSystemBarEnable不在PC/2in1设备生效",
+    "reason": "在PC/2in1设备下，全屏状态下的状态栏显示控制由系统布局约束，无需再调用接口去控制状态栏的显示和隐藏。即设置的setWindowSystemBarEnable、setSystemBarEnable在PC/2in1设备上不生效。",
+    "advice": "默认效果变更，无需适配，但应注意变更后的默认效果是否影响应用显示效果。",
+    "API information": [
+      {
+        "API": "setWindowSystemBarEnable",
+        "before": "变更前PC/2in1设备上全屏调用此接口可以显示和隐藏状态栏。",
+        "after": "变更后PC/2in1设备上窗口布局会自动适配避让逻辑，无需调用接口控制。",
+        "API level": "9"
+      },
+      {
+        "API": "setSystemBarEnable",
+        "before": "变更前PC/2in1设备上全屏调用此接口可以显示和隐藏状态栏。",
+        "after": "变更后PC/2in1设备上窗口布局会自动适配避让逻辑，无需调用接口控制。",
+        "API level": "9"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b031#setWindowSystemBarEnable、setSystemBarEnable不在PC/2in1设备生效"
+  },
+  {
+    "title": "@ohos.useriam.userAuthIcon导出命名变更",
+    "reason": "不符合命名规范，需将导出命名从小驼峰userAuthIcon改为大驼峰UserAuthIcon。",
+    "advice": "import { userAuth, UserAuthIcon } from '@kit.UserAuthenticationKit';\n\n@Entry\n@Component\nstruct Index {\n  authParam: userAuth.AuthParam = {\n    challenge: new Uint8Array([49, 49, 49, 49, 49, 49]),\n    authType: [userAuth.UserAuthType.FACE, userAuth.UserAuthType.PIN],\n    authTrustLevel: userAuth.AuthTrustLevel.ATL3\n  };\n  widgetParam: userAuth.WidgetParam = {\n    title: '请进行身份认证'\n  };\n\n  build() {\n    Row() {\n      Column() {\n        UserAuthIcon({\n          authParam: this.authParam,\n          widgetParam: this.widgetParam,\n          iconHeight: 200,\n          iconColor: Color.Blue,\n          onIconClick: () => {\n            console.info('The user clicked the icon.');\n          },\n          onAuthResult: (result: userAuth.UserAuthResult) => {\n            console.info('Get user auth result, result = ' + JSON.stringify(result));\n          }\n        })\n      }\n    }\n  }\n}",
+    "API information": [
+      {
+        "API": "UserAuthIcon",
+        "before": "import { userAuth, userAuthIcon } from '@kit.UserAuthenticationKit';",
+        "after": "import { userAuth, UserAuthIcon } from '@kit.UserAuthenticationKit';",
+        "API level": "12"
+      }
+    ],
+    "kit": "User Authentication Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-b031#@ohos.useriam.userAuthIcon导出命名变更"
+  },
+  {
+    "title": "应用编译构建建议cmake_minimum_required修改为不低于3.5.0的版本",
+    "reason": "cmake从3.16.5版本升级到3.28.2版本，引入了该项变更。",
+    "advice": "修改项目 CMakeLists.txt 中 cmake_minimum_required 配置，修改内容如下：\n# the minimum version of CMake.\ncmake_minimum_required(VERSION 3.4.1)  // 修改为 cmake_minimum_required(VERSION 3.5.0)\n\nproject(xxx)\n...",
+    "API information": [
+      {
+        "API": "不涉及",
+        "before": "开发者使用默认模板（配置为：cmake_minimum_required(VERSION 3.4.1)）时，应用编译构建正常",
+        "after": "开发者使用默认模板（配置为：cmake_minimum_required(VERSION 3.4.1)）时，将出现告警提示，提示内容如下：\nCMake Deprecation Warning at CMakeLists.txt:2 (CMAKE_MINIMUM_REQUIRED):\n  Compatibility with CMake < 3.5 will be removed from a future version of\n  CMake.\n\n  Update the VERSION argument <min> value or use a ...<max> suffix to tell\n  CMake that the project does not need compatibility with older versions.",
+        "API level": "不涉及API"
+      }
+    ],
+    "kit": "NDK开发",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#应用编译构建建议cmake_minimum_required修改为不低于3.5.0的版本"
+  },
+  {
+    "title": "fileAccess接口行为变更",
+    "reason": "API version 11及之前，fileAccess为false的时候，应用使用file协议依然可以加载部分可读可写目录，造成注入攻击的安全问题。同时将fileAccess默认值变更为false，提高应用安全性。",
+    "advice": "影响应用使用ArkWeb加载本地file协议资源。如果需要使用file协议加载本地资源（以下方法任选其一）：\n\n1.设置fileAccess为true。\n\n2.使用资源拦截的方式加载本地文件，具体参考解决Web组件本地资源跨域问题。",
+    "API information": [
+      {
+        "API": "fileAccess",
+        "before": "默认允许file协议访问，同时当fileAccess设置为false的时候，应用沙箱路径/data/storage/el2/base和/data/storage/el1/bundle目录下的文件依然可以用file协议访问。",
+        "after": "默认不允许file协议访问，同时当fileAccess设置为false的时候，仅应用沙箱路径/data/storage/el1/bundle/entry/resources/resfile目录下的文件依然可以用file协议访问。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkWeb",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#fileAccess接口行为变更"
+  },
+  {
+    "title": "Asset属性类型变更",
+    "reason": "Asset的属性在HarmonyOS NEXT Developer Beta1阶段增加了undefined类型，破坏了Asset的通用性。",
+    "advice": "对于已按照HarmonyOS NEXT Developer Beta1版本的方法在Asset属性使用undefined类型的应用工程，必须改为空字符串来解决数据覆盖问题。\n\n对于其他使用Asset属性的应用工程，建议设置空字符串来解决数据覆盖问题。",
+    "API information": [
+      {
+        "API": "Asset/commonType",
+        "before": "Asset的属性支持undefined类型。",
+        "after": "Asset的属性去掉了undefined对类型的支持。",
+        "API level": "11"
+      }
+    ],
+    "kit": "ArkData",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#Asset属性类型变更"
+  },
+  {
+    "title": "setSessionId接口行为变更",
+    "reason": "分布式数据对象的同步数据时，会尝试同步与同账号网络中的所有设备建立链接，并进行数据同步。但实际上组网中的其他设备未必创建了分布式数据对象，它们不需要同步数据。所以可能产生无效的数据同步，浪费系统资源。",
+    "advice": "详见分布式数据对象开发指南中的<a href=\"https://developer.huawei.com/consumer/cn/doc/harmonyos-guides-V5/data-sync-of-distributed-data-object-V5#在跨端迁移中使用分布式数据对象迁移数据\" target=\"_blank\">在跨端迁移中使用分布式数据对象迁移数据</a>和<a href=\"https://developer.huawei.com/consumer/cn/doc/harmonyos-guides-V5/data-sync-of-distributed-data-object-V5#在多端协同中使用分布式数据对象\" target=\"_blank\">在多端协同中使用分布式数据对象</a>示例代码。",
+    "API information": [
+      {
+        "API": "setSessionId",
+        "before": "分布式数据对象会尝试与同账号网络中的所有设备建立链接并进行数据同步。",
+        "after": "分布式数据对象只会和处于跨端迁移或多端协同的对端设备进行数据同步。未适配跨端迁移或多端协同的应用，使用分布式数据对象，数据不会自动同步。",
+        "API level": "9"
+      }
+    ],
+    "kit": "ArkData",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#setSessionId接口行为变更"
+  },
+  {
+    "title": "OH_Drawing_RegisterFont()、OH_Drawing_RegisterFontBuffer()接口增加报错码",
+    "reason": "OH_Drawing_RegisterFont()、OH_Drawing_RegisterFontBuffer()接口缺少对文件内容校验的报错。",
+    "advice": "全局搜索OH_Drawing_RegisterFont和OH_Drawing_RegisterFontBuffer接口，适配新增的错误码。",
+    "API information": [
+      {
+        "API": "OH_Drawing_RegisterFont()",
+        "before": "变更之前，没有对文件内容进行校验，如果文件损坏，会使用默认字体，并返回成功。",
+        "after": "变更之后，增加了对文件内容的校验，如果没有成功创建出字体，则会报出错误码9，即文件损坏。",
+        "API level": "11"
+      },
+      {
+        "API": "OH_Drawing_RegisterFontBuffer()",
+        "before": "变更之前，没有对文件内容进行校验，如果文件损坏，会使用默认字体，并返回成功。",
+        "after": "变更之后，增加了对文件内容的校验，如果没有成功创建出字体，则会报出错误码9，即文件损坏。",
+        "API level": "11"
+      }
+    ],
+    "kit": "ArkGraphics 2D",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#OH_Drawing_RegisterFont()、OH_Drawing_RegisterFontBuffer()接口增加报错码"
+  },
+  {
+    "title": "编译语法检查场景补齐",
+    "reason": "interface的属性名为数字字面量不符合ArkTS语法规则，编译语法检查场景遗漏，需要修复。",
+    "advice": "建议声明阶段变更数字字面量的属性名为常量字符串或者标识符。具体说明和修改方式请参考适配指导案例。",
+    "API information": [
+      {
+        "API": "不涉及",
+        "before": "变更前，interface可以声明数字字面量为属性名。",
+        "after": "变更后，interface不可以使用数字字面量为属性名。",
+        "API level": "ArkTS语法检查从API 10起启用。"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#编译语法检查场景补齐"
+  },
+  {
+    "title": "TreeSet.clear()和TreeMap.clear()接口行为变更",
+    "reason": "容器类TreeMap和TreeSet的构造函数支持传入比较器，用户可以通过传入比较器来控制元素在二叉树上的插入位置。当用户调用了TreeMap和TreeSet的clear方法时，预期结果为仅清除数据，实际结果为清除数据的同时还清除了用户传入的比较器，导致再次插入数据时不会遵循用户传入的比较器的规则，而是按照默认比较器的规则，不符合用户预期，需要变更接口行为。",
+    "advice": "TreeSet.clear()和TreeMap.clear()方法行为变更之后，用户无需重新设置比较器也能正常排序，也可以重新设置比较器来改变元素的排序方式。\n\n文档可参考如下：\n\n<a href=\"https://developer.huawei.com/consumer/cn/doc/harmonyos-references-V5/js-apis-treemap-V5#clear\" target=\"_blank\">TreeMap.clear()</a>\n\n<a href=\"https://developer.huawei.com/consumer/cn/doc/harmonyos-references-V5/js-apis-treeset-V5#clear\" target=\"_blank\">TreeSet.clear()</a>",
+    "API information": [
+      {
+        "API": "TreeMap.clear()",
+        "before": "用户传入比较器，调用了TreeMap的clear方法后，比较器失效。",
+        "after": "用户传入比较器，调用了TreeMap的clear方法后，比较器正常排序。",
+        "API level": "8"
+      },
+      {
+        "API": "TreeSet.clear()",
+        "before": "用户传入比较器，调用了TreeSet的clear方法后，比较器失效。",
+        "after": "用户传入比较器，调用了TreeSet的clear方法后，比较器正常排序。",
+        "API level": "8"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#TreeSet.clear()和TreeMap.clear()接口行为变更"
+  },
+  {
+    "title": "TreeMap.setAll()接口行为变更",
+    "reason": "使用setAll接口添加一个空的TreeMap，预期长度+0，实际长度+1。",
+    "advice": "对于TreeMap.setAll()传入空TreeMap的情况，开发者需要针对变更前后TreeMap的长度变化进行适配。\n\n文档可参考如下：\n\n<a href=\"https://developer.huawei.com/consumer/cn/doc/harmonyos-references-V5/js-apis-treemap-V5#setall\" target=\"_blank\">TreeMap.setAll()</a>",
+    "API information": [
+      {
+        "API": "TreeMap.setAll()",
+        "before": "使用setAll接口添加treeMap1后treeMap长度为1",
+        "after": "使用setAll接口添加treeMap1后treeMap长度为0",
+        "API level": "8"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#TreeMap.setAll()接口行为变更"
+  },
+  {
+    "title": "TreeMap、TreeSet的hasKey和has接口行为变更",
+    "reason": "对于传入用户自定义比较器的TreeMap， 不能正确区分undefined或null与其他元素的比较关系，导致在没有插入null或undefined的情况下hasKey(null/undefined)错误返回true。对于传入用户自定义比较器的TreeSet， 不能正确区分undefined或null与其他元素的比较关系，导致在没有插入null或undefined的情况下has(null/undefined)错误返回true。",
+    "advice": "对于TreeMap.hasKey()、TreeSet.has()接口传入null或undefined的情况。开发者需要针对变更前后返回值的变化进行适配。文档可参考如下：\n\n<a href=\"https://developer.huawei.com/consumer/cn/doc/harmonyos-references-V5/js-apis-treemap-V5#haskey\" target=\"_blank\">TreeMap.hasKey()</a>\n\n<a href=\"https://developer.huawei.com/consumer/cn/doc/harmonyos-references-V5/js-apis-treeset-V5#has\" target=\"_blank\">TreeSet.has()</a>",
+    "API information": [
+      {
+        "API": "TreeMap.hasKey()",
+        "before": "对于传入用户自定义比较器的TreeMap，在没有插入null或undefined的情况下hasKey(null/undefined)错误返回true。",
+        "after": "对于传入用户自定义比较器的TreeMap，在没有插入null或undefined的情况下hasKey(null/undefined)返回fasle。",
+        "API level": "8"
+      },
+      {
+        "API": "TreeSet.has()",
+        "before": "对于传入用户自定义比较器的TreeSet，在没有插入null或undefined的情况下has(null/undefined)错误返回true。",
+        "after": "对于传入用户自定义比较器的TreeSet，在没有插入null或undefined的情况下has(null/undefined)返回false。",
+        "API level": "8"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#TreeMap、TreeSet的hasKey和has接口行为变更"
+  },
+  {
+    "title": "URLParams类append接口添加的值中包含连续空格时行为变更",
+    "reason": "URLParams类append接口添加的字符串中包含连续多个空格时，连续空格会被错误处理成只转换为一个'+'，该实现不符合URL的标准。",
+    "advice": "开发者在涉及上面append的使用场景时，在变更生效前如果对append添加的键值对做后续处理操作，变更后需针对不同表现做针对性适配。",
+    "API information": [
+      {
+        "API": "URLParams.append(key, value)",
+        "before": "URLParams对象使用append()方法添加键值对时，若添加的字符串中存在连续多个空格时，接口表现为将连续多个空格只转换为一个'+'。",
+        "after": "URLParams对象使用append()方法添加键值对时，若添加的字符串中存在连续多个空格时，接口表现为将连续多个空格转换为对应空格数量的'+'。",
+        "API level": "9"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#URLParams类append接口添加的值中包含连续空格时行为变更"
+  },
+  {
+    "title": "URLParams类在入参字符串中包含大小写不同编码值时，toString()接口表现结果不一致变更",
+    "reason": "URLParams类在入参字符串中包含大小写不同编码值时toString()接口返回值有误，主要涉及：\"%2b\"和\"%2B\"的表现不一致，\"%2B\"被处理为\"%2B\"是符合标准的，但\"%2b\"会被错误处理成'+'。",
+    "advice": "开发者在涉及上述使用场景时，在变更生效前如果对toString()返回值做后续处理操作，变更后需针对表现不同做针对性适配。",
+    "API information": [
+      {
+        "API": "URLParams.toString()",
+        "before": "创建URLParams对象，如果入参字符串中存在\"%2b\"和\"%2B\"时，在toString()后返回的字符串分别表现为\"+\"和\"%2B\"。",
+        "after": "创建URLParams对象，如果入参字符串中存在\"%2b\"和\"%2B\"时，在toString()后返回的字符串均表现为\"%2B\";",
+        "API level": "9"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#URLParams类在入参字符串中包含大小写不同编码值时，toString()接口表现结果不一致变更"
+  },
+  {
+    "title": "URLParams类append接口行为变更",
+    "reason": "URLParams使用append()方法时，对入参键值对中的特殊字符会错误进行encode，该行为与URL标准不一致，导致后续对键值对进行增删改查等操作出现异常。",
+    "advice": "对于URLParams.append()入参包含中文等特殊字符的情况。开发者需要针对变更前后调用has()、get()、delete()、set()传入这些字符时处理结果及返回值的变化进行适配。",
+    "API information": [
+      {
+        "API": "URLParams.append(key, value)",
+        "before": "URLParams使用append()方法添加键值对, 若想通过添加的key使用get、has、delete、set接口进行增删改查操作，需先对key进行额外encode。",
+        "after": "URLParams使用append()方法添加键值对,可直接使用添加的key拿到对应value进行增删改查操作。",
+        "API level": "9"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#URLParams类append接口行为变更"
+  },
+  {
+    "title": "@Component和@ComponentV2修饰的自定义组件使用@Observed或者@ObservedV2修饰的类增加相关校验",
+    "reason": "此变更涉及应用适配。\n\n1. 在@Component修饰的自定义组件中通过@State、@Prop、@Link、@Provide、@Consume、@StorageLink、@StorageProp、LocalStorageLink、@LocalStorageProp修饰并使用@ObservedV2修饰的变量类型时，进行校验并输出错误信息。\n\n简化示例如下：\n\n@ObservedV2\nclass TmpA{}\n\n@Entry\n@Component\nstruct testTmp {\n@State value_string: TmpA = new TmpA()\nbuild() {\n    Column(){\n\n    }\n}\n}\n\n2. 在@ComponentV2修饰的自定义组件中通过@Param、@Local、@Event、@Provider()、@Consumer()修饰并使用@Observed修饰的类时，进行校验并输出错误信息。\n\n简化示例如下：\n\n@Observed\nclass TmpA{}\n\n@Entry\n@ComponentV2\nstruct testTmp {\n@Param value_string: TmpA = new TmpA()\nbuild() {\n    Column(){\n\n    }\n}\n}\n\n3. 以上的变量类型联合使用时，也会进行校验并输出错误信息。\n\n示例如下：\n\n@ObservedV2\nclass TmpA{}\n\n@Observed\nclass TmpB{}\n\n@Entry\n@Component\nstruct testTmp {\n@State value_string: TmpA | TmpB = new TmpA()\nbuild() {\n    Column(){\n\n    }\n}\n}",
+    "advice": "如果开发者不按规范使用对应范式，则需按日志提示信息进行修改。",
+    "API information": [
+      {
+        "API": "@Component",
+        "before": "变更前无报错。",
+        "after": "变更后报错：\n\n1. The type of the @State property can not be a class decorated with @ObservedV2.\n\n2. The type of the @Param property can not be a class decorated with @Observed.\n\n3. The type of the @State property can not be a class decorated with @ObservedV2.",
+        "API level": "不涉及API变更"
+      },
+      {
+        "API": "@ComponentV2",
+        "before": "变更前无报错。",
+        "after": "变更后报错：\n\n1. The type of the @State property can not be a class decorated with @ObservedV2.\n\n2. The type of the @Param property can not be a class decorated with @Observed.\n\n3. The type of the @State property can not be a class decorated with @ObservedV2.",
+        "API level": "不涉及API变更"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#@Component和@ComponentV2修饰的自定义组件使用@Observed或者@ObservedV2修饰的类增加相关校验"
+  },
+  {
+    "title": "TextTimer的onTimer回调频率与参数单位调整",
+    "reason": "调整onTimer回调频率与参数的单位，使其符合文档描述。",
+    "advice": "需要开发者主动适配，调整回调参数的数量级。\n\n@Entry\n@Component\nstruct TextTimerExample {\n  textTimerController: TextTimerController = new TextTimerController();\n  build() {\n    Column(){\n      TextTimer({isCountDown: true, count: 30000, controller: this.textTimerController})\n        .format('mm:ss.SS')\n        .fontSize(50)\n        .onTimer((utc: number, elapsedTime: number) => {\n          // 如果开发者需改回变更前的效果，可以将utc、elapsedTime乘10\n          console.info('textTimer countDown utc is:' + utc * 10 + ',elapsedTime is:' + elapsedTime * 10)\n        })\n\n      TextTimer({isCountDown: true, count: 30000, controller: this.textTimerController})\n        .format('mm:ss.S')\n        .fontSize(50)\n        .onTimer((utc: number, elapsedTime: number) => {\n          // 如果开发者需改回变更前的效果，可以将utc、elapsedTime乘100\n          console.info('textTimer countDown utc is:' + utc * 100 + ',elapsedTime is:' + elapsedTime * 100)\n        })\n    }\n  }\n}",
+    "API information": [
+      {
+        "API": "TextTimer.onTimer((utc: number, elapsedTime: number) => void)",
+        "before": "变更前，当TextTimer的format属性包含毫秒时，TextTimer的文本发生变化，便会几毫秒触发一次onTimer事件，且回调参数utc和elapsedTime的单位为毫秒。",
+        "after": "变更后，TextTimer的文本发生变化时，onTimer事件的触发时间与回调参数utc和elapsedTime的单位随format属性的自定义时间格式变化。format为mm:ss.S时，100ms回调一次onTimer事件，回调参数的单位为100ms。format为mm:ss.SS时，10ms回调一次onTimer事件，回调参数的单位为10ms。format为mm:ss.SSS时，与变更前保持一致。",
+        "API level": "11"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#TextTimer的onTimer回调频率与参数单位调整"
+  },
+  {
+    "title": "RichEditor组件builderSpan支持绑定自定义菜单",
+    "reason": "富文本支持builderSpan绑定自定义菜单。",
+    "advice": "若开发者需要右击或长按builderSpan时弹出RichEditorSpanType.IMAGE类型的自定义菜单，需要对该自定义菜单绑定RichEditorSpanType.BUILDER类型。\n\n@Entry\n@Component\nstruct Example {\n    @Builder\n    menu() {\n        Column() {\n            Text(\"自定义菜单\");\n        }\n    }\n    build() {\n        Column() {\n            RichEditor({controller: new RichEditorController()})\n                // 变更前\n                .bindSelectionMenu(RichEditorSpanType.IMAGE, this.menu(), ResponseType.LongPress)\n\n                // 变更后\n                .bindSelectionMenu(RichEditorSpanType.IMAGE, this.menu(), ResponseType.LongPress)\n                // 绑定RichEditorSpanType.BUILDER类型\n                .bindSelectionMenu(RichEditorSpanType.BUILDER, this.menu(), ResponseType.LongPress)\n        }\n    }\n}",
+    "API information": [
+      {
+        "API": "RichEditor.bindSelectionMenu(RichEditorSpanType, menu, ResponseType)",
+        "before": "右击或长按builderSpan会弹出对RichEditorSpanType.IMAGE类型绑定的自定义菜单。",
+        "after": "新增自定义菜单绑定类型RichEditorSpanType.BUILDER，builderSpan和imageSpan分开绑定和弹出自定义菜单。右击或长按builderSpan不再弹出对RichEditorSpanType.IMAGE类型绑定的自定义菜单，而是弹出对RichEditorSpanType.BUILDER类型绑定的自定义菜单。",
+        "API level": "10"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#RichEditor组件builderSpan支持绑定自定义菜单"
+  },
+  {
+    "title": "RichEditor的lineHeight、letterSpacing、lineSpacing属性返回值单位变更",
+    "reason": "文本字体相关属性的返回值单位应默认使用fp类型。",
+    "advice": "默认返回值变更，开发者需通过<a href=\"https://developer.huawei.com/consumer/cn/doc/harmonyos-references-V5/ts-pixel-units-V5#像素单位转换\" target=\"_blank\">像素单位转换接口</a>，对返回值进行正确处理。",
+    "API information": [
+      {
+        "API": "RichEditor.lineHeight",
+        "before": "API version 11及以前：lineHeight、letterSpacing、 lineSpacing属性的返回值单位是vp。",
+        "after": "API version 12及以后：lineHeight、letterSpacing、 lineSpacing属性的返回值单位从vp变更为fp，若开发者原来将返回值按vp单位处理，变更后该处理逻辑会导致数据错误。",
+        "API level": "10"
+      },
+      {
+        "API": "RichEditor.letterSpacing",
+        "before": "API version 11及以前：lineHeight、letterSpacing、 lineSpacing属性的返回值单位是vp。",
+        "after": "API version 12及以后：lineHeight、letterSpacing、 lineSpacing属性的返回值单位从vp变更为fp，若开发者原来将返回值按vp单位处理，变更后该处理逻辑会导致数据错误。",
+        "API level": "10"
+      },
+      {
+        "API": "RichEditor.lineSpacing",
+        "before": "API version 11及以前：lineHeight、letterSpacing、 lineSpacing属性的返回值单位是vp。",
+        "after": "API version 12及以后：lineHeight、letterSpacing、 lineSpacing属性的返回值单位从vp变更为fp，若开发者原来将返回值按vp单位处理，变更后该处理逻辑会导致数据错误。",
+        "API level": "10"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#RichEditor的lineHeight、letterSpacing、lineSpacing属性返回值单位变更"
+  },
+  {
+    "title": "RichEditor的fontSize属性的返回值单位变更",
+    "reason": "文本字体相关属性的返回值单位应默认使用fp类型。",
+    "advice": "默认返回值变更，开发者需通过<a href=\"https://developer.huawei.com/consumer/cn/doc/harmonyos-references-V5/ts-pixel-units-V5#像素单位转换\" target=\"_blank\">像素单位转换接口</a>，对返回值进行正确处理。",
+    "API information": [
+      {
+        "API": "RichEditor.fontSize",
+        "before": "API version 11及以前：fontSize属性的返回值单位是vp。",
+        "after": "API version 12及以后：fontSize属性的返回值单位从vp变更为fp，若开发者原来将返回值按vp单位处理，变更后该处理逻辑会导致数据错误。",
+        "API level": "10"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#RichEditor的fontSize属性的返回值单位变更"
+  },
+  {
+    "title": "文本计算接口fontSize参数默认单位实现修正",
+    "reason": "fontSize参数在文档描述中number类型默认单位是fp，实际实现是vp。",
+    "advice": "若在Text组件上，fontSize设置的是vp类型字号，则在measureText测算接口将fontSize的number类型参数改为string类型，传入vp类型字号参数。\nimport { MeasureText } from '@kit.ArkUI'\n\n@Entry\n@Component\nstruct Index {\n  @State text: string = \"Hello world\"\n  //变更前\n  @State textWidth: number = MeasureText.measureText({\n    textContent: this.text,\n    fontSize: 24\n  })\n  //变更后\n  @State textWidth2: number = MeasureText.measureText({\n    textContent: this.text,\n    fontSize: '24vp'\n  })\n\n  build() {\n    Row() {\n      Column() {\n        //被计算文本\n        Text(this.text).fontSize('24vp')\n        Text(`The width of '24vp Hello World': ${this.textWidth}`)\n        Text(`The another width of '24vp Hello World': ${this.textWidth2}`)\n      }\n      .width('100%')\n    }\n    .height('100%')\n  }\n}\n若在Text组件上，fontSize设置的是fp类型字号则无需适配，测算接口fontSize参数传入number类型数值和Text组件上使用的字号单位是一致的。",
+    "API information": [
+      {
+        "API": "MeasureText.measureText({textContent: string, fontSize: number|string})",
+        "before": "measureText接口的fontSize参数传入number类型数值，获取到的文本计算宽度小于实际文本显示所需宽度。",
+        "after": "measureText接口的fontSize参数传入number类型数值，获取到的文本计算宽度等于实际文本显示所需宽度。",
+        "API level": "9"
+      },
+      {
+        "API": "measureTextSize",
+        "before": "measureText接口的fontSize参数传入number类型数值，获取到的文本计算宽度小于实际文本显示所需宽度。",
+        "after": "measureText接口的fontSize参数传入number类型数值，获取到的文本计算宽度等于实际文本显示所需宽度。",
+        "API level": "10"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#文本计算接口fontSize参数默认单位实现修正"
+  },
+  {
+    "title": "此变更涉及应用适配。",
+    "reason": "根据工信部关于应用软件调用行为记录能力要求，需要进行媒体库接口能力变更。",
+    "advice": "开发者需停止使用@ohos.multimedia.medialibrary模块，并使用@ohos.file.photoAccessHelper模块替代实现相关功能。\n\n新接口使用指南请参考Media Library Kit使用指导。",
+    "API information": [
+      {
+        "API": "@ohos.multimedia.medialibrary模块中的所有接口",
+        "before": "接口原本的功能无法正常使用，调用接口会抛出错误码8000001。",
+        "after": "接口将从SDK中删除，不再支持新开发应用使用，历史代码工程编译报错。",
+        "API level": "6"
+      }
+    ],
+    "kit": "Media Library Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b031#此变更涉及应用适配。"
+  }
+]

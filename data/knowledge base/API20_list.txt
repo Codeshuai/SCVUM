@@ -1,0 +1,94 @@
+UIAbilityContext.startUIServiceExtensionAbility(want: Want): Promise<void>
+writeDescriptorValue(descriptor: BLEDescriptor, callback: AsyncCallback<void>): void;
+COMMON_EVENT_PACKAGE_DATA_CLEARED
+function stopAdvertising(advertisingId: number, callback: AsyncCallback<void>): void;
+writeCharacteristicValue(characteristic: BLECharacteristic, writeType: GattWriteType): Promise<void>;
+UIExtensionContext.startAbility(want: Want, options: StartOptions, callback: AsyncCallback<void>): void
+start(): void;
+bindSheet.keyboardAvoidMode
+getSmartMobilityEvent()
+UIAbilityContext.startAbility(want: Want, callback: AsyncCallback<void>): void
+setCharacteristicChangeIndication( characteristic: BLECharacteristic, enable: boolean, callback: AsyncCallback<void>): void;
+COMMON_EVENT_PACKAGE_REMOVED
+UIExtensionContext.startAbility(want: Want, callback: AsyncCallback<void>): void
+COMMON_EVENT_PACKAGE_CHANGED
+UIExtensionContext.connectServiceExtensionAbility(want: Want, options: ConnectOptions): number
+getSmartMobilityAwareness()
+getNavigationController()
+int32_t OH_ArkUI_UIInputEvent_GetAction(const ArkUI_UIInputEvent* event);
+drawModifier
+UIAbilityContext.startAbility(want: Want, options?: StartOptions): Promise<void>
+rag.streamRun(question, config, callback)
+SaveButtonTipPosition.ABOVE_BOTTOM
+unregisterSystemNavigationListener(listener)
+COMMON_EVENT_QUICK_FIX_APPLY_RESULT
+UIAbilityContext.connectUIServiceExtensionAbility(want: Want, callback: UIServiceExtensionConnectCallback) : Promise<UIServiceProxy>
+COMMON_EVENT_PACKAGE_RESTARTED
+updateNavigationStatus(navigationStatus)
+width(widthValue: Length | LayoutPolicy): T
+getRssiValue(callback: AsyncCallback<number>): void;
+int32_t OH_ArkUI_UIInputEvent_GetDeviceId(const ArkUI_UIInputEvent* event);
+startAdvertising(advertisingParams: AdvertisingParams): Promise<number>;
+disableAdvertising(advertisingDisableParams: AdvertisingDisableParams, callback: AsyncCallback<void>): void;
+enableAdvertising(advertisingEnableParams: AdvertisingEnableParams): Promise<void>;
+stopAdvertising(advertisingId: number): Promise<void>;
+height(heightValue: Length | LayoutPolicy): T
+UIAbilityContext.startAbilityForResult(want: Want, options?: StartOptions): Promise<AbilityResult>
+on(type: 'smartMobilityEvent')
+TreeSet
+startAdvertising(advertisingParams: AdvertisingParams, callback: AsyncCallback<number>): void;
+COMMON_EVENT_PACKAGE_CACHE_CLEARED
+enableAdvertising(advertisingEnableParams: AdvertisingEnableParams, callback: AsyncCallback<void>): void;
+zlib.decompressFile
+UIAbilityContext.terminateSelfWithResult(parameter: AbilityResult, callback: AsyncCallback<void>): void
+UIAbilityContext.startAbilityForResult(want: Want, callback: AsyncCallback<AbilityResult>): void
+ImageInfo.mimeType
+updateNavigationMetadata(metadata)
+OffscreenCanvasRenderingContext2D.font
+off('dataReceive')
+readDescriptorValue(descriptor: BLEDescriptor): Promise<BLEDescriptor>;
+getRssiValue(): Promise<number>;
+UIExtensionContext.terminateSelfWithResult(parameter: AbilityResult): Promise<void>
+on(type: 'smartMobilityStatus')
+UIExtensionContext.connectUIServiceExtensionAbility(want: Want, callback: UIServiceExtensionConnectCallback) : Promise<UIServiceProxy>
+UIAbilityContext.startAbilityForResult(want: Want, options: StartOptions, callback: AsyncCallback<AbilityResult>): void
+SheetType.SIDE
+setCharacteristicChangeIndication(characteristic: BLECharacteristic, enable: boolean): Promise<void>;
+UIExtensionContext.startAbilityForResult(want: Want, callback: AsyncCallback<AbilityResult>): void
+int32_t OH_ArkUI_UIInputEvent_GetType(const ArkUI_UIInputEvent* event);
+readDescriptorValue(descriptor: BLEDescriptor, callback: AsyncCallback<BLEDescriptor>): void;
+UIAbilityContext.startAbility(want: Want, options: StartOptions, callback: AsyncCallback<void>): void
+condition_variable::wait_for(unique_lock<mutex>& __lk, const chrono::duration<_Rep, _Period>& __d)
+zlib.unzipFile
+on('dataReceive')
+SaveButtonAttribute.tipPosition(position: SaveButtonTipPosition)
+UIExtensionContext.startAbilityForResult(want: Want, options: StartOptions, callback: AsyncCallback<AbilityResult>): void
+TreeMap
+retrieval.VectorQuery.value
+registerSystemNavigationListener(listener)
+off(type: 'smartMobilityStatus')
+UIExtensionContext.terminateSelfWithResult(parameter: AbilityResult, callback: AsyncCallback<void>): void
+readCharacteristicValue(characteristic: BLECharacteristic): Promise<BLECharacteristic>;
+function disableAdvertising(advertisingDisableParams: AdvertisingDisableParams): Promise<void>;
+getSmartMobilityStatus()
+setCharacteristicChangeNotification(characteristic: BLECharacteristic, enable: boolean): Promise<void>;
+AbilityDelegator.startAbility()
+setCharacteristicChangeNotification(characteristic: BLECharacteristic, enable: boolean, callback: AsyncCallback<void>): void;
+@internal/component/ets/location_button.d.ts中所有接口
+sys/ptrace.h
+readCharacteristicValue(characteristic: BLECharacteristic, callback: AsyncCallback<BLECharacteristic>): void;
+writeCharacteristicValue(characteristic: BLECharacteristic, writeType: GattWriteType, callback: AsyncCallback<void> ): void;
+UIExtensionContext.startAbilityForResult(want: Want, options?: StartOptions): Promise<AbilityResult>
+SaveButtonTipPosition.BELOW_TOP
+UIAbilityContext.connectServiceExtensionAbility(want: Want, options: ConnectOptions): number
+UIExtensionContext.startAbility(want: Want, options?: StartOptions): Promise<void>
+function startAdvertising(setting: AdvertiseSetting, advData: AdvertiseData, advResponse?: AdvertiseData): void;
+CanvasRenderingContext2D.font
+Column
+UIAbilityContext.startAbilityByCall(want: Want): Promise<Caller>
+UIExtensionContext.startUIServiceExtensionAbility(want: Want): Promise<void>
+UIAbilityContext.terminateSelfWithResult(parameter: AbilityResult): Promise<void>
+ptrace(PTRACE_DETACH, pid, NULL, NULL)
+off(type: 'smartMobilityEvent')
+COMMON_EVENT_PACKAGE_ADDED
+writeDescriptorValue(descriptor: BLEDescriptor): Promise<void>;

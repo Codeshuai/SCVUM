@@ -1,0 +1,2 @@
+/* Local-only styles: the workbench never needs a third-party CDN. */
+html{color-scheme:light}button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid #147d70}

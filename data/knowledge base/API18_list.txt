@@ -1,0 +1,43 @@
+freezeWhenInactive
+startTrace
+OH_JSVM_CompileWasmModule
+OH_HiTrace_StartAsyncTrace
+OH_JSVM_CompileWasmFunction
+quadraticCurveTo
+ellipse
+lineTo
+transform
+getOsAccountDistributedInfo(): Promise<DistributedInfo>
+OH_JSVM_RunScript
+setTransform
+blendMode
+renderFit
+getKeyboardAvoidMode()
+rect
+Window#setSpecificSystemBarEnabled(name: SpecificSystemBar, enable: boolean, enableAnimation?: boolean): Promise<void>
+getOsAccountDistributedInfo(callback: AsyncCallback<DistributedInfo>): <void>
+checkUrlThreat
+LongPressGesture
+checkSysIntegrity
+OH_HiTrace_FinshAsyncTrace
+finishTrace
+lineDashOffset
+OH_AudioDevice_Type.AUDIO_DEVICE_USB_HEADSET
+OH_HiTrace_CountTrace
+traceByValue
+translate
+DeviceType.USB_HEADSET
+onDisappear
+fetch
+moveTo
+blendMode(BlendMode.NONE)
+OH_JSVM_CreateWasmCache
+blendMode(BlendMode.XOR)
+globalAlpha
+drawImage(pixelmap, sx, sy, sw, sh, dx, dy, dw, dh)
+scale
+rotate
+backToTop
+bezierCurveTo
+arc
+arcTo

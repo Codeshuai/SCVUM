@@ -1,0 +1,227 @@
+[
+  {
+    "title": "getKeyboardAvoidMode接口返回值变更",
+    "reason": "getKeyboardAvoidMode接口实际返回值为字符串，与文档描述返回值为KeyboardAvoidMode枚举值类型不符。",
+    "advice": "如下代码实现：\n\n//EntryAbility.ets\nimport { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';\nimport { hilog } from '@kit.PerformanceAnalysisKit';\nimport { window } from '@kit.ArkUI';\nimport { KeyboardAvoidMode } from '@kit.ArkUI';\n\nconst DOMAIN = 0x0000;\n\nexport default class EntryAbility extends UIAbility {\n  onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {\n    this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);\n    hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onCreate');\n  }\n\n  onDestroy(): void {\n    hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onDestroy');\n  }\n\n  onWindowStageCreate(windowStage: window.WindowStage): void {\n    // Main window is created, set main page for this ability\n    hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onWindowStageCreate');\n\n    windowStage.loadContent('pages/Index', (err) => {\n      let keyboardAvoidMode = windowStage.getMainWindowSync().getUIContext().getKeyboardAvoidMode();\n      hilog.info(0x0000, '========keyboardAvoidMode========: %{public}s', JSON.stringify(keyboardAvoidMode));\n      if (keyboardAvoidMode === KeyboardAvoidMode.OFFSET) {\n        windowStage.getMainWindowSync().getUIContext().setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE)\n      }\n      let keyboardAvoidMode1 = windowStage.getMainWindowSync().getUIContext().getKeyboardAvoidMode();\n      hilog.info(0x0000, '========keyboardAvoidMode========: %{public}s', JSON.stringify(keyboardAvoidMode1));\n      if (err.code) {\n        hilog.error(DOMAIN, 'testTag', 'Failed to load the content. Cause: %{public}s', JSON.stringify(err));\n        return;\n      }\n      hilog.info(DOMAIN, 'testTag', 'Succeeded in loading the content.');\n    });\n  }\n\n  onWindowStageDestroy(): void {\n    // Main window is destroyed, release UI related resources\n    hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onWindowStageDestroy');\n  }\n\n  onForeground(): void {\n    // Ability has brought to foreground\n    hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onForeground');\n  }\n\n  onBackground(): void {\n    // Ability has back to background\n    hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onBackground');\n  }\n}\n\n//Index.ets\n@Entry\n@Component\nstruct KeyboardAvoidExample1 {\n  build() {\n    Column() {\n      Row().height(\"30%\").width(\"100%\").backgroundColor(Color.Gray)\n      TextArea().width(\"100%\").borderWidth(1)\n      Text(\"I can see the bottom of the page\").width(\"100%\").textAlign(TextAlign.Center).backgroundColor('rgb(179,217,235)').layoutWeight(1)\n    }.width('100%').height(\"100%\")\n  }\n}",
+    "API information": [
+      {
+        "API": "getKeyboardAvoidMode()",
+        "before": "getKeyboardAvoidMode接口返回字符串类型。",
+        "after": "getKeyboardAvoidMode接口返回KeyboardAvoidMode枚举值，为整数类型。",
+        "API level": "11"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5101#getKeyboardAvoidMode接口返回值变更"
+  },
+  {
+    "title": "XComponent组件上使用renderFit接口显示效果变更",
+    "reason": "优化XComponent组件上使用renderFit接口显示效果的正确性。",
+    "advice": "默认行为变更，涉及XComponent组件上使用renderFit接口的应用进行适配，若出现显示效果变更，则需要按照正确效果进行布局。",
+    "API information": [
+      {
+        "API": "renderFit",
+        "before": "在XComponent组件上使用renderFit接口，使用部分fit模式的显示效果不符合预期。",
+        "after": "XComponent组件上使用renderFit接口后，可以正确显示。",
+        "API level": "10"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5101#XComponent组件上使用renderFit接口显示效果变更"
+  },
+  {
+    "title": "CanvasRenderingContext2D的drawImage接口默认单位变更",
+    "reason": "当drawImage传入9个参数时，若首个参数（image）为PixelMap类型，则第2至第5个参数（sx、sy、sw和sh）以px为单位进行解析。与文档描述不一致，且绘制得到的图片大小存在问题。",
+    "advice": "变更后，使用drawImage接口时，若传入9个参数，且首个参数为PixelMap类型时，要注意第2至第5个参数会以vp为单位进行解析。示例: import { image } from '@kit.ImageKit' @Entry @Component struct Demo { private settings: RenderingContextSettings = new RenderingContextSettings(true) private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings) build() { Flex({ direction: FlexDirection.Column, alignItems: ItemAlign.Center, justifyContent: FlexAlign.Center }) { Canvas(this.context) .width('100%') .height('100%') .onReady(() => { let context = getContext(this) let imageSourceApi = image.createImageSource(context.filesDir + \"/view.jpg\") let pixelmap = imageSourceApi.createPixelMapSync(); let imageInfo = pixelmap.getImageInfoSync() let width = px2vp(imageInfo.size.width) let height = px2vp(imageInfo.size.height) this.context.drawImage(pixelmap, 0, 0, width, height, 50, 50, 250, 200) this.context.drawImage(pixelmap, 0, 0, imageInfo.size.width, imageInfo.size.height, 50, 300, 250, 200) }) } .width('100%') .height('100%') } }",
+    "API information": [
+      {
+        "API": "drawImage(pixelmap, sx, sy, sw, sh, dx, dy, dw, dh)",
+        "before": "第2至第5个参数都会以px为单位进行解析",
+        "after": "第2至第5个参数会以vp为单位进行解析",
+        "API level": "9"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5101#CanvasRenderingContext2D的drawImage接口默认单位变更"
+  },
+  {
+    "title": "修复blendMode接口离屏模式会影响组件设置的不透明度的问题",
+    "reason": "blendMode离屏模式与不透明度属性（opacity）同时使用时，组件的不透明度并不等于设置的不透明度，效果异常。",
+    "advice": "如果开发者希望在同时使用blendMode离屏模式和opacity接口时保持组件的不透明度不变，则需要手动调整原本设定的不透明度。例如，在下方示例代码中，在 Stack()上额外设置.opacity(0.5)，以确保实际的透明度为 0.5 * 0.5。\n\n@Entry\n@Component\nstruct Index {\n  build() {\n    Column() {\n       Stack() {\n       }\n       .height('50%')\n       .width('50%')\n       .backgroundColor(0x0A59F7)\n       .blendMode(BlendMode.SRC_OVER, BlendApplyType.OFFSCREEN)\n       .opacity(0.5)  // 变更后需要额外设置0.5的不透明度保证实际透明度为 0.5*0.5\n    }\n    .height('100%')\n    .width('100%')\n    .backgroundColor(0xFFFFFF)\n    .opacity(0.5)\n  }\n}",
+    "API information": [
+      {
+        "API": "blendMode",
+        "before": "组件设置了blendMode离屏模式，同时设置了opacity不透明度 A，则组件实际不透明度为 A * A",
+        "after": "组件设置了blendMode离屏模式，同时设置了opacity不透明度 A，则组件实际不透明度为 A",
+        "API level": "11"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5101#修复blendMode接口离屏模式会影响组件设置的不透明度的问题"
+  },
+  {
+    "title": "XComponent设置为Texture模式使用blendMode接口的行为由不生效变更为正常生效",
+    "reason": "用户使用XComponent组件并设置为Texture模式时，使用blendMode接口没有效果，不符合接口正常规格，需要变更为blendMode接口正常生效。",
+    "advice": "需适配场景：当应用使用XComponent组件并设置为Texture模式（type设置为XComponentType.TEXTURE）时，使用blendMode接口，可能会出现显示效果变更前后不一致的情况，以下是使用场景示意：@Entry\n@Component\nstruct Index {\n  private contextOne: Record<string, () => void> = {};\n  private contextTwo: Record<string, () => void> = {};\n\n  build() {\n    Column() {\n      Stack() {\n        XComponent({\n          id: 'circle',\n          type: XComponentType.TEXTURE,\n          libraryname: 'nativerender'\n        }).height(50)\n          .backgroundColor(Color.Transparent)\n          .onLoad((contextOne?: object | Record<string, () => void>) => {\n            if (contextOne) {\n              this.contextOne = contextOne as Record<string, () => void>;\n            }\n          })\n\n        XComponent({\n          id: 'rect',\n          type: XComponentType.TEXTURE,\n          libraryname: 'nativerender'\n        }).height(50)\n          .backgroundColor(Color.Transparent)\n          .onLoad((contextTwo?: object | Record<string, () => void>) => {\n            if (contextTwo) {\n              this.contextTwo = contextTwo as Record<string, () => void>;\n            }\n          })\n          .blendMode(BlendMode.XOR) // 变更后生效，若需保持变更前行为，可使用BlendMode.None入参\n      }\n      .height(50)\n      .onClick(() => {\n        if (this.contextOne) {\n          this.contextOne.drawCircle();\n        }\n        if (this.contextTwo) {\n          this.contextTwo.drawRectangle();\n        }\n      })\n    }\n    .blendMode(BlendMode.SRC_OVER, BlendApplyType.OFFSCREEN)\n    .width('100%')\n    .height('100%')\n  }\n}应用若需保持变更前行为，XComponent组件上的blendMode接口使用BlendMode.None入参即可。",
+    "API information": [
+      {
+        "API": "common.d.ts文件的blendMode接口",
+        "before": "XComponent组件设置为Texture模式，使用blendMode接口不生效。",
+        "after": "XComponent组件设置为Texture模式，使用blendMode接口正常生效。",
+        "API level": "11"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5101#XComponent设置为Texture模式使用blendMode接口的行为由不生效变更为正常生效"
+  },
+  {
+    "title": "滚动组件通用接口backToTop属性默认值变更",
+    "reason": "List、Grid、Scroll和WaterFlow组件默认不支持点击状态栏回到顶部，为了推广点击状态栏回到顶部特性，提升应用体验，List、Grid、Scroll和WaterFlow组件修改为默认支持点击状态栏回到顶部。",
+    "advice": "默认行为变更，涉及List、Grid、Scroll和WaterFlow组件的应用需进行适配，若期望不支持点击状态栏回到顶部功能，则需要设置backToTop属性为false。",
+    "API information": [
+      {
+        "API": "backToTop",
+        "before": "List、Grid、Scroll和WaterFlow组件backToTop属性默认值为false，默认不支持点击状态栏回到顶部。",
+        "after": "API 18及以后版本，List、Grid、Scroll和WaterFlow组件滚动方向为垂直方向时，backToTop属性默认值为true，默认支持点击状态栏回到顶部。",
+        "API level": "15"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5101#滚动组件通用接口backToTop属性默认值变更"
+  },
+  {
+    "title": "页面退出场景自定义组件删除前移",
+    "reason": "在页面退出动画的过程中，UI处于空闲状态。动画结束后，由于释放大量组件导致页面卡顿。可以将页面中自定义组件的释放提前，显著减轻卡顿并优化性能。",
+    "advice": "在全局复用场景中，当复用的自定义组件的aboutToDisappear生命周期回调中涉及节点移除操作时，应将节点移除操作安排在页面退出完成后，例如onDetach生命周期。",
+    "API information": [
+      {
+        "API": "onDisappear",
+        "before": "页面退出动画结束后，依次执行自定义组件生命周期aboutToDisappear、onDisappear。",
+        "after": "页面退出动画过程中，执行自定义组件生命周期aboutToDisappear。退出动画执行结束后，执行生命周期onDisappear。",
+        "API level": "7"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5101#页面退出场景自定义组件删除前移"
+  },
+  {
+    "title": "V1和V2组件冻结能力增强",
+    "reason": "开发者使用组件冻结功能后，以下场景冻结功能实际未生效：支持冻结的组件嵌套使用的解冻场景、V2自定义组件的解冻场景、Repeat VirtualScroll的复用场景。",
+    "advice": "展示效果不变，组件冻结生效后，@Monitor/@Watch将不再执行。如果需要刷新缓存中的数据，可以关闭组件冻结。\n\n// 关闭组件冻结，freezeWhenInactive设置为false\n@ComponentV2({ freezeWhenInactive: false })\nstruct ChildComponent {\n  @Param @Require message: string;\n  @Param @Require bgColor: Color;\n  // 关闭冻结后，二级缓存中的组件会刷新，并打印相应日志\n  @Monitor(`bgColor`)\n  onMessageChange(monitor: IMonitor) {\n    monitor.dirty.forEach((path: string) => {\n      console.log(`repeat---${path} change from ${monitor.value(path)?.before} to ${monitor.value(path)?.now}`)\n    })\n  }\n\n  build() {\n    Text(`[a]: ${this.message}`)\n      .fontSize(50)\n      .backgroundColor(this.bgColor)\n  }\n}\n\n示例中仅展示了Repeat VirtualScroll的复用场景，其他场景如下：\n\n- 组件嵌套使用的解冻场景：在组件冻结开启之后，明确了节点解冻的范围，子组件的非屏上节点不会再被父组件解冻，例子可见Navigation和TabContent的混用。\n\n- V2自定义组件的冻结场景：在状态管理V2组件冻结从父组件激活冻结状态的场景中，如果仅子组件开启了冻结，父组件未开启冻结，子组件也能冻结。例子可见仅子组件开启组件冻结。",
+    "API information": [
+      {
+        "API": "freezeWhenInactive",
+        "before": "启用组件冻结，组件冻结实际功能未生效，因此在组件嵌套使用的解冻场景、V2自定义组件的冻结场景、Repeat VirtualScroll的复用场景，其相关的状态变量能够刷新、@Watch/@Monitor方法会执行。",
+        "after": "启用组件冻结，组件冻结实际功能会生效，在组件嵌套使用的解冻场景、V2自定义组件的冻结场景、Repeat VirtualScroll的复用场景，其相关的状态变量不再刷新、@Watch/@Monitor方法不会执行。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5101#V1和V2组件冻结能力增强"
+  },
+  {
+    "title": "ArkUI双指长按行为变更",
+    "reason": "在手机、平板设备上，优先响应系统双指操作，默认禁用应用内双指长按。",
+    "advice": "此变更涉及应用适配。变更后双指长按手势事件默认为系统事件。如果应用需使用双指长按，可通过IssueReporter平台向华为申请白名单例外处理。",
+    "API information": [
+      {
+        "API": "LongPressGesture",
+        "before": "应用可通过LongPressGesture长按手势的fingers参数指定触发长按的最少手指数，手指数大于等于1时，即可触发长按手势事件。不指定触发长按的最小手指数时，默认为1。",
+        "after": "使用两根手指长按组件时，不会触发长按手势。使用一根及多根手指长按组件时，长按手势事件触发不受影响。",
+        "API level": "7"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5101#ArkUI双指长按行为变更"
+  },
+  {
+    "title": "音频框架识别USB音频设备类型行为变更",
+    "reason": "原有的USB音频设备在系统侧均识别为耳机输入/输出设备。为了提高识别的准确度，满足应用的UX显示需求，系统侧区分USB耳机和普通的USB音频设备(如音箱)。",
+    "advice": "ArkTS API\n\n如应用对USB音频设备有特殊处理需求，现在不仅需要处理USB_HEADSET类型的音频设备，还需将USB_DEVICE类型也纳入到处理范围内。\n\n// 针对usb音频设备做特殊处理\nif (devicetype == DeviceType.USB_HEADSET) {\n  // do sth\n}\n\n变更后：如应用对USB音频设备有特殊处理需求，不仅要考虑USB_HEADSET类型，也要考虑USB_DEVICE类型的音频设备。\n\n// 针对usb音频设备做特殊处理\nif (devicetype == DeviceType.USB_HEADSET || devicetype == DeviceType.USB_DEVICE) {\n  // do sth\n}\n\nC API\n\n如应用对USB音频设备有特殊处理需求，现在不仅需要处理AUDIO_DEVICE_USB_HEADSET类型的音频设备，还需将AUDIO_DEVICE_USB_DEVICE类型也纳入到处理范围内。\n\n变更前：如应用对USB音频设备有特殊处理需求，仅处理AUDIO_DEVICE_USB_HEADSET类型的音频设备即可。\n\n// 针对usb音频设备做特殊处理\nif (devicetype == OH_AudioDevice_Type.AUDIO_DEVICE_USB_HEADSET) {\n  // do sth\n}\n\n变更后：如应用对USB音频设备有特殊处理需求，不仅要考虑AUDIO_DEVICE_USB_HEADSET类型，也要考虑AUDIO_DEVICE_USB_DEVICE类型的音频设备。\n\n// 针对usb音频设备做特殊处理\nif (devicetype == OH_AudioDevice_Type.AUDIO_DEVICE_USB_HEADSET || devicetype == OH_AudioDevice_Type.AUDIO_DEVICE_USB_DEVICE) {\n  // do sth\n}",
+    "API information": [
+      {
+        "API": "DeviceType.USB_HEADSET",
+        "before": "同USB地址下只有输入设备，识别为USB_HEADSET。\n同USB地址下只有输出设备，识别为USB_HEADSET。",
+        "after": "同USB地址下只有输入设备，识别为USB_DEVICE。\n同USB地址下只有输出设备，识别为USB_DEVICE。",
+        "API level": "9"
+      },
+      {
+        "API": "OH_AudioDevice_Type.AUDIO_DEVICE_USB_HEADSET",
+        "before": "同USB地址下只有输入设备，识别为AUDIO_DEVICE_USB_HEADSET。\n同USB地址下只有输出设备，识别为AUDIO_DEVICE_USB_HEADSET。",
+        "after": "同USB地址下只有输入设备，识别为AUDIO_DEVICE_USB_DEVICE。\n同USB地址下只有输出设备，识别为AUDIO_DEVICE_USB_DEVICE。",
+        "API level": "9"
+      }
+    ],
+    "kit": "Audio Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5101#音频框架识别USB音频设备类型行为变更"
+  },
+  {
+    "title": "Device Security Kit优化错误码上报",
+    "reason": "Device Security Kit优化错误码类型，新增更明细的错误码。",
+    "advice": "调用接口需要try...catch捕获异常，获取到异常时可以判断对应错误码信息，做对应的处理。\nconst TAG = \"SafetyDetectJsTest\";\ntry {\n   // 调用URL检测接口或者系统完整性检测接口\n} catch (err) {\n  let e: BusinessError = err as BusinessError;\n  hilog.error(0x0000, TAG, 'CheckSysIntegrity failed: %{public}d %{public}s', e.code, e.message);\n  // 对不同错误码做处理：\n  // 如果返回801，则该设备不支持当前API，不应再次调用该接口。\n  // 如果返回401，则检查参数规格是否与资料规格一致。\n  // 如果返回1010800005，则当前请求超出请求次数，过一天可恢复使用，此时不应重试。\n  // 如果返回1010800006 ，则可延迟1秒后重试\n  // 如果返回1010800008 ，则延迟5秒重试，如果重试再次失败，则每次以指数递增间隔重试。\n  // 如果返回1010800007，则可重试处理。\n}",
+    "API information": [
+      {
+        "API": "checkUrlThreat",
+        "before": "已有错误码：201 权限校验失败 401 参数检查失败 1010800001 内部异常 1010800002 设备网络异常 1010800003 访问云端服务器异常",
+        "after": "新增错误码：801 API不支持 1010800005 调用数量超过并行阈值 1010800006 调用频率超过阈值 1010800007 操作超时 1010800008 云服务流量超过阈值",
+        "API level": "12"
+      },
+      {
+        "API": "checkSysIntegrity",
+        "before": "已有错误码：201 权限校验失败 401 参数检查失败 1010800001 内部异常 1010800002 设备网络异常 1010800003 访问云端服务器异常",
+        "after": "新增错误码：801 API不支持 1010800005 调用数量超过并行阈值 1010800006 调用频率超过阈值 1010800007 操作超时 1010800008 云服务流量超过阈值",
+        "API level": "12"
+      }
+    ],
+    "kit": "Device Security Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5101#Device Security Kit优化错误码上报"
+  },
+  {
+    "title": "fetch接口新增错误码返回",
+    "reason": "系统决策使用蜂窝网络发送网络请求时，如果不满足拉起蜂窝网络的条件，返回1007900986错误码。",
+    "advice": "调用接口需要try ctach异常，获取到异常时可以判断对应错误码信息，如果是1007900986错误码，代表当前不满足拉起蜂窝条件（比如用户开启飞行模式、去激活SIM卡等场景）。\nconst session = rcp.createSession();\nlet request = new rcp.Request(\"http://example.com/fetch\"); // 请在使用中将其替换为实际的网址。\nrequest.configuration = {\n  transfer: {\n    pathPreference: 'cellular', // 系统自动决策是否使用蜂窝网络发送网络请求。\n  }\n}\n\ntry {\n  let response = await session.fetch(request);\n  session.close();\n} catch (err) {\n  let e: BusinessError = err as BusinessError;\n  console.error(\"testRcpCellular err: \" + JSON.stringify(e));\n  session.close();\n  // 对不同错误码做处理：\n  // 如果返回201，可能是没有申请ohos.permission.GET_NETWORK_INFO权限。\n  // 如果返回1007900986，代表该请求适合使用蜂窝网络，但未正确打开或配置蜂窝网络，可以提示用户进行检查。\n  // 其他可能的网络错误。\n}",
+    "API information": [
+      {
+        "API": "fetch接口",
+        "before": "API version 18以下不满足拉起蜂窝条件不会抛出1007900986错误码。",
+        "after": "API version 18不满足拉起蜂窝条件抛出1007900986错误码。",
+        "API level": "4.1.0(11)"
+      }
+    ],
+    "kit": "Remote Communication Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5101#fetch接口新增错误码返回"
+  },
+  {
+    "title": "JIT功能默认关闭，需申请权限证书并通过审核后启用",
+    "reason": "JIT（Just In Time）即时编译功能可能带来任意代码注入的风险。为了保护应用安全并维护鸿蒙系统的纯净生态，系统默认关闭JSVM的JIT功能，采用解释执行方式执行JS代码。",
+    "advice": "新上架应用若期望使用JIT权限，需向应用市场（AppGallery Connect，简称AGC）提交ohos.permission.kernel.ALLOW_EXECUTABLE_FORT_MEMORY受限ACL权限的申请， 并在附带材料中说明使用JSVM引擎JIT功能的具体场景。在权限审批通过后， 开发者可从AGC网站上更新profile证书， 并对应用重新打包上架。权限申请及适配流程可参考《申请使用受限权限》指导完成。说明适配注意事项：1.如果应用未申请相应的权限证书，却试图在配置文件中声明此权限，将会导致应用安装失败。2.若在编译时报以下错误日志The ohos.permission.kernel.ALLOW_EXECUTABLE_FORT_MEMORY permission under requestPermissions must be a value that is predefined within the SDK or a custom one that you have included under definePermissions.， 请将SDK更新到最新版本(大于等于5.0.3.130版本)。",
+    "API information": [
+      {
+        "API": "OH_JSVM_CompileWasmModule",
+        "before": "API 18以下版本，默认开启JIT",
+        "after": "API 18及以上版本，默认关闭JIT，需申请权限证书后启用。关闭后，依赖JIT的wasm接口将无法执行，且JIT与解释执行在特定场景下存在些许性能差异",
+        "API level": "11"
+      },
+      {
+        "API": "OH_JSVM_CompileWasmFunction",
+        "before": "API 18以下版本，默认开启JIT",
+        "after": "API 18及以上版本，默认关闭JIT，需申请权限证书后启用。关闭后，依赖JIT的wasm接口将无法执行，且JIT与解释执行在特定场景下存在些许性能差异",
+        "API level": "11"
+      },
+      {
+        "API": "OH_JSVM_CreateWasmCache",
+        "before": "API 18以下版本，默认开启JIT",
+        "after": "API 18及以上版本，默认关闭JIT，需申请权限证书后启用。关闭后，依赖JIT的wasm接口将无法执行，且JIT与解释执行在特定场景下存在些许性能差异",
+        "API level": "11"
+      },
+      {
+        "API": "OH_JSVM_RunScript",
+        "before": "API 18以下版本，默认开启JIT",
+        "after": "API 18及以上版本，默认关闭JIT，需申请权限证书后启用。关闭后，依赖JIT的wasm接口将无法执行，且JIT与解释执行在特定场景下存在些许性能差异",
+        "API level": "11"
+      }
+    ],
+    "kit": "NDK开发",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5101#JIT功能默认关闭，需申请权限证书并通过审核后启用"
+  }
+]

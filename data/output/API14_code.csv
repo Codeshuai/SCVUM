@@ -1,0 +1,6778 @@
+,API,Input code,Ground-truth
+0,AbilityInfo,"
+import { bundleManager } from '@kit.AbilityKit';
+
+// 需要适配场景：在业务中构造AbilityInfo结构体
+function createAbilityInfo(): bundleManager.AbilityInfo {
+  // 模拟构造AbilityInfo，其他属性略，仅展示必要字段
+  let abilityInfo: bundleManager.AbilityInfo = {
+    bundleName: 'com.example.myapplication',
+    moduleName: 'entry',
+    name: 'MainAbility',
+    label: 'Main Ability',
+    description: 'Main entry ability',
+    icon: '$media:icon',
+    type: bundleManager.AbilityType.PAGE,
+    isVisible: true,
+    enabled: true,
+    // 变更前未提供orientationId，在API14之后编译报错
+  };
+  return abilityInfo;
+}
+
+// 使用该函数
+let info = createAbilityInfo();
+console.log(`Ability name: ${info.name}`);
+","
+import { bundleManager } from '@kit.AbilityKit';
+
+// 需要适配场景：在业务中构造AbilityInfo结构体
+function createAbilityInfo(): bundleManager.AbilityInfo {
+  // 模拟构造AbilityInfo，其他属性略，仅展示必要字段
+  let abilityInfo: bundleManager.AbilityInfo = {
+    bundleName: 'com.example.myapplication',
+    moduleName: 'entry',
+    name: 'MainAbility',
+    label: 'Main Ability',
+    description: 'Main entry ability',
+    icon: '$media:icon',
+    type: bundleManager.AbilityType.PAGE,
+    isVisible: true,
+    enabled: true,
+    // 修改：修改原因 - API14新增必选属性orientationId，必须显式赋值
+    orientationId: 0, // 0表示默认方向
+  };
+  return abilityInfo;
+}
+
+// 使用该函数
+let info = createAbilityInfo();
+console.log(`Ability name: ${info.name}`);
+"
+1,AbilityInfo,"
+// Before change
+import { bundleManager } from '@kit.AbilityKit';
+
+// 不需要适配场景：从系统获取AbilityInfo，不直接构造结构体
+async function getAbilityInfoFromSystem(): Promise<bundleManager.AbilityInfo | undefined> {
+  try {
+    const bundleInfo = await bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_ABILITY);
+    if (bundleInfo.abilityInfo && bundleInfo.abilityInfo.length > 0) {
+      return bundleInfo.abilityInfo[0];
+    }
+  } catch (err) {
+    console.error('Failed to get bundle info:', err);
+  }
+  return undefined;
+}
+
+// 调用示例
+getAbilityInfoFromSystem().then(info => {
+  if (info) {
+    console.log(`System ability name: ${info.name}`);
+  }
+});
+","
+import { bundleManager } from '@kit.AbilityKit';
+
+// 不需要适配场景：从系统获取AbilityInfo，不直接构造结构体，代码无需变化
+async function getAbilityInfoFromSystem(): Promise<bundleManager.AbilityInfo | undefined> {
+  try {
+    const bundleInfo = await bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_ABILITY);
+    if (bundleInfo.abilityInfo && bundleInfo.abilityInfo.length > 0) {
+      return bundleInfo.abilityInfo[0];
+    }
+  } catch (err) {
+    console.error('Failed to get bundle info:', err);
+  }
+  return undefined;
+}
+
+// 调用示例
+getAbilityInfoFromSystem().then(info => {
+  if (info) {
+    console.log(`System ability name: ${info.name}`);
+  }
+});
+"
+2,getRow(),"import { relationalStore } from '@kit.ArkData';
+import { common } from '@kit.AbilityKit';
+
+interface EmployeeRow {
+  id: number;
+  name: string;
+  age: number;
+  salary: number;
+  blobType: Uint8Array | null;
+}
+
+// Before change
+async function scenario1Before(context: common.UIAbilityContext): Promise<void> {
+  const STORE_CONFIG: relationalStore.StoreConfig = {
+    name: 'RdbTest.db',
+    securityLevel: relationalStore.SecurityLevel.S3
+  };
+  const CREATE_TABLE_TEST =
+    'CREATE TABLE IF NOT EXISTS EMPLOYEE (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, age INTEGER, salary REAL, blobType BLOB)';
+  const rdbStore = await relationalStore.getRdbStore(context, STORE_CONFIG);
+  await rdbStore.executeSql(CREATE_TABLE_TEST);
+
+  const valueBucket: relationalStore.ValuesBucket = {
+    'name': 'Tom',
+    'age': 18,
+    'salary': 1000.0,
+    'blobType': new Uint8Array(0)
+  };
+  await rdbStore.insert('EMPLOYEE', valueBucket);
+
+  const predicates = new relationalStore.RdbPredicates('EMPLOYEE');
+  const resultSet = await rdbStore.query(predicates);
+  if (resultSet.goToFirstRow()) {
+    const row = resultSet.getRow() as EmployeeRow;
+    if (row.blobType === null) {
+      console.info('blob is empty due to old behavior');
+    } else {
+      console.info('blob length is ' + (row.blobType as Uint8Array).length);
+    }
+  }
+  resultSet.close();
+}
+
+","
+async function scenario1After(context: common.UIAbilityContext): Promise<void> {
+  const STORE_CONFIG: relationalStore.StoreConfig = {
+    name: 'RdbTest.db',
+    securityLevel: relationalStore.SecurityLevel.S3
+  };
+  const CREATE_TABLE_TEST =
+    'CREATE TABLE IF NOT EXISTS EMPLOYEE (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, age INTEGER, salary REAL, blobType BLOB)';
+  const rdbStore = await relationalStore.getRdbStore(context, STORE_CONFIG);
+  await rdbStore.executeSql(CREATE_TABLE_TEST);
+
+  const valueBucket: relationalStore.ValuesBucket = {
+    'name': 'Tom',
+    'age': 18,
+    'salary': 1000.0,
+    'blobType': new Uint8Array(0)
+  };
+  await rdbStore.insert('EMPLOYEE', valueBucket);
+
+  const predicates = new relationalStore.RdbPredicates('EMPLOYEE');
+  const resultSet = await rdbStore.query(predicates);
+  if (resultSet.goToFirstRow()) {
+    const row = resultSet.getRow() as EmployeeRow;
+    // 修改：变更后空blob返回长度为0的Uint8Array，不再返回null，需要按Uint8Array类型判断长度处理
+    if (row.blobType instanceof Uint8Array && row.blobType.length === 0) {
+      console.info('blob is empty due to new behavior');
+    } else if (row.blobType instanceof Uint8Array) {
+      console.info('blob length is ' + row.blobType.length);
+    } else {
+      console.info('blob is null');
+    }
+  }
+  resultSet.close();
+}
+
+"
+3,getRow(),"
+
+// Before change
+async function scenario2Before(context: common.UIAbilityContext): Promise<void> {
+  const STORE_CONFIG: relationalStore.StoreConfig = {
+    name: 'RdbTest.db',
+    securityLevel: relationalStore.SecurityLevel.S3
+  };
+  const CREATE_TABLE_TEST =
+    'CREATE TABLE IF NOT EXISTS EMPLOYEE (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, age INTEGER, salary REAL, blobType BLOB)';
+  const rdbStore = await relationalStore.getRdbStore(context, STORE_CONFIG);
+  await rdbStore.executeSql(CREATE_TABLE_TEST);
+
+  const valueBucket: relationalStore.ValuesBucket = {
+    'name': 'Jerry',
+    'age': 20,
+    'salary': 2000.0,
+    'blobType': new Uint8Array(0)
+  };
+  await rdbStore.insert('EMPLOYEE', valueBucket);
+
+  const predicates = new relationalStore.RdbPredicates('EMPLOYEE');
+  const resultSet = await rdbStore.query(predicates);
+  if (resultSet.goToFirstRow()) {
+    const row = resultSet.getRow() as EmployeeRow;
+    console.info(`employee name: ${row.name}, age: ${row.age}`);
+  }
+  resultSet.close();
+}
+
+","
+async function scenario2After(context: common.UIAbilityContext): Promise<void> {
+  const STORE_CONFIG: relationalStore.StoreConfig = {
+    name: 'RdbTest.db',
+    securityLevel: relationalStore.SecurityLevel.S3
+  };
+  const CREATE_TABLE_TEST =
+    'CREATE TABLE IF NOT EXISTS EMPLOYEE (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, age INTEGER, salary REAL, blobType BLOB)';
+  const rdbStore = await relationalStore.getRdbStore(context, STORE_CONFIG);
+  await rdbStore.executeSql(CREATE_TABLE_TEST);
+
+  const valueBucket: relationalStore.ValuesBucket = {
+    'name': 'Jerry',
+    'age': 20,
+    'salary': 2000.0,
+    'blobType': new Uint8Array(0)
+  };
+  await rdbStore.insert('EMPLOYEE', valueBucket);
+
+  const predicates = new relationalStore.RdbPredicates('EMPLOYEE');
+  const resultSet = await rdbStore.query(predicates);
+  if (resultSet.goToFirstRow()) {
+    const row = resultSet.getRow() as EmployeeRow;
+    console.info(`employee name: ${row.name}, age: ${row.age}`);
+  }
+  resultSet.close();
+}
+"
+4,getValue(columnIndex: number),"import { relationalStore } from '@kit.ArkData';
+import { common } from '@kit.AbilityKit';
+
+const STORE_CONFIG: relationalStore.StoreConfig = {
+  name: 'RdbTest.db',
+  securityLevel: relationalStore.SecurityLevel.S3
+};
+const CREATE_TABLE_TEST = 'CREATE TABLE IF NOT EXISTS EMPLOYEE (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, age INTEGER, salary REAL, blobType BLOB)';
+
+async function insertEmptyBlob(context: common.Context): Promise<relationalStore.RdbStore> {
+  const store = await relationalStore.getRdbStore(context, STORE_CONFIG);
+  await store.executeSql(CREATE_TABLE_TEST);
+  const bucket: relationalStore.ValuesBucket = {
+    'name': 'Alice',
+    'age': 30,
+    'salary': 10000.5,
+    'blobType': new Uint8Array(0)
+  };
+  await store.insert('EMPLOYEE', bucket);
+  return store;
+}
+
+// Before change
+export async function scenario1Before(context: common.Context): Promise<void> {
+  const store = await insertEmptyBlob(context);
+  const predicates = new relationalStore.RdbPredicates('EMPLOYEE');
+  const resultSet = await store.query(predicates);
+  if (resultSet.goToFirstRow()) {
+    const columnIndex = resultSet.getColumnIndex('blobType');
+    const value = resultSet.getValue(columnIndex);
+    if (value === null) {
+      console.info('blob is empty, use default.');
+    } else {
+      const blob = value instanceof Uint8Array ? value : new Uint8Array(0);
+      console.info(`blob length: ${blob.length}`);
+    }
+  }
+  resultSet.close();
+  await store.close();
+}
+
+","
+export async function scenario1After(context: common.Context): Promise<void> {
+  const store = await insertEmptyBlob(context);
+  const predicates = new relationalStore.RdbPredicates('EMPLOYEE');
+  const resultSet = await store.query(predicates);
+  if (resultSet.goToFirstRow()) {
+    const columnIndex = resultSet.getColumnIndex('blobType');
+    const value = resultSet.getValue(columnIndex);
+    // 修改：修改原因：变更后空Uint8Array返回长度为0的Uint8Array，需将空Uint8Array也视为空数据，走默认值分支
+    if (value === null || (value instanceof Uint8Array && value.length === 0)) {
+      console.info('blob is empty, use default.');
+    } else {
+      const blob = value instanceof Uint8Array ? value : new Uint8Array(0);
+      console.info(`blob length: ${blob.length}`);
+    }
+  }
+  resultSet.close();
+  await store.close();
+}
+
+// "
+5,getValue(columnIndex: number),"
+// Before change
+export async function scenario2Before(context: common.Context): Promise<void> {
+  const store = await insertEmptyBlob(context);
+  const predicates = new relationalStore.RdbPredicates('EMPLOYEE');
+  const resultSet = await store.query(predicates);
+  if (resultSet.goToFirstRow()) {
+    const columnIndex = resultSet.getColumnIndex('blobType');
+    const value = resultSet.getValue(columnIndex);
+    const blobLength = value instanceof Uint8Array ? value.length : 0;
+    console.info(`blob length: ${blobLength}`);
+  }
+  resultSet.close();
+  await store.close();
+}
+
+","
+export async function scenario2After(context: common.Context): Promise<void> {
+  // 本场景无需适配，代码保持不变。
+  const store = await insertEmptyBlob(context);
+  const predicates = new relationalStore.RdbPredicates('EMPLOYEE');
+  const resultSet = await store.query(predicates);
+  if (resultSet.goToFirstRow()) {
+    const columnIndex = resultSet.getColumnIndex('blobType');
+    const value = resultSet.getValue(columnIndex);
+    const blobLength = value instanceof Uint8Array ? value.length : 0;
+    console.info(`blob length: ${blobLength}`);
+  }
+  resultSet.close();
+  await store.close();
+}
+"
+6,"getRdbStore(context: Context, config: StoreConfig, callback: AsyncCallback<RdbStore>): void","import { relationalStore } from '@kit.ArkData';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { UIAbility } from '@kit.AbilityKit';
+
+const STORE_CONFIG: relationalStore.StoreConfig = {
+  name: 'RdbTest.db',
+  securityLevel: relationalStore.SecurityLevel.S3,
+  encrypt: true
+};
+
+const CREATE_TABLE_TEST =
+  'CREATE TABLE IF NOT EXISTS EMPLOYEE (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, age INTEGER, salary REAL, blobType BLOB)';
+
+// Before change
+export class NeedAdaptationAbilityBefore extends UIAbility {
+  private store: relationalStore.RdbStore | undefined = undefined;
+
+  onCreate(): void {
+    this.getRdbStore();
+  }
+
+  private getRdbStore(): void {
+    relationalStore.getRdbStore(this.context, STORE_CONFIG, (err: BusinessError, rdbStore: relationalStore.RdbStore) => {
+      if (err) {
+        console.error(`Get RdbStore failed, code is ${err.code}, message is ${err.message}`);
+        return;
+      }
+      this.store = rdbStore;
+      this.store.executeSql(CREATE_TABLE_TEST);
+      console.info('Get RdbStore successfully.');
+    });
+  }
+}
+
+","
+export class NeedAdaptationAbilityAfter extends UIAbility {
+  private store: relationalStore.RdbStore | undefined = undefined;
+
+  onCreate(): void {
+    this.getRdbStore();
+  }
+
+  private getRdbStore(): void {
+    relationalStore.getRdbStore(this.context, STORE_CONFIG, (err: BusinessError, rdbStore: relationalStore.RdbStore) => {
+      if (err) {
+        console.error(`Get RdbStore failed, code is ${err.code}, message is ${err.message}`);
+        // 修改：新增对14800020错误码的处理，用于业务侧恢复重建数据库
+        if (err.code === 14800020) {
+          this.rebuildDatabase();
+          return;
+        }
+        return;
+      }
+      this.store = rdbStore;
+      this.store.executeSql(CREATE_TABLE_TEST);
+      console.info('Get RdbStore successfully.');
+    });
+  }
+
+  private rebuildDatabase(): void {
+    relationalStore.deleteRdbStore(this.context, STORE_CONFIG.name, (deleteErr: BusinessError) => {
+      if (deleteErr) {
+        console.error(`Delete RdbStore failed, code is ${deleteErr.code}, message is ${deleteErr.message}`);
+        return;
+      }
+      console.info('Delete RdbStore successfully, rebuilding database.');
+      this.getRdbStore();
+    });
+  }
+}
+
+// "
+7,"getRdbStore(context: Context, config: StoreConfig, callback: AsyncCallback<RdbStore>): void","
+// Before change
+export class NoAdaptationAbilityBefore extends UIAbility {
+  private store: relationalStore.RdbStore | undefined = undefined;
+
+  onCreate(): void {
+    this.getRdbStore();
+  }
+
+  private getRdbStore(): void {
+    relationalStore.getRdbStore(this.context, STORE_CONFIG, (err: BusinessError, rdbStore: relationalStore.RdbStore) => {
+      if (err) {
+        console.error(`Get RdbStore failed, code is ${err.code}, message is ${err.message}`);
+        return;
+      }
+      this.store = rdbStore;
+      this.store.executeSql(CREATE_TABLE_TEST);
+      console.info('Get RdbStore successfully.');
+    });
+  }
+}
+
+","
+export class NoAdaptationAbilityAfter extends UIAbility {
+  private store: relationalStore.RdbStore | undefined = undefined;
+
+  onCreate(): void {
+    this.getRdbStore();
+  }
+
+  private getRdbStore(): void {
+    relationalStore.getRdbStore(this.context, STORE_CONFIG, (err: BusinessError, rdbStore: relationalStore.RdbStore) => {
+      if (err) {
+        console.error(`Get RdbStore failed, code is ${err.code}, message is ${err.message}`);
+        return;
+      }
+      this.store = rdbStore;
+      this.store.executeSql(CREATE_TABLE_TEST);
+      console.info('Get RdbStore successfully.');
+    });
+  }
+}
+"
+8,"getRdbStore(context: Context, config: StoreConfig): Promise<RdbStore>","
+import { relationalStore } from '@kit.ArkData';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+const STORE_CONFIG: relationalStore.StoreConfig = {
+  name: 'RdbTest.db',
+  securityLevel: relationalStore.SecurityLevel.S3,
+  encrypt: true
+};
+
+@Entry
+@Component
+struct AdaptNeededScene {
+  private store?: relationalStore.RdbStore;
+
+  async getStore(): Promise<void> {
+    const context = getContext(this);
+    try {
+      let rdbStore = await relationalStore.getRdbStore(context, STORE_CONFIG);
+      this.store = rdbStore;
+      await rdbStore.executeSql('CREATE TABLE IF NOT EXISTS EMPLOYEE (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, age INTEGER, salary REAL, blobType BLOB)');
+      console.info('Get RdbStore successfully.');
+    } catch (err) {
+      let businessError = err as BusinessError;
+      console.error(`Get RdbStore failed, code is ${businessError.code}, message is ${businessError.message}`);
+    }
+  }
+
+  aboutToAppear(): void {
+    this.getStore();
+  }
+
+  build() {
+    Column() {
+      Text('Adapt Needed Scene')
+    }
+  }
+}
+
+","
+import { relationalStore } from '@kit.ArkData';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+const STORE_CONFIG: relationalStore.StoreConfig = {
+  name: 'RdbTest.db',
+  securityLevel: relationalStore.SecurityLevel.S3,
+  encrypt: true
+};
+
+@Entry
+@Component
+struct AdaptNeededScene {
+  private store?: relationalStore.RdbStore;
+
+  async restoreDatabase(): Promise<relationalStore.RdbStore> {
+    const context = getContext(this);
+    await relationalStore.deleteRdbStore(context, STORE_CONFIG.name);
+    return relationalStore.getRdbStore(context, STORE_CONFIG);
+  }
+
+  async getStore(): Promise<void> {
+    const context = getContext(this);
+    try {
+      let rdbStore = await relationalStore.getRdbStore(context, STORE_CONFIG);
+      this.store = rdbStore;
+      await rdbStore.executeSql('CREATE TABLE IF NOT EXISTS EMPLOYEE (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, age INTEGER, salary REAL, blobType BLOB)');
+      console.info('Get RdbStore successfully.');
+    } catch (err) {
+      let businessError = err as BusinessError;
+      console.error(`Get RdbStore failed, code is ${businessError.code}, message is ${businessError.message}`);
+      if (businessError.code === 14800020) {
+        // 修改：当根密钥与工作密钥不匹配时新增14800020错误码，业务侧需删除损坏库并重建数据库
+        const restoredStore = await this.restoreDatabase();
+        this.store = restoredStore;
+        await restoredStore.executeSql('CREATE TABLE IF NOT EXISTS EMPLOYEE (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, age INTEGER, salary REAL, blobType BLOB)');
+        console.info('Database restored successfully.');
+        return;
+      }
+    }
+  }
+
+  aboutToAppear(): void {
+    this.getStore();
+  }
+
+  build() {
+    Column() {
+      Text('Adapt Needed Scene')
+    }
+  }
+}
+
+"
+9,"getRdbStore(context: Context, config: StoreConfig): Promise<RdbStore>","
+
+// Before change
+import { relationalStore } from '@kit.ArkData';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+const STORE_CONFIG_NO_ENCRYPT: relationalStore.StoreConfig = {
+  name: 'RdbNormal.db',
+  securityLevel: relationalStore.SecurityLevel.S1,
+  encrypt: false
+};
+
+@Entry
+@Component
+struct NoAdaptNeededScene {
+  private store?: relationalStore.RdbStore;
+
+  async getStore(): Promise<void> {
+    const context = getContext(this);
+    try {
+      let rdbStore = await relationalStore.getRdbStore(context, STORE_CONFIG_NO_ENCRYPT);
+      this.store = rdbStore;
+      await rdbStore.executeSql('CREATE TABLE IF NOT EXISTS EMPLOYEE (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, age INTEGER, salary REAL, blobType BLOB)');
+      console.info('Get RdbStore successfully.');
+    } catch (err) {
+      let businessError = err as BusinessError;
+      console.error(`Get RdbStore failed, code is ${businessError.code}, message is ${businessError.message}`);
+    }
+  }
+
+  aboutToAppear(): void {
+    this.getStore();
+  }
+
+  build() {
+    Column() {
+      Text('No Adapt Needed Scene')
+    }
+  }
+}
+
+","
+import { relationalStore } from '@kit.ArkData';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+const STORE_CONFIG_NO_ENCRYPT: relationalStore.StoreConfig = {
+  name: 'RdbNormal.db',
+  securityLevel: relationalStore.SecurityLevel.S1,
+  encrypt: false
+};
+
+@Entry
+@Component
+struct NoAdaptNeededScene {
+  private store?: relationalStore.RdbStore;
+
+  async getStore(): Promise<void> {
+    const context = getContext(this);
+    try {
+      let rdbStore = await relationalStore.getRdbStore(context, STORE_CONFIG_NO_ENCRYPT);
+      this.store = rdbStore;
+      await rdbStore.executeSql('CREATE TABLE IF NOT EXISTS EMPLOYEE (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, age INTEGER, salary REAL, blobType BLOB)');
+      console.info('Get RdbStore successfully.');
+    } catch (err) {
+      let businessError = err as BusinessError;
+      // 无需适配：非加密数据库正常打开场景不涉及根密钥与工作密钥不匹配，新增错误码不影响现有逻辑
+      console.error(`Get RdbStore failed, code is ${businessError.code}, message is ${businessError.message}`);
+    }
+  }
+
+  aboutToAppear(): void {
+    this.getStore();
+  }
+
+  build() {
+    Column() {
+      Text('No Adapt Needed Scene')
+    }
+  }
+}
+"
+10,String.prototype.lastIndexOf,"
+// 场景一：需要适配 - 使用lastIndexOf查找空字符串并依赖返回-1
+function parseSeparator(config: string): string {
+  const emptyIndex = config.lastIndexOf("""");
+  if (emptyIndex === -1) {
+    return ""default_separator"";
+  }
+  return config.substring(0, emptyIndex);
+}
+
+function testParse() {
+  const config1 = ""abc"";
+  const config2 = """";
+  console.log(`config1 result: ${parseSeparator(config1)}`);
+  console.log(`config2 result: ${parseSeparator(config2)}`);
+}
+
+testParse();
+
+","
+// 场景一：需要适配 - 适配lastIndexOf空字符串新返回值（字符串长度）
+function parseSeparator(config: string): string {
+  // 修改：lastIndexOf("""") 现在返回字符串长度而非-1，需调整条件判断
+  const emptyIndex = config.lastIndexOf("""");
+  if (emptyIndex === config.length) {
+    return ""default_separator"";
+  }
+  return config.substring(0, emptyIndex);
+}
+
+function testParse() {
+  const config1 = ""abc"";
+  const config2 = """";
+  console.log(`config1 result: ${parseSeparator(config1)}`);
+  console.log(`config2 result: ${parseSeparator(config2)}`);
+}
+
+testParse();
+
+"
+11,String.prototype.lastIndexOf,"
+// Before change
+// 场景二：不需要适配 - 使用lastIndexOf查找非空子字符串，行为不变
+function findLastOccurrence(text: string, search: string): number {
+  if (search === """") {
+    // 空字符串不使用lastIndexOf，直接返回长度
+    return text.length;
+  }
+  return text.lastIndexOf(search);
+}
+
+function testFind() {
+  const text = ""hello world hello"";
+  const search1 = ""hello"";
+  const search2 = ""o"";
+  console.log(`Last index of ""${search1}"": ${findLastOccurrence(text, search1)}`);
+  console.log(`Last index of ""${search2}"": ${findLastOccurrence(text, search2)}`);
+}
+
+testFind();
+
+","
+// 场景二：不需要适配 - 代码无需变化
+function findLastOccurrence(text: string, search: string): number {
+  if (search === """") {
+    // 空字符串不使用lastIndexOf，直接返回长度
+    return text.length;
+  }
+  return text.lastIndexOf(search);
+}
+
+function testFind() {
+  const text = ""hello world hello"";
+  const search1 = ""hello"";
+  const search2 = ""o"";
+  console.log(`Last index of ""${search1}"": ${findLastOccurrence(text, search1)}`);
+  console.log(`Last index of ""${search2}"": ${findLastOccurrence(text, search2)}`);
+}
+
+testFind();
+"
+12,ImageAttributeModifier.colorFilter(ColorFilter),"
+import { ImageModifier } from '@kit.ArkUI';
+
+class SelfImageModifier extends ImageModifier {
+  applyNormalAttribute(instance: ImageAttribute): void {
+    // 假设使用静态方法创建ColorFilter，变更前的方式
+    let colorFilter = ColorFilter.createColorMatrixFilter([0.5, 0.5, 0.5, 0, 0.1, 0.2, 0.2, 0.2, 0, 0.1, 0.1, 0.1, 0.1, 0, 0.1, 0.8, 0.8, 0.8, 0, 0.3]);
+    instance.colorFilter(colorFilter);
+  }
+}
+
+@Entry
+@Component
+struct ColorFilterTest {
+  @State modifier: ImageModifier = new SelfImageModifier();
+
+  build() {
+    Column() {
+      Image($r('app.media.startIcon'))
+        .width(100)
+        .height(100)
+        .attributeModifier(this.modifier)
+    }
+    .height('100%')
+    .width('100%')
+  }
+}
+","
+import { ImageModifier } from '@kit.ArkUI';
+
+class SelfImageModifier extends ImageModifier {
+  applyNormalAttribute(instance: ImageAttribute): void {
+    // 修改：修改原因：API现在支持new方式创建ColorFilter对象，可直接传入colorFilter接口
+    let colorFilter = new ColorFilter([0.5, 0.5, 0.5, 0, 0.1, 0.2, 0.2, 0.2, 0, 0.1, 0.1, 0.1, 0.1, 0, 0.1, 0.8, 0.8, 0.8, 0, 0.3]);
+    instance.colorFilter(colorFilter);
+  }
+}
+
+@Entry
+@Component
+struct ColorFilterTest {
+  @State modifier: ImageModifier = new SelfImageModifier();
+
+  build() {
+    Column() {
+      Image($r('app.media.startIcon'))
+        .width(100)
+        .height(100)
+        .attributeModifier(this.modifier)
+    }
+    .height('100%')
+    .width('100%')
+  }
+}
+"
+13,ImageAttributeModifier.colorFilter(ColorFilter),"
+// Before change
+import { ImageModifier } from '@kit.ArkUI';
+
+class SelfImageModifier extends ImageModifier {
+  applyNormalAttribute(instance: ImageAttribute): void {
+    // 使用静态方法创建ColorFilter，该方式在变更后仍然有效
+    let colorFilter = ColorFilter.createColorMatrixFilter([0.5, 0.5, 0.5, 0, 0.1, 0.2, 0.2, 0.2, 0, 0.1, 0.1, 0.1, 0.1, 0, 0.1, 0.8, 0.8, 0.8, 0, 0.3]);
+    instance.colorFilter(colorFilter);
+  }
+}
+
+@Entry
+@Component
+struct ColorFilterTest2 {
+  @State modifier: ImageModifier = new SelfImageModifier();
+
+  build() {
+    Column() {
+      Image($r('app.media.startIcon'))
+        .width(100)
+        .height(100)
+        .attributeModifier(this.modifier)
+    }
+    .height('100%')
+    .width('100%')
+  }
+}
+","
+import { ImageModifier } from '@kit.ArkUI';
+
+class SelfImageModifier extends ImageModifier {
+  applyNormalAttribute(instance: ImageAttribute): void {
+    // 静态方法创建ColorFilter，无需修改
+    let colorFilter = ColorFilter.createColorMatrixFilter([0.5, 0.5, 0.5, 0, 0.1, 0.2, 0.2, 0.2, 0, 0.1, 0.1, 0.1, 0.1, 0, 0.1, 0.8, 0.8, 0.8, 0, 0.3]);
+    instance.colorFilter(colorFilter);
+  }
+}
+
+@Entry
+@Component
+struct ColorFilterTest2 {
+  @State modifier: ImageModifier = new SelfImageModifier();
+
+  build() {
+    Column() {
+      Image($r('app.media.startIcon'))
+        .width(100)
+        .height(100)
+        .attributeModifier(this.modifier)
+    }
+    .height('100%')
+    .width('100%')
+  }
+}
+"
+14,initialIndex,"
+@Entry
+@Component
+struct ListAdaptBefore {
+  private scroller: Scroller = new Scroller()
+  private data: string[] = ['Item0', 'Item1', 'Item2', 'Item3', 'Item4', 'Item5']
+
+  build() {
+    Column() {
+      List({ space: 10, initialIndex: 1, scroller: this.scroller }) {
+        ForEach(this.data, (item: string, index: number) => {
+          ListItem() {
+            Text(`${index}: ${item}`)
+              .width('100%')
+              .height(100)
+              .textAlign(TextAlign.Center)
+              .backgroundColor(index === 1 ? Color.Green : Color.Gray)
+          }
+        }, (item: string) => item)
+      }
+      .width('100%')
+      .height('80%')
+      .onAppear(() => {
+        // 期望跳转到index 3并居中，但initialIndex优先级高，实际从index 1开始
+        this.scroller.scrollToIndex(3, true, ScrollAlign.CENTER)
+      })
+    }
+  }
+}
+
+","
+@Entry
+@Component
+struct ListAdaptAfter {
+  private scroller: Scroller = new Scroller()
+  private data: string[] = ['Item0', 'Item1', 'Item2', 'Item3', 'Item4', 'Item5']
+
+  build() {
+    Column() {
+      // 修改：移除initialIndex，因为scrollToIndex优先级已高于initialIndex，
+      // 如果保留initialIndex，scrollToIndex将被覆盖，无法实现自定义对齐。
+      List({ space: 10, scroller: this.scroller }) {
+        ForEach(this.data, (item: string, index: number) => {
+          ListItem() {
+            Text(`${index}: ${item}`)
+              .width('100%')
+              .height(100)
+              .textAlign(TextAlign.Center)
+              .backgroundColor(index === 3 ? Color.Orange : Color.Gray)
+          }
+        }, (item: string) => item)
+      }
+      .width('100%')
+      .height('80%')
+      .onAppear(() => {
+        this.scroller.scrollToIndex(3, true, ScrollAlign.CENTER)
+      })
+    }
+  }
+}
+
+"
+15,initialIndex,"
+
+// Before change
+@Entry
+@Component
+struct ListNoAdaptBefore {
+  private scroller: Scroller = new Scroller()
+  private data: string[] = ['Item0', 'Item1', 'Item2', 'Item3', 'Item4']
+
+  build() {
+    Column() {
+      List({ space: 10, initialIndex: 2, scroller: this.scroller }) {
+        ForEach(this.data, (item: string, index: number) => {
+          ListItem() {
+            Text(`${index}: ${item}`)
+              .width('100%')
+              .height(100)
+              .textAlign(TextAlign.Center)
+              .backgroundColor(index === 2 ? Color.Blue : Color.Gray)
+          }
+        }, (item: string) => item)
+      }
+      .width('100%')
+      .height('80%')
+    }
+  }
+}
+
+","
+// 无需修改：仅使用initialIndex设置起始索引，未调用scrollToIndex等跳转方法，行为不变。
+@Entry
+@Component
+struct ListNoAdaptAfter {
+  private scroller: Scroller = new Scroller()
+  private data: string[] = ['Item0', 'Item1', 'Item2', 'Item3', 'Item4']
+
+  build() {
+    Column() {
+      List({ space: 10, initialIndex: 2, scroller: this.scroller }) {
+        ForEach(this.data, (item: string, index: number) => {
+          ListItem() {
+            Text(`${index}: ${item}`)
+              .width('100%')
+              .height(100)
+              .textAlign(TextAlign.Center)
+              .backgroundColor(index === 2 ? Color.Blue : Color.Gray)
+          }
+        }, (item: string) => item)
+      }
+      .width('100%')
+      .height('80%')
+    }
+  }
+}
+"
+16,scrollToIndex,"
+@Entry
+@Component
+struct ListScrollIndexPriority {
+  private scroller: Scroller = new Scroller()
+  @State data: number[] = [0,1,2,3,4,5,6,7,8,9]
+
+  build() {
+    Column() {
+      List({ space: 10, initialIndex: 0, scroller: this.scroller }) {
+        ForEach(this.data, (item: number) => {
+          ListItem() {
+            Text(`Item ${item}`)
+              .width('100%')
+              .height(100)
+              .textAlign(TextAlign.Center)
+              .backgroundColor(item === 1 ? Color.Yellow : Color.Gray)
+          }
+        }, (item: number) => item.toString())
+      }
+      .width('100%')
+      .height('80%')
+      .onAppear(() => {
+        this.scroller.scrollToIndex(1)
+      })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+","
+@Entry
+@Component
+struct ListScrollIndexPriority {
+  private scroller: Scroller = new Scroller()
+  @State data: number[] = [0,1,2,3,4,5,6,7,8,9]
+
+  build() {
+    Column() {
+      // 修改：移除initialIndex属性，避免其覆盖scrollToIndex的优先级
+      List({ space: 10, scroller: this.scroller }) {
+        ForEach(this.data, (item: number) => {
+          ListItem() {
+            Text(`Item ${item}`)
+              .width('100%')
+              .height(100)
+              .textAlign(TextAlign.Center)
+              .backgroundColor(item === 1 ? Color.Yellow : Color.Gray)
+          }
+        }, (item: number) => item.toString())
+      }
+      .width('100%')
+      .height('80%')
+      .onAppear(() => {
+        this.scroller.scrollToIndex(1)
+      })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+17,scrollToIndex,"
+// Before change
+@Entry
+@Component
+struct ListInitialIndexOnly {
+  private scroller: Scroller = new Scroller()
+  @State data: number[] = [0,1,2,3,4,5,6,7,8,9]
+
+  build() {
+    Column() {
+      List({ space: 10, initialIndex: 2, scroller: this.scroller }) {
+        ForEach(this.data, (item: number) => {
+          ListItem() {
+            Text(`Item ${item}`)
+              .width('100%')
+              .height(100)
+              .textAlign(TextAlign.Center)
+              .backgroundColor(item === 2 ? Color.Yellow : Color.Gray)
+          }
+        }, (item: number) => item.toString())
+      }
+      .width('100%')
+      .height('80%')
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+","
+// 无需修改：未同时使用initialIndex和滚动方法，行为不变
+@Entry
+@Component
+struct ListInitialIndexOnly {
+  private scroller: Scroller = new Scroller()
+  @State data: number[] = [0,1,2,3,4,5,6,7,8,9]
+
+  build() {
+    Column() {
+      List({ space: 10, initialIndex: 2, scroller: this.scroller }) {
+        ForEach(this.data, (item: number) => {
+          ListItem() {
+            Text(`Item ${item}`)
+              .width('100%')
+              .height(100)
+              .textAlign(TextAlign.Center)
+              .backgroundColor(item === 2 ? Color.Yellow : Color.Gray)
+          }
+        }, (item: number) => item.toString())
+      }
+      .width('100%')
+      .height('80%')
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+18,scrollToItemInGroup,"
+@Entry
+@Component
+struct ListScrollExample {
+  private scroller: Scroller = new Scroller()
+  private groups: string[][] = [['A1', 'A2', 'A3'], ['B1', 'B2', 'B3']]
+
+  aboutToAppear() {
+    // 希望跳转到第二组第一项，但变更前被initialIndex覆盖
+    this.scroller.scrollToItemInGroup(1, 0, false)
+  }
+
+  build() {
+    Column() {
+      List({ scroller: this.scroller, initialIndex: 0 }) {
+        ForEach(this.groups, (group: string[], groupIndex: number) => {
+          ListItemGroup() {
+            ForEach(group, (item: string, itemIndex: number) => {
+              ListItem() {
+                Text(`${groupIndex}-${itemIndex}: ${item}`)
+                  .width('100%')
+                  .height(60)
+              }
+            }, (item: string) => item)
+          }
+        }, (group: string[], groupIndex: number) => groupIndex.toString())
+      }
+      .width('100%')
+      .height('100%')
+    }
+  }
+}
+","
+@Entry
+@Component
+struct ListScrollExample {
+  private scroller: Scroller = new Scroller()
+  private groups: string[][] = [['A1', 'A2', 'A3'], ['B1', 'B2', 'B3']]
+
+  aboutToAppear() {
+    // 修改：移除initialIndex，使scrollToItemInGroup在首次布局时生效，实现跳转到第二组第一项
+    this.scroller.scrollToItemInGroup(1, 0, false)
+  }
+
+  build() {
+    Column() {
+      List({ scroller: this.scroller }) {  // 修改：删除initialIndex属性
+        ForEach(this.groups, (group: string[], groupIndex: number) => {
+          ListItemGroup() {
+            ForEach(group, (item: string, itemIndex: number) => {
+              ListItem() {
+                Text(`${groupIndex}-${itemIndex}: ${item}`)
+                  .width('100%')
+                  .height(60)
+              }
+            }, (item: string) => item)
+          }
+        }, (group: string[], groupIndex: number) => groupIndex.toString())
+      }
+      .width('100%')
+      .height('100%')
+    }
+  }
+}
+"
+19,scrollToItemInGroup,"
+// Before change
+@Entry
+@Component
+struct ListInitialIndexOnly {
+  private scroller: Scroller = new Scroller()
+  private groups: string[][] = [['A1', 'A2', 'A3'], ['B1', 'B2', 'B3']]
+
+  build() {
+    Column() {
+      List({ scroller: this.scroller, initialIndex: 1 }) {
+        ForEach(this.groups, (group: string[], groupIndex: number) => {
+          ListItemGroup() {
+            ForEach(group, (item: string, itemIndex: number) => {
+              ListItem() {
+                Text(`${groupIndex}-${itemIndex}: ${item}`)
+                  .width('100%')
+                  .height(60)
+              }
+            }, (item: string) => item)
+          }
+        }, (group: string[], groupIndex: number) => groupIndex.toString())
+      }
+      .width('100%')
+      .height('100%')
+    }
+  }
+}
+","
+@Entry
+@Component
+struct ListInitialIndexOnly {
+  private scroller: Scroller = new Scroller()
+  private groups: string[][] = [['A1', 'A2', 'A3'], ['B1', 'B2', 'B3']]
+
+  build() {
+    Column() {
+      List({ scroller: this.scroller, initialIndex: 1 }) {
+        ForEach(this.groups, (group: string[], groupIndex: number) => {
+          ListItemGroup() {
+            ForEach(group, (item: string, itemIndex: number) => {
+              ListItem() {
+                Text(`${groupIndex}-${itemIndex}: ${item}`)
+                  .width('100%')
+                  .height(60)
+              }
+            }, (item: string) => item)
+          }
+        }, (group: string[], groupIndex: number) => groupIndex.toString())
+      }
+      .width('100%')
+      .height('100%')
+    }
+  }
+}
+"
+20,scrollEdge,"
+import { List, ListItem, Scroller, Edge, ScrollAlign } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct ListScrollEdgeBefore {
+  private scroller: Scroller = new Scroller();
+  @State arr: string[] = ['Item0', 'Item1', 'Item2', 'Item3', 'Item4', 'Item5', 'Item6', 'Item7', 'Item8', 'Item9', 'Item10', 'Item11', 'Item12', 'Item13', 'Item14', 'Item15', 'Item16', 'Item17', 'Item18', 'Item19'];
+
+  aboutToAppear(): void {
+    // 尝试在首次布局前滚动到底部，但变更前initialIndex优先级更高，此调用无效
+    this.scroller.scrollEdge(Edge.Bottom);
+  }
+
+  build() {
+    List({ space: 10, initialIndex: 0, scroller: this.scroller }) {
+      ForEach(this.arr, (item: string, index: number) => {
+        ListItem() {
+          Text(item)
+            .width('100%')
+            .height(50)
+            .textAlign(TextAlign.Center)
+            .backgroundColor(index % 2 === 0 ? Color.Gray : Color.White)
+        }
+      }, (item: string, index: number) => index.toString())
+    }
+    .width('100%')
+    .height(200)
+    .backgroundColor(Color.Pink)
+  }
+}
+","
+import { List, ListItem, Scroller, Edge, ScrollAlign } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct ListScrollEdgeAfter {
+  private scroller: Scroller = new Scroller();
+  @State arr: string[] = ['Item0', 'Item1', 'Item2', 'Item3', 'Item4', 'Item5', 'Item6', 'Item7', 'Item8', 'Item9', 'Item10', 'Item11', 'Item12', 'Item13', 'Item14', 'Item15', 'Item16', 'Item17', 'Item18', 'Item19'];
+
+  aboutToAppear(): void {
+    // 修改：移除initialIndex设置，改用scrollToIndex指定最后一项并对齐到底部，确保首次布局时滚动到底部
+    this.scroller.scrollToIndex(this.arr.length - 1, ScrollAlign.END);
+  }
+
+  build() {
+    List({ space: 10, scroller: this.scroller }) {
+      ForEach(this.arr, (item: string, index: number) => {
+        ListItem() {
+          Text(item)
+            .width('100%')
+            .height(50)
+            .textAlign(TextAlign.Center)
+            .backgroundColor(index % 2 === 0 ? Color.Gray : Color.White)
+        }
+      }, (item: string, index: number) => index.toString())
+    }
+    .width('100%')
+    .height(200)
+    .backgroundColor(Color.Pink)
+  }
+}
+"
+21,scrollEdge,"
+// Before change
+import { List, ListItem, Scroller } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct ListInitialIndexOnly {
+  @State arr: string[] = ['Item0', 'Item1', 'Item2', 'Item3', 'Item4', 'Item5', 'Item6', 'Item7', 'Item8', 'Item9', 'Item10', 'Item11', 'Item12', 'Item13', 'Item14', 'Item15', 'Item16', 'Item17', 'Item18', 'Item19'];
+  private scroller: Scroller = new Scroller();
+
+  build() {
+    List({ space: 10, initialIndex: 2, scroller: this.scroller }) {
+      ForEach(this.arr, (item: string, index: number) => {
+        ListItem() {
+          Text(item)
+            .width('100%')
+            .height(50)
+            .textAlign(TextAlign.Center)
+            .backgroundColor(index % 2 === 0 ? Color.Gray : Color.White)
+        }
+      }, (item: string, index: number) => index.toString())
+    }
+    .width('100%')
+    .height(200)
+    .backgroundColor(Color.Pink)
+  }
+}
+","
+import { List, ListItem, Scroller } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct ListInitialIndexOnly {
+  @State arr: string[] = ['Item0', 'Item1', 'Item2', 'Item3', 'Item4', 'Item5', 'Item6', 'Item7', 'Item8', 'Item9', 'Item10', 'Item11', 'Item12', 'Item13', 'Item14', 'Item15', 'Item16', 'Item17', 'Item18', 'Item19'];
+  private scroller: Scroller = new Scroller();
+
+  build() {
+    List({ space: 10, initialIndex: 2, scroller: this.scroller }) {
+      ForEach(this.arr, (item: string, index: number) => {
+        ListItem() {
+          Text(item)
+            .width('100%')
+            .height(50)
+            .textAlign(TextAlign.Center)
+            .backgroundColor(index % 2 === 0 ? Color.Gray : Color.White)
+        }
+      }, (item: string, index: number) => index.toString())
+    }
+    .width('100%')
+    .height(200)
+    .backgroundColor(Color.Pink)
+  }
+}
+"
+22,Image.borderRadius(),"
+@Entry
+@Component
+struct ImageRadiusDynamic {
+  radius: number = 10; // 普通属性，非状态变量，修改不会触发UI刷新
+  build() {
+    Column({ space: 20 }) {
+      Image($r('app.media.example'))
+        .width(200)
+        .height(200)
+        .borderRadius(this.radius) // 尝试动态修改圆角，但实际不生效
+      Text(`Current Radius: ${this.radius}`)
+        .fontSize(16)
+        .fontWeight(FontWeight.Medium)
+      Button('Change Radius to 50')
+        .onClick(() => {
+          this.radius = 50; // 修改了属性，但UI不更新，圆角不变
+        })
+    }
+    .width('100%')
+    .padding(20)
+  }
+}
+","
+@Entry
+@Component
+struct ImageRadiusDynamic {
+  @State radius: number = 10; // 修改：修改原因：将radius声明为@State状态变量，使动态修改能触发UI更新
+  build() {
+    Column({ space: 20 }) {
+      Image($r('app.media.example'))
+        .width(200)
+        .height(200)
+        .borderRadius(this.radius) // 现在圆角会随状态变量变化而动态更新
+      Text(`Current Radius: ${this.radius}`)
+        .fontSize(16)
+        .fontWeight(FontWeight.Medium)
+      Button('Change Radius to 50')
+        .onClick(() => {
+          this.radius = 50; // 状态变化将触发界面重新渲染
+        })
+    }
+    .width('100%')
+    .padding(20)
+  }
+}
+"
+23,Image.borderRadius(),"
+// Before change
+@Entry
+@Component
+struct ImageRadiusFixed {
+  build() {
+    Column({ space: 20 }) {
+      Image($r('app.media.example1'))
+        .width(150)
+        .height(150)
+        .borderRadius(10) // 固定数值圆角，不需要动态修改
+      Image($r('app.media.example2'))
+        .width(150)
+        .height(150)
+        .borderRadius('5%') // 固定百分比圆角，同样无需适配
+      Text('Fixed borderRadius example')
+        .fontSize(16)
+        .fontWeight(FontWeight.Medium)
+    }
+    .width('100%')
+    .padding(20)
+  }
+}
+","
+@Entry
+@Component
+struct ImageRadiusFixed {
+  build() {
+    Column({ space: 20 }) {
+      Image($r('app.media.example1'))
+        .width(150)
+        .height(150)
+        .borderRadius(10) // 无需适配，保持固定值即可
+      Image($r('app.media.example2'))
+        .width(150)
+        .height(150)
+        .borderRadius('5%') // 无需适配，保持固定百分比即可
+      Text('Fixed borderRadius example')
+        .fontSize(16)
+        .fontWeight(FontWeight.Medium)
+    }
+    .width('100%')
+    .padding(20)
+  }
+}
+"
+24,RichEditor,"
+import { RichEditor, RichEditorController } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct RichEditorExample {
+  controller: RichEditorController = new RichEditorController();
+  @State logText: string = '';
+
+  build() {
+    Column() {
+      RichEditor({ controller: this.controller })
+        .onWillChange((data) => {
+          // 旧行为：光标位于文本起始位置时向前删除空文本，onWillChange回调范围为[-1, -1]
+          // 因此这里判断 rangeBefore.start 为 -1 且 rangeBefore.end 为 -1
+          if (data.rangeBefore.start === -1 && data.rangeBefore.end === -1) {
+            this.logText = 'Empty deletion at start (old behavior)';
+          } else {
+            this.logText = `Range: ${data.rangeBefore.start}-${data.rangeBefore.end}`;
+          }
+          return true;
+        })
+        .height(300)
+        .width('100%')
+      Text(this.logText)
+        .fontSize(16)
+        .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+    .padding(20)
+  }
+}
+","
+import { RichEditor, RichEditorController } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct RichEditorExample {
+  controller: RichEditorController = new RichEditorController();
+  @State logText: string = '';
+
+  build() {
+    Column() {
+      RichEditor({ controller: this.controller })
+        .onWillChange((data) => {
+          // 修改：修改原因：变更后光标位于文本起始位置时向前删除空文本，onWillChange回调范围改为[0, 0]，
+          // 因此需要将判断条件从[-1, -1]更新为[0, 0]。
+          if (data.rangeBefore.start === 0 && data.rangeBefore.end === 0) {
+            this.logText = 'Empty deletion at start (new behavior)';
+          } else {
+            this.logText = `Range: ${data.rangeBefore.start}-${data.rangeBefore.end}`;
+          }
+          return true;
+        })
+        .height(300)
+        .width('100%')
+      Text(this.logText)
+        .fontSize(16)
+        .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+    .padding(20)
+  }
+}
+"
+25,RichEditor,"
+// Before change
+import { RichEditor, RichEditorController } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct RichEditorGenericExample {
+  controller: RichEditorController = new RichEditorController();
+  @State status: string = 'Ready';
+
+  build() {
+    Column() {
+      RichEditor({ controller: this.controller })
+        .onWillChange((data) => {
+          // 通用处理：不依赖具体的范围值，只做日志输出和返回允许编辑
+          console.info(`Will change: start=${data.rangeBefore.start}, end=${data.rangeBefore.end}`);
+          return true;
+        })
+        .height(300)
+        .width('100%')
+      Text(this.status)
+        .fontSize(16)
+        .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+    .padding(20)
+  }
+}
+","
+import { RichEditor, RichEditorController } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct RichEditorGenericExample {
+  controller: RichEditorController = new RichEditorController();
+  @State status: string = 'Ready';
+
+  build() {
+    Column() {
+      RichEditor({ controller: this.controller })
+        .onWillChange((data) => {
+          // 通用处理：不依赖具体的范围值，只做日志输出和返回允许编辑
+          console.info(`Will change: start=${data.rangeBefore.start}, end=${data.rangeBefore.end}`);
+          return true;
+        })
+        .height(300)
+        .width('100%')
+      Text(this.status)
+        .fontSize(16)
+        .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+    .padding(20)
+  }
+}
+"
+26,zIndex,"
+@Entry
+@Component
+struct zIndexTest {
+  build() {
+    Column() {
+      Stack() {
+        Column()
+          .backgroundColor(""rgb(213, 213, 213)"")
+          .width('600px')
+          .height('600px')
+        Column()
+          .backgroundColor(""rgb(0, 74, 175)"")
+          .width('600px')
+          .height('600px')
+          .rotate({
+            y: 1,
+            angle: 45
+          })
+          .zIndex(100)  // 旧行为：zIndex数值影响透视效果，值越大显得越大
+      }.margin({ top: 80 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+","
+@Entry
+@Component
+struct zIndexTest {
+  build() {
+    Column() {
+      Stack() {
+        Column()
+          .backgroundColor(""rgb(213, 213, 213)"")
+          .width('600px')
+          .height('600px')
+        Column()
+          .backgroundColor(""rgb(0, 74, 175)"")
+          .width('600px')
+          .height('600px')
+          .rotate({
+            y: 1,
+            angle: 45
+          })
+          // 修改：zIndex不再影响透视效果，使用translate设置z向移动实现近大远小
+          .translate({ x: 0, y: 0, z: 66 })
+          .zIndex(100)
+      }.margin({ top: 80 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+27,zIndex,"
+// Before change
+@Entry
+@Component
+struct zIndexSimple {
+  build() {
+    Stack() {
+      Column()
+        .backgroundColor(""rgb(255, 0, 0)"")
+        .width('200px')
+        .height('200px')
+        .zIndex(1)
+      Column()
+        .backgroundColor(""rgb(0, 255, 0)"")
+        .width('200px')
+        .height('200px')
+        .zIndex(2)
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+","
+@Entry
+@Component
+struct zIndexSimple {
+  build() {
+    Stack() {
+      Column()
+        .backgroundColor(""rgb(255, 0, 0)"")
+        .width('200px')
+        .height('200px')
+        .zIndex(1)
+      Column()
+        .backgroundColor(""rgb(0, 255, 0)"")
+        .width('200px')
+        .height('200px')
+        .zIndex(2)
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+28,rotation,"
+// 场景一：需要适配的场景 - 平板设备根据rotation值判断横竖屏，变更前平板rotation值范围与手机不一致
+import display from '@ohos.display';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct RotationAdapterExample {
+  @State currentOrientation: string = '未知';
+  private changeCallback: (data: display.Display) => void = (data: display.Display) => {
+    // 变更前：平板上rotation为0或180时表示横屏（假设平板原始方向与手机不同）
+    if (data.rotation === 0 || data.rotation === 180) {
+      this.currentOrientation = '横屏';
+    } else {
+      this.currentOrientation = '竖屏';
+    }
+  };
+
+  aboutToAppear(): void {
+    try {
+      display.on('change', this.changeCallback);
+    } catch (err) {
+      console.error(`注册屏幕变化监听失败: ${JSON.stringify(err as BusinessError)}`);
+    }
+  }
+
+  aboutToDisappear(): void {
+    display.off('change', this.changeCallback);
+  }
+
+  build() {
+    Column({ space: 20 }) {
+      Text(`当前屏幕方向：${this.currentOrientation}`)
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+      Text('平板场景 - 变更前代码')
+        .fontSize(16)
+        .fontColor(Color.Gray)
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+
+","
+// 修改：修改原因 - 变更后平板上rotation值与手机统一，0/180表示竖屏，90/270表示横屏，因此调整判断条件
+import display from '@ohos.display';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct RotationAdapterExample {
+  @State currentOrientation: string = '未知';
+  private changeCallback: (data: display.Display) => void = (data: display.Display) => {
+    if (data.rotation === 90 || data.rotation === 270) {
+      this.currentOrientation = '横屏';
+    } else {
+      this.currentOrientation = '竖屏';
+    }
+  };
+
+  aboutToAppear(): void {
+    try {
+      display.on('change', this.changeCallback);
+    } catch (err) {
+      console.error(`注册屏幕变化监听失败: ${JSON.stringify(err as BusinessError)}`);
+    }
+  }
+
+  aboutToDisappear(): void {
+    display.off('change', this.changeCallback);
+  }
+
+  build() {
+    Column({ space: 20 }) {
+      Text(`当前屏幕方向：${this.currentOrientation}`)
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+      Text('平板场景 - 变更后代码')
+        .fontSize(16)
+        .fontColor(Color.Gray)
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+"
+29,rotation,"
+
+// Before change
+// 场景二：不需要适配的场景 - 仅监听屏幕旋转并记录日志，不依赖具体rotation数值
+import display from '@ohos.display';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct RotationLogExample {
+  private changeCallback: (data: display.Display) => void = (data: display.Display) => {
+    // 仅打印日志，不根据rotation做业务分支，因此数值变化不影响功能
+    console.info(`屏幕旋转变化，当前rotation值为: ${data.rotation}`);
+  };
+
+  aboutToAppear(): void {
+    try {
+      display.on('change', this.changeCallback);
+    } catch (err) {
+      console.error(`注册屏幕变化监听失败: ${JSON.stringify(err as BusinessError)}`);
+    }
+  }
+
+  aboutToDisappear(): void {
+    display.off('change', this.changeCallback);
+  }
+
+  build() {
+    Column() {
+      Text('屏幕旋转日志示例')
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+      Text('请在开发者工具中查看日志')
+        .fontSize(14)
+        .fontColor(Color.Gray)
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+
+","
+// 无需修改：代码逻辑不依赖具体rotation值，变更前后行为一致
+import display from '@ohos.display';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct RotationLogExample {
+  private changeCallback: (data: display.Display) => void = (data: display.Display) => {
+    // 仅打印日志，不根据rotation做业务分支，因此数值变化不影响功能
+    console.info(`屏幕旋转变化，当前rotation值为: ${data.rotation}`);
+  };
+
+  aboutToAppear(): void {
+    try {
+      display.on('change', this.changeCallback);
+    } catch (err) {
+      console.error(`注册屏幕变化监听失败: ${JSON.stringify(err as BusinessError)}`);
+    }
+  }
+
+  aboutToDisappear(): void {
+    display.off('change', this.changeCallback);
+  }
+
+  build() {
+    Column() {
+      Text('屏幕旋转日志示例')
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+      Text('请在开发者工具中查看日志')
+        .fontSize(14)
+        .fontColor(Color.Gray)
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+"
+30,orientation,"import display from '@ohos.display';
+
+// Before change
+function beforeChangeAdapt(): void {
+  const callback = (): void => {
+    const displayInfo = display.getDefaultDisplaySync();
+    const orientation = displayInfo.orientation;
+    // 平板旧版本中orientation方向与手机不一致，这里使用旧值判断横屏
+    if (orientation === 2 || orientation === 4) {
+      console.info('当前为横屏，执行横屏布局');
+    } else {
+      console.info('当前为竖屏，执行竖屏布局');
+    }
+  };
+  display.on('change', callback);
+}
+
+","
+function afterChangeAdapt(): void {
+  const callback = (): void => {
+    const displayInfo = display.getDefaultDisplaySync();
+    const rotation = displayInfo.rotation;
+    const orientation = displayInfo.orientation;
+    console.info(`orientation当前值为${orientation}`);
+    // 修改：平板orientation值已与手机统一，原横屏判断会失效，改用rotation统一判断横竖屏
+    if (rotation === 90 || rotation === 270) {
+      console.info('当前为横屏，执行横屏布局');
+    } else {
+      console.info('当前为竖屏，执行竖屏布局');
+    }
+  };
+  display.on('change', callback);
+}
+
+"
+31,orientation,"
+// Before change
+function beforeChangeNoAdapt(): void {
+  const callback = (): void => {
+    const displayInfo = display.getDefaultDisplaySync();
+    console.info(`当前屏幕信息 - rotation: ${displayInfo.rotation}, orientation: ${displayInfo.orientation}`);
+  };
+  display.on('change', callback);
+}
+
+","
+function afterChangeNoAdapt(): void {
+  const callback = (): void => {
+    const displayInfo = display.getDefaultDisplaySync();
+    // 无需适配：仅记录屏幕属性，没有根据orientation的具体取值执行业务逻辑
+    console.info(`当前屏幕信息 - rotation: ${displayInfo.rotation}, orientation: ${displayInfo.orientation}`);
+  };
+  display.on('change', callback);
+}
+"
+32,WindowProxy.properties,"
+import uiExtension from '@ohos.arkui.uiExtension';
+
+class MyWindowProxy implements uiExtension.WindowProxy {
+  // 原有属性和方法
+  private width: number = 0;
+  private height: number = 0;
+
+  constructor() {
+  }
+
+  // 实现原有接口方法
+  setSize(width: number, height: number): void {
+    this.width = width;
+    this.height = height;
+  }
+
+  getSize(): { width: number, height: number } {
+    return { width: this.width, height: this.height };
+  }
+
+  moveTo(x: number, y: number): void {
+    console.log(`Move to (${x}, ${y})`);
+  }
+
+  postMessage(message: string): void {
+    console.log(`Post message: ${message}`);
+  }
+}
+
+// 使用自定义WindowProxy
+const proxy = new MyWindowProxy();
+proxy.setSize(100, 200);
+console.log(proxy.getSize());
+proxy.moveTo(10, 20);
+proxy.postMessage('hello');
+
+","
+import uiExtension from '@ohos.arkui.uiExtension';
+
+class MyWindowProxy implements uiExtension.WindowProxy {
+  // 修改：由于API升级，WindowProxy接口新增必选属性properties，必须实现
+  properties: uiExtension.WindowProxyProperties = {
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0
+  };
+
+  private width: number = 0;
+  private height: number = 0;
+
+  constructor() {
+  }
+
+  setSize(width: number, height: number): void {
+    this.width = width;
+    this.height = height;
+    // 修改：同步更新properties中的宽高，以保持数据一致
+    this.properties.width = width;
+    this.properties.height = height;
+  }
+
+  getSize(): { width: number, height: number } {
+    return { width: this.width, height: this.height };
+  }
+
+  moveTo(x: number, y: number): void {
+    console.log(`Move to (${x}, ${y})`);
+    // 修改：同步更新properties中的位置，以保持数据一致
+    this.properties.x = x;
+    this.properties.y = y;
+  }
+
+  postMessage(message: string): void {
+    console.log(`Post message: ${message}`);
+  }
+}
+
+const proxy = new MyWindowProxy();
+proxy.setSize(100, 200);
+console.log(proxy.getSize());
+proxy.moveTo(10, 20);
+proxy.postMessage('hello');
+console.log(proxy.properties);
+```
+
+"
+33,WindowProxy.properties,"
+
+```typescript
+// Before change
+import { EmbeddedComponent } from '@ohos.arkui.component';
+import uiExtension from '@ohos.arkui.uiExtension';
+
+@Entry
+@Component
+struct App {
+  private proxy: uiExtension.WindowProxy | null = null;
+
+  build() {
+    Column() {
+      EmbeddedComponent({
+        src: 'test.html',
+        onWindowProxy: (p: uiExtension.WindowProxy) => {
+          this.proxy = p;
+          // 使用原有方法，不访问properties
+          this.proxy.postMessage?.('ready');
+        }
+      })
+        .width(300)
+        .height(300)
+        .onAreaChange((oldValue, newValue) => {
+          // 通过组件区域变化获取大小位置，不依赖WindowProxy.properties
+          console.log(`Area changed: ${JSON.stringify(newValue)}`);
+        })
+    }
+  }
+}
+
+","
+import { EmbeddedComponent } from '@ohos.arkui.component';
+import uiExtension from '@ohos.arkui.uiExtension';
+
+@Entry
+@Component
+struct App {
+  private proxy: uiExtension.WindowProxy | null = null;
+
+  build() {
+    Column() {
+      EmbeddedComponent({
+        src: 'test.html',
+        onWindowProxy: (p: uiExtension.WindowProxy) => {
+          this.proxy = p;
+          // 使用原有方法，不访问properties
+          this.proxy.postMessage?.('ready');
+        }
+      })
+        .width(300)
+        .height(300)
+        .onAreaChange((oldValue, newValue) => {
+          // 通过组件区域变化获取大小位置，不依赖WindowProxy.properties
+          console.log(`Area changed: ${JSON.stringify(newValue)}`);
+        })
+    }
+  }
+}
+"
+34,Navigation.menus(),"
+@Entry
+@Component
+struct NavigationMenuAdapter {
+  build() {
+    Navigation() {
+      Text('首页内容')
+        .fontSize(20)
+        .width('100%')
+        .height('100%')
+        .textAlign(TextAlign.Center)
+    }
+    .title('导航标题')
+    .menus([
+      {
+        value: '菜单项一',
+        icon: 'app.media.icon_one'
+      },
+      {
+        value: '菜单项二',
+        icon: 'app.media.icon_two'
+      },
+      {
+        value: '菜单项三',
+        icon: 'app.media.icon_three'
+      }
+    ])
+  }
+}
+","
+@Entry
+@Component
+struct NavigationMenuAdapter {
+  build() {
+    Navigation() {
+      Text('首页内容')
+        .fontSize(20)
+        .width('100%')
+        .height('100%')
+        .textAlign(TextAlign.Center)
+    }
+    .title($r('app.string.navigation_title'))
+    .menus([
+      {
+        // 修改：menus接口的value支持Resource类型，替换为资源引用以支持多语言
+        value: $r('app.string.menu_value_one'),
+        // 修改：menus接口的icon支持Resource类型，替换为资源引用
+        icon: $r('app.media.icon_one')
+      },
+      {
+        value: $r('app.string.menu_value_two'),
+        icon: $r('app.media.icon_two')
+      },
+      {
+        value: $r('app.string.menu_value_three'),
+        icon: $r('app.media.icon_three')
+      }
+    ])
+  }
+}
+"
+35,Navigation.menus(),"
+// Before change
+@Entry
+@Component
+struct NavigationMenuNoAdapter {
+  build() {
+    Navigation() {
+      Text('设置页面')
+        .fontSize(18)
+        .width('100%')
+        .height('100%')
+        .textAlign(TextAlign.Center)
+    }
+    .title('设置')
+    .menus([
+      {
+        value: '编辑',
+        icon: 'app.media.icon_edit'
+      },
+      {
+        value: '分享',
+        icon: 'app.media.icon_share'
+      },
+      {
+        value: '删除',
+        icon: 'app.media.icon_delete'
+      }
+    ])
+  }
+}
+","
+@Entry
+@Component
+struct NavigationMenuNoAdapter {
+  build() {
+    Navigation() {
+      Text('设置页面')
+        .fontSize(18)
+        .width('100%')
+        .height('100%')
+        .textAlign(TextAlign.Center)
+    }
+    .title('设置')
+    .menus([
+      {
+        value: '编辑',
+        icon: 'app.media.icon_edit'
+      },
+      {
+        value: '分享',
+        icon: 'app.media.icon_share'
+      },
+      {
+        value: '删除',
+        icon: 'app.media.icon_delete'
+      }
+    ])
+  }
+}
+"
+36,NavDestination.title(),"
+@Entry
+@Component
+struct NavigationExample {
+  @State titleStr: string = '旧标题'; // 旧版使用字符串标题
+  @State menuValue1: string = '菜单1';
+  @State menuValue2: string = '菜单2';
+
+  build() {
+    Navigation() {
+      NavDestination() {
+        Column() {
+          Text('这是NavDestination的内容')
+            .fontSize(20)
+        }
+        .width('100%')
+        .height('100%')
+      }
+      .title(this.titleStr) // 使用字符串标题
+      .menus([
+        {
+          value: this.menuValue1, // 字符串value
+          // 变更前icon可能不支持Resource，这里不设置icon
+        },
+        {
+          value: this.menuValue2,
+        }
+      ])
+    }
+    .title('主标题')
+  }
+}
+","
+@Entry
+@Component
+struct NavigationExample {
+  // 修改：修改原因：支持Resource类型资源，使用资源引用便于多语言适配
+  @State titleStr: Resource = $r('app.string.MyTestNavigationTitle');
+  // 修改：修改原因：支持Resource类型资源
+  @State menuValue1: Resource = $r('app.string.MyTestMenuValue1');
+  // 修改：修改原因：支持Resource类型资源
+  @State menuValue2: Resource = $r('app.string.MyTestMenuValue2');
+
+  build() {
+    Navigation() {
+      NavDestination() {
+        Column() {
+          Text('这是NavDestination的内容')
+            .fontSize(20)
+        }
+        .width('100%')
+        .height('100%')
+      }
+      .title(this.titleStr) // 直接传递Resource
+      .menus([
+        {
+          value: this.menuValue1, // Resource类型value
+          // 修改：修改原因：支持Resource类型资源，用于icon
+          icon: $r('app.media.1')
+        },
+        {
+          value: this.menuValue2,
+          // 修改：修改原因：支持Resource类型资源，用于icon
+          icon: $r('app.media.2')
+        }
+      ])
+    }
+    .title('主标题')
+  }
+}
+"
+37,NavDestination.title(),"
+// Before change
+@Entry
+@Component
+struct NavigationExample2 {
+  @State titleStr: string = '页面标题';
+  @State menuValue1: string = '菜单1';
+  @State menuValue2: string = '菜单2';
+
+  build() {
+    Navigation() {
+      NavDestination() {
+        Column() {
+          Text('这是NavDestination的内容')
+            .fontSize(20)
+        }
+        .width('100%')
+        .height('100%')
+      }
+      .title(this.titleStr) // 字符串标题
+      .menus([
+        { value: this.menuValue1 },
+        { value: this.menuValue2 }
+      ])
+    }
+    .title('主标题')
+  }
+}
+","
+@Entry
+@Component
+struct NavigationExample2 {
+  @State titleStr: string = '页面标题';
+  @State menuValue1: string = '菜单1';
+  @State menuValue2: string = '菜单2';
+
+  build() {
+    Navigation() {
+      NavDestination() {
+        Column() {
+          Text('这是NavDestination的内容')
+            .fontSize(20)
+        }
+        .width('100%')
+        .height('100%')
+      }
+      .title(this.titleStr) // 字符串标题
+      .menus([
+        { value: this.menuValue1 },
+        { value: this.menuValue2 }
+      ])
+    }
+    .title('主标题')
+  }
+}
+"
+38,NavDestination.menus(),"
+// 需要适配场景：原代码使用字符串字面量作为菜单值，变更后支持Resource类型资源，建议改为资源引用以提升可维护性
+@Entry
+@Component
+struct Index {
+  @State message: string = '导航目的地内容'
+
+  build() {
+    Navigation() {
+      NavDestination() {
+        Column({ space: 10 }) {
+          Text(this.message)
+            .fontSize(20)
+            .padding(20)
+          Button('按钮')
+            .width(100)
+            .height(40)
+        }
+        .width('100%')
+        .height('100%')
+      }
+      .title('目的地标题')
+      .menus([
+        {
+          value: '菜单项一'
+        },
+        {
+          value: '菜单项二'
+        }
+      ])
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+
+","
+// 请确保在resources/base/element/string.json中定义menu_item_one、menu_item_two，在media中定义menu_icon_one、menu_icon_two
+@Entry
+@Component
+struct Index {
+  @State message: string = '导航目的地内容'
+
+  build() {
+    Navigation() {
+      NavDestination() {
+        Column({ space: 10 }) {
+          Text(this.message)
+            .fontSize(20)
+            .padding(20)
+          Button('按钮')
+            .width(100)
+            .height(40)
+        }
+        .width('100%')
+        .height('100%')
+      }
+      .title('目的地标题')
+      .menus([
+        {
+          // 修改：将硬编码字符串改为Resource资源，以支持多语言和资源统一管理
+          value: $r('app.string.menu_item_one'),
+          // 修改：新增图标并使用Resource资源，替代原先无图标的默认样式
+          icon: $r('app.media.menu_icon_one')
+        },
+        {
+          // 修改：同上，将字符串值改为Resource资源
+          value: $r('app.string.menu_item_two'),
+          // 修改：新增图标并使用Resource资源
+          icon: $r('app.media.menu_icon_two')
+        }
+      ])
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+39,NavDestination.menus(),"
+// Before change
+// 不需要适配场景：原代码使用字符串字面量，且应用无需本地化或资源管理，变更后字符串仍然可用，无需修改
+@Entry
+@Component
+struct IndexSimple {
+  build() {
+    Navigation() {
+      NavDestination() {
+        Column({ space: 10 }) {
+          Text('简单内容')
+            .fontSize(18)
+            .padding(16)
+          Button('点击')
+            .width(80)
+            .height(36)
+        }
+        .width('100%')
+        .height('100%')
+      }
+      .title('简单目的地')
+      .menus([
+        {
+          value: '选项A'
+        },
+        {
+          value: '选项B'
+        }
+      ])
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+
+","
+// 无需适配，保持原样
+@Entry
+@Component
+struct IndexSimple {
+  build() {
+    Navigation() {
+      NavDestination() {
+        Column({ space: 10 }) {
+          Text('简单内容')
+            .fontSize(18)
+            .padding(16)
+          Button('点击')
+            .width(80)
+            .height(36)
+        }
+        .width('100%')
+        .height('100%')
+      }
+      .title('简单目的地')
+      .menus([
+        {
+          value: '选项A'
+        },
+        {
+          value: '选项B'
+        }
+      ])
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+40,getWindowStatus(),"
+import window from '@ohos.window';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct WindowStatusAdapter {
+  @State statusText: string = '';
+
+  aboutToAppear(): void {
+    this.initWindowStatus();
+  }
+
+  async initWindowStatus(): Promise<void> {
+    try {
+      const win = await window.getLastWindow(getContext(this));
+      // 获取当前窗口状态
+      const status = await win.getWindowStatus();
+      let immersiveState = false;
+      // 在API 13及之前，PC/2in1设备上最大化状态返回FULL_SCREEN，需要通过沉浸式模式进一步区分
+      immersiveState = await win.getImmersiveModeEnabledState();
+      if (status === window.WindowStatusType.FULL_SCREEN && immersiveState) {
+        this.statusText = '全屏状态';
+      } else if (status === window.WindowStatusType.FULL_SCREEN && !immersiveState) {
+        this.statusText = '最大化状态';
+      } else {
+        this.statusText = '其他状态';
+      }
+      // 监听窗口状态变化，同样需要结合沉浸式模式判断
+      win.on('windowStatusChange', async (newStatus: window.WindowStatusType) => {
+        const isImmersive = await win.getImmersiveModeEnabledState();
+        if (newStatus === window.WindowStatusType.FULL_SCREEN && isImmersive) {
+          this.statusText = '全屏状态';
+        } else if (newStatus === window.WindowStatusType.FULL_SCREEN && !isImmersive) {
+          this.statusText = '最大化状态';
+        } else {
+          this.statusText = '其他状态';
+        }
+      });
+    } catch (err) {
+      const error = err as BusinessError;
+      console.error(`Failed to get window status: ${error.code}, ${error.message}`);
+    }
+  }
+
+  build() {
+    Column() {
+      Text(this.statusText)
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+        .margin({ top: 50 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+","
+import window from '@ohos.window';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct WindowStatusAdapter {
+  @State statusText: string = '';
+
+  aboutToAppear(): void {
+    this.initWindowStatus();
+  }
+
+  async initWindowStatus(): Promise<void> {
+    try {
+      const win = await window.getLastWindow(getContext(this));
+      // 获取当前窗口状态
+      const status = await win.getWindowStatus();
+      // 修改：API 14起，PC/2in1设备上最大化状态返回MAXIMIZE，可直接区分最大化和全屏
+      if (status === window.WindowStatusType.MAXIMIZE) {
+        this.statusText = '最大化状态';
+      } else if (status === window.WindowStatusType.FULL_SCREEN) {
+        this.statusText = '全屏状态';
+      } else {
+        this.statusText = '其他状态';
+      }
+      // 监听窗口状态变化，直接根据返回值判断
+      win.on('windowStatusChange', (newStatus: window.WindowStatusType) => {
+        if (newStatus === window.WindowStatusType.MAXIMIZE) {
+          this.statusText = '最大化状态';
+        } else if (newStatus === window.WindowStatusType.FULL_SCREEN) {
+          this.statusText = '全屏状态';
+        } else {
+          this.statusText = '其他状态';
+        }
+      });
+    } catch (err) {
+      const error = err as BusinessError;
+      console.error(`Failed to get window status: ${error.code}, ${error.message}`);
+    }
+  }
+
+  build() {
+    Column() {
+      Text(this.statusText)
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+        .margin({ top: 50 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+41,getWindowStatus(),"
+// Before change
+import window from '@ohos.window';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct WindowStatusFullScreenOnly {
+  @State statusText: string = '';
+
+  aboutToAppear(): void {
+    this.initWindowStatus();
+  }
+
+  async initWindowStatus(): Promise<void> {
+    try {
+      const win = await window.getLastWindow(getContext(this));
+      const status = await win.getWindowStatus();
+      // 本场景只关心全屏状态，不关心最大化，因此最大化返回值变更不影响逻辑
+      if (status === window.WindowStatusType.FULL_SCREEN) {
+        this.statusText = '全屏状态';
+      } else {
+        this.statusText = '非全屏状态';
+      }
+      win.on('windowStatusChange', (newStatus: window.WindowStatusType) => {
+        if (newStatus === window.WindowStatusType.FULL_SCREEN) {
+          this.statusText = '全屏状态';
+        } else {
+          this.statusText = '非全屏状态';
+        }
+      });
+    } catch (err) {
+      const error = err as BusinessError;
+      console.error(`Failed to get window status: ${error.code}, ${error.message}`);
+    }
+  }
+
+  build() {
+    Column() {
+      Text(this.statusText)
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+        .margin({ top: 50 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+","
+import window from '@ohos.window';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct WindowStatusFullScreenOnly {
+  @State statusText: string = '';
+
+  aboutToAppear(): void {
+    this.initWindowStatus();
+  }
+
+  async initWindowStatus(): Promise<void> {
+    try {
+      const win = await window.getLastWindow(getContext(this));
+      const status = await win.getWindowStatus();
+      // 本场景只关心全屏状态，不关心最大化，因此最大化返回值变更不影响逻辑
+      if (status === window.WindowStatusType.FULL_SCREEN) {
+        this.statusText = '全屏状态';
+      } else {
+        this.statusText = '非全屏状态';
+      }
+      win.on('windowStatusChange', (newStatus: window.WindowStatusType) => {
+        if (newStatus === window.WindowStatusType.FULL_SCREEN) {
+          this.statusText = '全屏状态';
+        } else {
+          this.statusText = '非全屏状态';
+        }
+      });
+    } catch (err) {
+      const error = err as BusinessError;
+      console.error(`Failed to get window status: ${error.code}, ${error.message}`);
+    }
+  }
+
+  build() {
+    Column() {
+      Text(this.statusText)
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+        .margin({ top: 50 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+42,on('windowStatusChange'),"
+import window from '@ohos.window';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct WindowStatusAdapter {
+  private windowStage: window.Window | null = null;
+
+  aboutToAppear(): void {
+    window.getLastWindow(getContext(this)).then((win: window.Window) => {
+      this.windowStage = win;
+      win.on('windowStatusChange', (status: window.WindowStatusType) => {
+        // 变更前：PC/2in1设备上最大化状态返回值为FULL_SCREEN
+        if (status === window.WindowStatusType.FULL_SCREEN) {
+          console.info('Window is maximized (treated as FULL_SCREEN before change)');
+          // 执行最大化后的UI调整逻辑
+          this.adjustLayoutForMaximized();
+        } else if (status === window.WindowStatusType.SPLIT_SCREEN) {
+          console.info('Window is in split screen mode');
+          this.adjustLayoutForSplitScreen();
+        } else {
+          console.info('Window status changed: ' + status);
+        }
+      });
+    }).catch((err: BusinessError) => {
+      console.error('Failed to get last window: ' + JSON.stringify(err));
+    });
+  }
+
+  aboutToDisappear(): void {
+    if (this.windowStage) {
+      this.windowStage.off('windowStatusChange');
+    }
+  }
+
+  adjustLayoutForMaximized(): void {
+    // 模拟最大化布局调整
+    console.info('Adjust layout for maximized window');
+  }
+
+  adjustLayoutForSplitScreen(): void {
+    // 模拟分屏布局调整
+    console.info('Adjust layout for split screen window');
+  }
+
+  build() {
+    Column() {
+      Text('Window Status Adapter')
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+        .margin({ top: 50 })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+","
+import window from '@ohos.window';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct WindowStatusAdapter {
+  private windowStage: window.Window | null = null;
+
+  aboutToAppear(): void {
+    window.getLastWindow(getContext(this)).then((win: window.Window) => {
+      this.windowStage = win;
+      win.on('windowStatusChange', (status: window.WindowStatusType) => {
+        // 修改：最大化状态返回值由 FULL_SCREEN 改为 MAXIMIZE，需分别处理最大化和全屏
+        if (status === window.WindowStatusType.MAXIMIZE) {
+          console.info('Window is maximized');
+          this.adjustLayoutForMaximized();
+        } else if (status === window.WindowStatusType.FULL_SCREEN) {
+          console.info('Window is in full screen mode');
+          this.adjustLayoutForFullScreen();
+        } else if (status === window.WindowStatusType.SPLIT_SCREEN) {
+          console.info('Window is in split screen mode');
+          this.adjustLayoutForSplitScreen();
+        } else {
+          console.info('Window status changed: ' + status);
+        }
+      });
+    }).catch((err: BusinessError) => {
+      console.error('Failed to get last window: ' + JSON.stringify(err));
+    });
+  }
+
+  aboutToDisappear(): void {
+    if (this.windowStage) {
+      this.windowStage.off('windowStatusChange');
+    }
+  }
+
+  adjustLayoutForMaximized(): void {
+    console.info('Adjust layout for maximized window');
+  }
+
+  adjustLayoutForFullScreen(): void {
+    console.info('Adjust layout for full screen window');
+  }
+
+  adjustLayoutForSplitScreen(): void {
+    console.info('Adjust layout for split screen window');
+  }
+
+  build() {
+    Column() {
+      Text('Window Status Adapter')
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+        .margin({ top: 50 })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+"
+43,on('windowStatusChange'),"
+// Before change
+import window from '@ohos.window';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct WindowStatusNonAdapter {
+  private windowStage: window.Window | null = null;
+
+  aboutToAppear(): void {
+    window.getLastWindow(getContext(this)).then((win: window.Window) => {
+      this.windowStage = win;
+      win.on('windowStatusChange', (status: window.WindowStatusType) => {
+        // 此场景只处理分屏状态，不涉及最大化/全屏，变更前后逻辑不变
+        if (status === window.WindowStatusType.SPLIT_SCREEN) {
+          console.info('Window entered split screen mode');
+          this.enableSplitScreenFeatures();
+        } else if (status === window.WindowStatusType.FLOATING) {
+          console.info('Window is floating');
+          this.enableFloatingFeatures();
+        } else {
+          console.info('Other window status: ' + status);
+        }
+      });
+    }).catch((err: BusinessError) => {
+      console.error('Failed to get last window: ' + JSON.stringify(err));
+    });
+  }
+
+  aboutToDisappear(): void {
+    if (this.windowStage) {
+      this.windowStage.off('windowStatusChange');
+    }
+  }
+
+  enableSplitScreenFeatures(): void {
+    console.info('Enable split screen specific features');
+  }
+
+  enableFloatingFeatures(): void {
+    console.info('Enable floating window features');
+  }
+
+  build() {
+    Column() {
+      Text('Window Status Non Adapter')
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+        .margin({ top: 50 })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+","
+import window from '@ohos.window';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct WindowStatusNonAdapter {
+  private windowStage: window.Window | null = null;
+
+  aboutToAppear(): void {
+    window.getLastWindow(getContext(this)).then((win: window.Window) => {
+      this.windowStage = win;
+      win.on('windowStatusChange', (status: window.WindowStatusType) => {
+        // 此场景只处理分屏状态，不涉及最大化/全屏，变更前后逻辑不变
+        if (status === window.WindowStatusType.SPLIT_SCREEN) {
+          console.info('Window entered split screen mode');
+          this.enableSplitScreenFeatures();
+        } else if (status === window.WindowStatusType.FLOATING) {
+          console.info('Window is floating');
+          this.enableFloatingFeatures();
+        } else {
+          console.info('Other window status: ' + status);
+        }
+      });
+    }).catch((err: BusinessError) => {
+      console.error('Failed to get last window: ' + JSON.stringify(err));
+    });
+  }
+
+  aboutToDisappear(): void {
+    if (this.windowStage) {
+      this.windowStage.off('windowStatusChange');
+    }
+  }
+
+  enableSplitScreenFeatures(): void {
+    console.info('Enable split screen specific features');
+  }
+
+  enableFloatingFeatures(): void {
+    console.info('Enable floating window features');
+  }
+
+  build() {
+    Column() {
+      Text('Window Status Non Adapter')
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+        .margin({ top: 50 })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+"
+44,setWindowLayoutFullScreen(isLayoutFullScreen: boolean),"
+import { UIAbility } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+/**
+ * 场景一：PC/2in1设备自由多窗模式
+ * 变更前：仅通过setWindowLayoutFullScreen尝试进入沉浸式
+ */
+export default class EntryAbility extends UIAbility {
+  onWindowStageCreate(windowStage: window.WindowStage): void {
+    console.info('onWindowStageCreate');
+    windowStage.getMainWindow().then((windowClass: window.Window) => {
+      let isLayoutFullScreen = true;
+      windowClass.setWindowLayoutFullScreen(isLayoutFullScreen).then(() => {
+        console.info('Succeeded in setting the window layout to full-screen mode.');
+      }).catch((err: BusinessError) => {
+        console.error(`Failed to set the window layout to full-screen mode. Cause code: ${err.code}, message: ${err.message}`);
+      });
+    }).catch((err: BusinessError) => {
+      console.error(`Failed to obtain the main window. Cause code: ${err.code}, message: ${err.message}`);
+    });
+  }
+}
+
+","
+import { UIAbility } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+/**
+ * 场景一：PC/2in1设备自由多窗模式
+ * 变更后：调用setWindowLayoutFullScreen的同时调用maximize接口进入沉浸式
+ */
+export default class EntryAbility extends UIAbility {
+  onWindowStageCreate(windowStage: window.WindowStage): void {
+    console.info('onWindowStageCreate');
+    windowStage.getMainWindow().then((windowClass: window.Window) => {
+      let isLayoutFullScreen = true;
+      // 修改：PC/2in1自由多窗模式下setWindowLayoutFullScreen不生效，需结合maximize接口进入沉浸式
+      windowClass.setWindowLayoutFullScreen(isLayoutFullScreen).then(() => {
+        console.info('Succeeded in setting the window layout to full-screen mode.');
+      }).catch((err: BusinessError) => {
+        console.error(`Failed to set the window layout to full-screen mode. Cause code: ${err.code}, message: ${err.message}`);
+      });
+      windowClass.maximize(window.MaximizePresentation.ENTER_IMMERSIVE).then(() => {
+        console.info('Succeeded in maximizing the window.');
+      }).catch((err: BusinessError) => {
+        console.error(`Failed to maximize the window. Cause code: ${err.code}, message: ${err.message}`);
+      });
+    }).catch((err: BusinessError) => {
+      console.error(`Failed to obtain the main window. Cause code: ${err.code}, message: ${err.message}`);
+    });
+  }
+}
+
+"
+45,setWindowLayoutFullScreen(isLayoutFullScreen: boolean),"
+
+// Before change
+import { UIAbility } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+/**
+ * 场景二：手机设备或非自由多窗模式
+ * 变更前：设置窗口布局为非全屏
+ */
+export default class EntryAbility extends UIAbility {
+  onWindowStageCreate(windowStage: window.WindowStage): void {
+    console.info('onWindowStageCreate');
+    windowStage.getMainWindow().then((windowClass: window.Window) => {
+      let isLayoutFullScreen = false;
+      windowClass.setWindowLayoutFullScreen(isLayoutFullScreen).then(() => {
+        console.info('Succeeded in setting the window layout to non-full-screen mode.');
+      }).catch((err: BusinessError) => {
+        console.error(`Failed to set the window layout to non-full-screen mode. Cause code: ${err.code}, message: ${err.message}`);
+      });
+    }).catch((err: BusinessError) => {
+      console.error(`Failed to obtain the main window. Cause code: ${err.code}, message: ${err.message}`);
+    });
+  }
+}
+
+","
+import { UIAbility } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+/**
+ * 场景二：手机设备或非自由多窗模式
+ * 变更后：无需适配，setWindowLayoutFullScreen在该场景下行为未变
+ */
+export default class EntryAbility extends UIAbility {
+  onWindowStageCreate(windowStage: window.WindowStage): void {
+    console.info('onWindowStageCreate');
+    windowStage.getMainWindow().then((windowClass: window.Window) => {
+      let isLayoutFullScreen = false;
+      // 无需适配：手机设备或非自由多窗模式下，setWindowLayoutFullScreen行为不变。
+      windowClass.setWindowLayoutFullScreen(isLayoutFullScreen).then(() => {
+        console.info('Succeeded in setting the window layout to non-full-screen mode.');
+      }).catch((err: BusinessError) => {
+        console.error(`Failed to set the window layout to non-full-screen mode. Cause code: ${err.code}, message: ${err.message}`);
+      });
+    }).catch((err: BusinessError) => {
+      console.error(`Failed to obtain the main window. Cause code: ${err.code}, message: ${err.message}`);
+    });
+  }
+}
+"
+46,setImmersiveModeEnabledState(enabled: boolean),"
+import { BusinessError } from '@kit.BasicServicesKit';
+import { UIAbility } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+
+export default class EntryAbility extends UIAbility {
+  onWindowStageCreate(windowStage: window.WindowStage): void {
+    console.info('onWindowStageCreate');
+    windowStage.getMainWindow((err: BusinessError, data) => {
+      const errCode: number = err.code;
+      if (errCode) {
+        console.error(`Failed to obtain the main window. Cause code: ${err.code}, message: ${err.message}`);
+        return;
+      }
+      let windowClass: window.Window = data;
+      try {
+        let enabled = true;
+        windowClass.setImmersiveModeEnabledState(enabled);
+        console.info('Succeeded in setting immersive mode.');
+      } catch (exception) {
+        console.error(`Failed to set immersive mode. Cause code: ${exception.code}, message: ${exception.message}`);
+      }
+    });
+  }
+}
+","
+import { BusinessError } from '@kit.BasicServicesKit';
+import { UIAbility } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+
+export default class EntryAbility extends UIAbility {
+  onWindowStageCreate(windowStage: window.WindowStage): void {
+    console.info('onWindowStageCreate');
+    windowStage.getMainWindow((err: BusinessError, data) => {
+      const errCode: number = err.code;
+      if (errCode) {
+        console.error(`Failed to obtain the main window. Cause code: ${err.code}, message: ${err.message}`);
+        return;
+      }
+      let windowClass: window.Window = data;
+      try {
+        let enabled = true;
+        windowClass.setImmersiveModeEnabledState(enabled);
+        console.info('Succeeded in setting immersive mode.');
+      } catch (exception) {
+        console.error(`Failed to set immersive mode. Cause code: ${exception.code}, message: ${exception.message}`);
+      }
+      // 修改：PC/2in1自由多窗模式下setImmersiveModeEnabledState不生效，需同时调用maximize进入沉浸式
+      try {
+        let promise = windowClass.maximize(window.MaximizePresentation.ENTER_IMMERSIVE);
+        promise.then(() => {
+          console.info('Succeeded in maximizing the window.');
+        }).catch((err: BusinessError) => {
+          console.error(`Failed to maximize the window. Cause code: ${err.code}, message: ${err.message}`);
+        });
+      } catch (exception) {
+        console.error(`Failed to maximize the window. Cause code: ${exception.code}, message: ${exception.message}`);
+      }
+    });
+  }
+}
+// "
+47,setImmersiveModeEnabledState(enabled: boolean),"
+// Before change
+import { BusinessError } from '@kit.BasicServicesKit';
+import { UIAbility } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+
+export default class EntryAbility extends UIAbility {
+  // Phone设备非自由多窗模式，setImmersiveModeEnabledState接口行为不受影响
+  onWindowStageCreate(windowStage: window.WindowStage): void {
+    console.info('onWindowStageCreate');
+    windowStage.getMainWindow((err: BusinessError, data) => {
+      const errCode: number = err.code;
+      if (errCode) {
+        console.error(`Failed to obtain the main window. Cause code: ${err.code}, message: ${err.message}`);
+        return;
+      }
+      let windowClass: window.Window = data;
+      try {
+        let enabled = true;
+        windowClass.setImmersiveModeEnabledState(enabled);
+        console.info('Succeeded in setting immersive mode.');
+      } catch (exception) {
+        console.error(`Failed to set immersive mode. Cause code: ${exception.code}, message: ${exception.message}`);
+      }
+    });
+  }
+}
+","
+import { BusinessError } from '@kit.BasicServicesKit';
+import { UIAbility } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+
+export default class EntryAbility extends UIAbility {
+  // Phone设备非自由多窗模式，setImmersiveModeEnabledState接口行为不受影响，无需适配
+  onWindowStageCreate(windowStage: window.WindowStage): void {
+    console.info('onWindowStageCreate');
+    windowStage.getMainWindow((err: BusinessError, data) => {
+      const errCode: number = err.code;
+      if (errCode) {
+        console.error(`Failed to obtain the main window. Cause code: ${err.code}, message: ${err.message}`);
+        return;
+      }
+      let windowClass: window.Window = data;
+      try {
+        let enabled = true;
+        windowClass.setImmersiveModeEnabledState(enabled);
+        console.info('Succeeded in setting immersive mode.');
+      } catch (exception) {
+        console.error(`Failed to set immersive mode. Cause code: ${exception.code}, message: ${exception.message}`);
+      }
+    });
+  }
+}
+"
+48,setWindowBrightness,"
+import window from '@ohos.window';
+import deviceInfo from '@ohos.deviceInfo';
+import promptAction from '@ohos.promptAction';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct BrightnessAdapter {
+  private currentWindow: window.Window | null = null;
+
+  async aboutToAppear(): Promise<void> {
+    try {
+      // 获取当前窗口实例
+      this.currentWindow = await window.getLastWindow(getContext(this));
+      // 设置窗口亮度为0.6
+      await this.currentWindow.setWindowBrightness(0.6);
+
+      // 检测设备类型，若为PC/2in1设备，弹出提示
+      if (deviceInfo.deviceType === '2in1') {
+        promptAction.showToast({
+          message: '当前设备亮度由窗口亮度控制，请使用窗口亮度调节'
+        });
+      }
+    } catch (err) {
+      const error = err as BusinessError;
+      console.error(`Failed to set brightness: ${error.code} ${error.message}`);
+    }
+  }
+
+  build() {
+    Column() {
+      Text('视频播放页面')
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+        .margin({ top: 50 })
+      Text('窗口亮度已设置为0.6')
+        .fontSize(16)
+        .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('#f0f0f0')
+  }
+}
+","
+import window from '@ohos.window';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct BrightnessAdapter {
+  private currentWindow: window.Window | null = null;
+
+  async aboutToAppear(): Promise<void> {
+    try {
+      // 获取当前窗口实例
+      this.currentWindow = await window.getLastWindow(getContext(this));
+      // 设置窗口亮度为0.6
+      await this.currentWindow.setWindowBrightness(0.6);
+      // 修改：系统亮度与窗口亮度已协调，移除PC/2in1设备下的特殊提示逻辑
+    } catch (err) {
+      const error = err as BusinessError;
+      console.error(`Failed to set brightness: ${error.code} ${error.message}`);
+    }
+  }
+
+  build() {
+    Column() {
+      Text('视频播放页面')
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+        .margin({ top: 50 })
+      Text('窗口亮度已设置为0.6')
+        .fontSize(16)
+        .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('#f0f0f0')
+  }
+}
+"
+49,setWindowBrightness,"
+// Before change
+import window from '@ohos.window';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct SimpleBrightnessPage {
+  async setBrightness(level: number): Promise<void> {
+    try {
+      const win = await window.getLastWindow(getContext(this));
+      await win.setWindowBrightness(level);
+      console.info(`Brightness set to ${level}`);
+    } catch (err) {
+      const error = err as BusinessError;
+      console.error(`Failed to set brightness: ${error.code} ${error.message}`);
+    }
+  }
+
+  aboutToAppear(): void {
+    this.setBrightness(0.5);
+  }
+
+  build() {
+    Column() {
+      Text('简单亮度控制')
+        .fontSize(20)
+        .margin(20)
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+","
+import window from '@ohos.window';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct SimpleBrightnessPage {
+  async setBrightness(level: number): Promise<void> {
+    try {
+      const win = await window.getLastWindow(getContext(this));
+      await win.setWindowBrightness(level);
+      console.info(`Brightness set to ${level}`);
+    } catch (err) {
+      const error = err as BusinessError;
+      console.error(`Failed to set brightness: ${error.code} ${error.message}`);
+    }
+  }
+
+  aboutToAppear(): void {
+    this.setBrightness(0.5);
+  }
+
+  build() {
+    Column() {
+      Text('简单亮度控制')
+        .fontSize(20)
+        .margin(20)
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+"
+50,"setAppAccess(name: string, bundleName: string, isAccessible: boolean, callback: AsyncCallback<void>): void","
+import { BusinessError } from '@ohos.base';
+import account_appAccount from '@ohos.account.appAccount';
+
+let appAccountManager: account_appAccount.AppAccountManager = account_appAccount.createAppAccountManager();
+
+function setAppAccessBefore(): void {
+  try {
+    appAccountManager.setAppAccess('ZhangSan', 'com.example.accountjsdemo', true, (err: BusinessError) => {
+      if (err) {
+        console.error('setAppAccess failed: ' + JSON.stringify(err));
+      } else {
+        console.info('setAppAccess successfully');
+      }
+    });
+  } catch (err) {
+    console.error('setAppAccess exception: ' + JSON.stringify(err));
+  }
+}
+setAppAccessBefore();
+
+","
+import { BusinessError } from '@ohos.base';
+import account_appAccount from '@ohos.account.appAccount';
+
+let appAccountManager: account_appAccount.AppAccountManager = account_appAccount.createAppAccountManager();
+
+function setAppAccessAfter(): void {
+  try {
+    appAccountManager.setAppAccess('ZhangSan', 'com.example.accountjsdemo', true, (err: BusinessError) => {
+      // 修改：增加授权应用数量超过上限错误码12400005的处理，避免忽略该异常导致授权失败无感知
+      if (err.code === 12400005) {
+        console.error('setAppAccess failed: authorized app count exceeds limit 1024');
+        // 此处应执行取消已授权应用权限等业务处理
+      } else if (err) {
+        console.error('setAppAccess failed: ' + JSON.stringify(err));
+      } else {
+        console.info('setAppAccess successfully');
+      }
+    });
+  } catch (err) {
+    console.error('setAppAccess exception: ' + JSON.stringify(err));
+  }
+}
+setAppAccessAfter();
+
+"
+51,"setAppAccess(name: string, bundleName: string, isAccessible: boolean, callback: AsyncCallback<void>): void","
+
+// Before change
+import { BusinessError } from '@ohos.base';
+import account_appAccount from '@ohos.account.appAccount';
+
+let appAccountManager: account_appAccount.AppAccountManager = account_appAccount.createAppAccountManager();
+
+function setAppAccessNormal(): void {
+  try {
+    appAccountManager.setAppAccess('LiSi', 'com.example.thirdapp', true, (err: BusinessError) => {
+      if (err) {
+        console.error('setAppAccess failed: ' + JSON.stringify(err));
+      } else {
+        console.info('setAppAccess successfully');
+      }
+    });
+  } catch (err) {
+    console.error('setAppAccess exception: ' + JSON.stringify(err));
+  }
+}
+setAppAccessNormal();
+
+","
+import { BusinessError } from '@ohos.base';
+import account_appAccount from '@ohos.account.appAccount';
+
+let appAccountManager: account_appAccount.AppAccountManager = account_appAccount.createAppAccountManager();
+
+function setAppAccessNormal(): void {
+  // 正常授权场景，未涉及授权数量上限，无需适配
+  try {
+    appAccountManager.setAppAccess('LiSi', 'com.example.thirdapp', true, (err: BusinessError) => {
+      if (err) {
+        console.error('setAppAccess failed: ' + JSON.stringify(err));
+      } else {
+        console.info('setAppAccess successfully');
+      }
+    });
+  } catch (err) {
+    console.error('setAppAccess exception: ' + JSON.stringify(err));
+  }
+}
+setAppAccessNormal();
+"
+52,"setAppAccess(name: string, bundleName: string, isAccessible: boolean): Promise<void>","
+import { BusinessError } from '@ohos.base';
+import account_appAccount from '@ohos.account.appAccount';
+
+let appAccountManager: account_appAccount.AppAccountManager = account_appAccount.createAppAccountManager();
+
+async function grantAccess() {
+  const name = 'ZhangSan';
+  const bundleName = 'com.example.accountjsdemo';
+  try {
+    await appAccountManager.setAppAccess(name, bundleName, true);
+    console.log('setAppAccess successfully');
+  } catch (err) {
+    let businessError = err as BusinessError;
+    if (businessError.code === 12400001) {
+      console.log('应用未找到，错误码：12400001');
+    } else if (businessError.code === 12400002) {
+      console.log('其他错误：12400002');
+    } else {
+      console.log('setAppAccess failed: ' + JSON.stringify(businessError));
+    }
+  }
+}
+
+grantAccess();
+","
+import { BusinessError } from '@ohos.base';
+import account_appAccount from '@ohos.account.appAccount';
+
+let appAccountManager: account_appAccount.AppAccountManager = account_appAccount.createAppAccountManager();
+
+async function grantAccess() {
+  const name = 'ZhangSan';
+  const bundleName = 'com.example.accountjsdemo';
+  try {
+    await appAccountManager.setAppAccess(name, bundleName, true);
+    console.log('setAppAccess successfully');
+  } catch (err) {
+    let businessError = err as BusinessError;
+    // 修改：新增对错误码12400005的处理，适配授权应用数量超过1024个的场景
+    if (businessError.code === 12400005) {
+      console.log('授权应用数量超过上限，需要取消之前已授权的应用');
+      // 模拟取消授权操作
+      await appAccountManager.setAppAccess('OtherApp', 'com.example.otherapp', false);
+      console.log('已取消一个应用的授权，请重试');
+    } else if (businessError.code === 12400001) {
+      console.log('应用未找到，错误码：12400001');
+    } else if (businessError.code === 12400002) {
+      console.log('其他错误：12400002');
+    } else {
+      console.log('setAppAccess failed: ' + JSON.stringify(businessError));
+    }
+  }
+}
+
+grantAccess();
+"
+53,"setAppAccess(name: string, bundleName: string, isAccessible: boolean): Promise<void>","
+// Before change
+import { BusinessError } from '@ohos.base';
+import account_appAccount from '@ohos.account.appAccount';
+
+let appAccountManager: account_appAccount.AppAccountManager = account_appAccount.createAppAccountManager();
+
+async function revokeAccess() {
+  const name = 'ZhangSan';
+  const bundleName = 'com.example.accountjsdemo';
+  try {
+    // 本场景设置isAccessible为false，即取消授权，不会增加授权应用数量，因此不会触发12400005错误码，无需适配
+    await appAccountManager.setAppAccess(name, bundleName, false);
+    console.log('setAppAccess successfully');
+  } catch (err) {
+    let businessError = err as BusinessError;
+    console.log('setAppAccess failed: ' + JSON.stringify(businessError));
+  }
+}
+
+revokeAccess();
+","
+import { BusinessError } from '@ohos.base';
+import account_appAccount from '@ohos.account.appAccount';
+
+let appAccountManager: account_appAccount.AppAccountManager = account_appAccount.createAppAccountManager();
+
+async function revokeAccess() {
+  const name = 'ZhangSan';
+  const bundleName = 'com.example.accountjsdemo';
+  try {
+    // 本场景设置isAccessible为false，即取消授权，不会增加授权应用数量，因此不会触发12400005错误码，无需适配
+    await appAccountManager.setAppAccess(name, bundleName, false);
+    console.log('setAppAccess successfully');
+  } catch (err) {
+    let businessError = err as BusinessError;
+    console.log('setAppAccess failed: ' + JSON.stringify(businessError));
+  }
+}
+
+revokeAccess();
+"
+54,@kit.CallKit,"
+import { voipCall } from '@kit.CallKit';
+
+// 定义一个接口描述呼叫参数
+interface CallParams {
+  number: string;
+  isVideo: boolean;
+}
+
+// 实现一个呼叫管理类
+class CallManager {
+  private callParams: CallParams;
+
+  constructor(number: string, isVideo: boolean) {
+    this.callParams = { number, isVideo };
+  }
+
+  // 发起呼叫
+  public startCall(): void {
+    console.log(`发起呼叫: ${this.callParams.number}`);
+    voipCall.makeCall(this.callParams.number);
+  }
+
+  // 结束呼叫
+  public endCall(): void {
+    console.log('结束呼叫');
+    voipCall.endCall();
+  }
+}
+
+// 创建管理器实例并执行
+function executeCall(): void {
+  const manager: CallManager = new CallManager('123456789', true);
+  manager.startCall();
+  manager.endCall();
+}
+
+// 主函数
+function main(): void {
+  executeCall();
+  console.log('呼叫流程完成');
+}
+
+main();
+
+","
+// 修改：导入路径由@kit.CallKit变更为@kit.CallServiceKit
+import { voipCall } from '@kit.CallServiceKit';
+
+// 定义一个接口描述呼叫参数
+interface CallParams {
+  number: string;
+  isVideo: boolean;
+}
+
+// 实现一个呼叫管理类
+class CallManager {
+  private callParams: CallParams;
+
+  constructor(number: string, isVideo: boolean) {
+    this.callParams = { number, isVideo };
+  }
+
+  // 发起呼叫
+  public startCall(): void {
+    console.log(`发起呼叫: ${this.callParams.number}`);
+    voipCall.makeCall(this.callParams.number);
+  }
+
+  // 结束呼叫
+  public endCall(): void {
+    console.log('结束呼叫');
+    voipCall.endCall();
+  }
+}
+
+// 创建管理器实例并执行
+function executeCall(): void {
+  const manager: CallManager = new CallManager('123456789', true);
+  manager.startCall();
+  manager.endCall();
+}
+
+// 主函数
+function main(): void {
+  executeCall();
+  console.log('呼叫流程完成');
+}
+
+main();
+
+"
+55,@kit.CallKit,"
+
+// Before change
+import { voipCall } from '@kit.CallServiceKit';
+
+// 定义呼叫状态枚举
+enum CallStatus {
+  IDLE = 'idle',
+  ACTIVE = 'active',
+  ENDED = 'ended'
+}
+
+// 呼叫状态管理函数
+function getCurrentStatus(): CallStatus {
+  const statusString: string = voipCall.getStatus();
+  switch (statusString) {
+    case 'idle':
+      return CallStatus.IDLE;
+    case 'active':
+      return CallStatus.ACTIVE;
+    case 'ended':
+    default:
+      return CallStatus.ENDED;
+  }
+}
+
+// 执行测试呼叫流程
+function testVoipFlow(): void {
+  console.log('启动呼叫测试');
+  const number: string = '9876543210';
+  voipCall.makeCall(number);
+  const status: CallStatus = getCurrentStatus();
+  console.log(`当前呼叫状态: ${status}`);
+  voipCall.endCall();
+  console.log('呼叫测试结束');
+}
+
+// 主入口
+function main(): void {
+  testVoipFlow();
+}
+
+main();
+
+","
+import { voipCall } from '@kit.CallServiceKit';
+
+// 定义呼叫状态枚举
+enum CallStatus {
+  IDLE = 'idle',
+  ACTIVE = 'active',
+  ENDED = 'ended'
+}
+
+// 呼叫状态管理函数
+function getCurrentStatus(): CallStatus {
+  const statusString: string = voipCall.getStatus();
+  switch (statusString) {
+    case 'idle':
+      return CallStatus.IDLE;
+    case 'active':
+      return CallStatus.ACTIVE;
+    case 'ended':
+    default:
+      return CallStatus.ENDED;
+  }
+}
+
+// 执行测试呼叫流程
+function testVoipFlow(): void {
+  console.log('启动呼叫测试');
+  const number: string = '9876543210';
+  voipCall.makeCall(number);
+  const status: CallStatus = getCurrentStatus();
+  console.log(`当前呼叫状态: ${status}`);
+  voipCall.endCall();
+  console.log('呼叫测试结束');
+}
+
+// 主入口
+function main(): void {
+  testVoipFlow();
+}
+
+main();
+"
+56,ohos.fileshare.activatePermission,"
+import UIAbility from '@ohos.app.ability.UIAbility';
+import AbilityConstant from '@ohos.app.ability.AbilityConstant';
+import Want from '@ohos.app.ability.Want';
+import window from '@ohos.window';
+import fileShare from '@ohos.fileshare';
+import { BusinessError } from '@ohos.base';
+
+export default class EntryAbility extends UIAbility {
+  onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    console.info('EntryAbility onCreate');
+  }
+
+  onWindowStageCreate(windowStage: window.WindowStage): void {
+    windowStage.loadContent('pages/Index', (err) => {
+      if (err.code) {
+        console.error('Failed to load content, code: ' + JSON.stringify(err));
+        return;
+      }
+      console.info('Content loaded');
+    });
+  }
+
+  onDestroy(): void {
+    // 应用退出阶段调用持久化权限激活接口
+    fileShare.activatePermission().then(() => {
+      console.info('activatePermission success');
+    }).catch((err: BusinessError) => {
+      console.error('activatePermission failed, code: ' + err.code);
+    });
+  }
+}
+
+","
+import UIAbility from '@ohos.app.ability.UIAbility';
+import AbilityConstant from '@ohos.app.ability.AbilityConstant';
+import Want from '@ohos.app.ability.Want';
+import window from '@ohos.window';
+import fileShare from '@ohos.fileshare';
+import { BusinessError } from '@ohos.base';
+
+export default class EntryAbility extends UIAbility {
+  onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    console.info('EntryAbility onCreate');
+  }
+
+  onWindowStageCreate(windowStage: window.WindowStage): void {
+    windowStage.loadContent('pages/Index', (err) => {
+      if (err.code) {
+        console.error('Failed to load content, code: ' + JSON.stringify(err));
+        return;
+      }
+      console.info('Content loaded');
+    });
+  }
+
+  onDestroy(): void {
+    // 应用退出阶段调用持久化权限激活接口
+    fileShare.activatePermission().then(() => {
+      console.info('activatePermission success');
+    }).catch((err: BusinessError) => {
+      // 修改：修改原因：应用退出阶段激活权限为无效操作，变更后返回13900001，需忽略该错误
+      if (err.code === 13900001) {
+        console.warn('activatePermission not allowed during app exit, ignore');
+      } else {
+        console.error('activatePermission failed, code: ' + err.code);
+      }
+    });
+  }
+}
+
+"
+57,ohos.fileshare.activatePermission,"
+
+// Before change
+import UIAbility from '@ohos.app.ability.UIAbility';
+import AbilityConstant from '@ohos.app.ability.AbilityConstant';
+import Want from '@ohos.app.ability.Want';
+import window from '@ohos.window';
+import fileShare from '@ohos.fileshare';
+import { BusinessError } from '@ohos.base';
+
+export default class EntryAbility extends UIAbility {
+  onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    console.info('EntryAbility onCreate');
+    // 应用启动阶段调用持久化权限激活接口
+    fileShare.activatePermission().then(() => {
+      console.info('activatePermission success');
+    }).catch((err: BusinessError) => {
+      console.error('activatePermission failed, code: ' + err.code);
+    });
+  }
+
+  onWindowStageCreate(windowStage: window.WindowStage): void {
+    windowStage.loadContent('pages/Index', (err) => {
+      if (err.code) {
+        console.error('Failed to load content, code: ' + JSON.stringify(err));
+        return;
+      }
+      console.info('Content loaded');
+    });
+  }
+
+  onDestroy(): void {
+    console.info('EntryAbility onDestroy');
+  }
+}
+
+","
+import UIAbility from '@ohos.app.ability.UIAbility';
+import AbilityConstant from '@ohos.app.ability.AbilityConstant';
+import Want from '@ohos.app.ability.Want';
+import window from '@ohos.window';
+import fileShare from '@ohos.fileshare';
+import { BusinessError } from '@ohos.base';
+
+export default class EntryAbility extends UIAbility {
+  onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    console.info('EntryAbility onCreate');
+    // 应用启动阶段调用持久化权限激活接口
+    fileShare.activatePermission().then(() => {
+      console.info('activatePermission success');
+    }).catch((err: BusinessError) => {
+      console.error('activatePermission failed, code: ' + err.code);
+    });
+  }
+
+  onWindowStageCreate(windowStage: window.WindowStage): void {
+    windowStage.loadContent('pages/Index', (err) => {
+      if (err.code) {
+        console.error('Failed to load content, code: ' + JSON.stringify(err));
+        return;
+      }
+      console.info('Content loaded');
+    });
+  }
+
+  onDestroy(): void {
+    console.info('EntryAbility onDestroy');
+  }
+}
+"
+58,OH_FileShare_ActivatePermission,"
+// 场景1：需要适配 - 应用退出阶段调用持久化权限激活接口
+#include <cstdio>
+#include ""file_share.h"" // 假设包含 OH_FileShare_ActivatePermission 声明
+
+// 应用退出清理函数
+void OnAppExit() {
+    printf(""Application is exiting, cleaning up...\n"");
+    
+    // 变更前：直接调用激活接口，内部实现为 sandbox_manager
+    // 此阶段可以成功激活，但权限随后会被回收，属于无效操作
+    int permissionType = 1; // 假设 1 表示读写权限
+    int result = OH_FileShare_ActivatePermission(permissionType);
+    if (result == 0) {
+        printf(""Permission activated successfully during exit.\n"");
+    } else {
+        printf(""Permission activation failed with code: %d\n"", result);
+    }
+    
+    // 其他清理操作
+    printf(""Cleanup done.\n"");
+}
+
+int main() {
+    // 模拟应用退出流程
+    OnAppExit();
+    return 0;
+}
+
+","
+// 场景1：适配后的代码 - 忽略退出阶段的激活失败（错误码13900001）
+#include <cstdio>
+#include ""file_share.h""
+
+// 应用退出清理函数
+void OnAppExit() {
+    printf(""Application is exiting, cleaning up...\n"");
+    
+    // 修改：添加对错误码13900001的忽略处理，因为变更后退出阶段激活不允许
+    // 修改原因：变更后该阶段调用会返回13900001错误码，激活无意义，建议忽略
+    int permissionType = 1;
+    int result = OH_FileShare_ActivatePermission(permissionType);
+    if (result == 0) {
+        printf(""Permission activated successfully.\n"");
+    } else if (result == 13900001) {
+        // 修改：忽略此错误码，退出阶段激活应被跳过
+        printf(""Ignore activation failure in exit stage (error code 13900001).\n"");
+    } else {
+        printf(""Permission activation failed with code: %d\n"", result);
+    }
+    
+    printf(""Cleanup done.\n"");
+}
+
+int main() {
+    OnAppExit();
+    return 0;
+}
+
+"
+59,OH_FileShare_ActivatePermission,"
+// Before change
+// 场景2：不需要适配 - 正常使用时调用激活接口
+#include <cstdio>
+#include ""file_share.h""
+
+// 正常使用场景：用户主动分享文件前激活权限
+void ActivateSharePermission() {
+    int permissionType = 1; // 读写权限
+    int result = OH_FileShare_ActivatePermission(permissionType);
+    if (result == 0) {
+        printf(""Permission activated successfully.\n"");
+    } else {
+        printf(""Permission activation failed with code: %d\n"", result);
+    }
+}
+
+int main() {
+    // 模拟用户点击分享按钮
+    printf(""User triggers file sharing.\n"");
+    ActivateSharePermission();
+    return 0;
+}
+
+","
+// 场景2：适配后的代码 - 无需修改，接口行为在正常使用时保持一致
+#include <cstdio>
+#include ""file_share.h""
+
+// 正常使用场景：用户主动分享文件前激活权限
+// 无需适配：接口内部实现从 sandbox_manager 切换到 UPMS，但参数、返回值和正常使用行为不变
+void ActivateSharePermission() {
+    int permissionType = 1;
+    int result = OH_FileShare_ActivatePermission(permissionType);
+    if (result == 0) {
+        printf(""Permission activated successfully.\n"");
+    } else {
+        printf(""Permission activation failed with code: %d\n"", result);
+    }
+}
+
+int main() {
+    printf(""User triggers file sharing.\n"");
+    ActivateSharePermission();
+    return 0;
+}
+"
+60,static create(): Promise<ObjectDetector>,"
+import { ObjectDetector } from '@hms.ai.vision.objectDetection';
+import { BusinessError } from '@ohos.base';
+
+async function createDetector(): Promise<void> {
+  try {
+    const detector: ObjectDetector = await ObjectDetector.create();
+    console.info('ObjectDetector created successfully');
+  } catch (error) {
+    const err = error as BusinessError;
+    if (err.code === 1011000001) {
+      console.error('Error 1011000001: The service is abnormal.');
+    } else if (err.code === 1011000002) {
+      console.error('Error 1011000002: Failed to run, please try again.');
+    } else {
+      console.error(`Unexpected error: ${err.code} - ${err.message}`);
+    }
+  }
+}
+
+","
+import { ObjectDetector } from '@hms.ai.vision.objectDetection';
+import { BusinessError } from '@ohos.base';
+
+async function createDetector(): Promise<void> {
+  try {
+    const detector: ObjectDetector = await ObjectDetector.create();
+    console.info('ObjectDetector created successfully');
+  } catch (error) {
+    const err = error as BusinessError;
+    if (err.code === 1011000001) {
+      // 修改：错误码1011000001对应的错误信息已更正为“Failed to run, please try again.”
+      console.error('Error 1011000001: Failed to run, please try again.');
+    } else if (err.code === 1011000002) {
+      // 修改：错误码1011000002对应的错误信息已更正为“The service is abnormal.”
+      console.error('Error 1011000002: The service is abnormal.');
+    } else {
+      console.error(`Unexpected error: ${err.code} - ${err.message}`);
+    }
+  }
+}
+"
+61,static create(): Promise<ObjectDetector>,"
+
+// Before change
+import { ObjectDetector } from '@hms.ai.vision.objectDetection';
+import { BusinessError } from '@ohos.base';
+
+async function createDetectorIgnoringSpecificErrors(): Promise<void> {
+  try {
+    const detector: ObjectDetector = await ObjectDetector.create();
+    console.info('ObjectDetector created successfully');
+  } catch (error) {
+    const err = error as BusinessError;
+    console.error(`ObjectDetector creation failed with code ${err.code}: ${err.message}`);
+  }
+}
+
+","
+import { ObjectDetector } from '@hms.ai.vision.objectDetection';
+import { BusinessError } from '@ohos.base';
+
+async function createDetectorIgnoringSpecificErrors(): Promise<void> {
+  try {
+    const detector: ObjectDetector = await ObjectDetector.create();
+    console.info('ObjectDetector created successfully');
+  } catch (error) {
+    const err = error as BusinessError;
+    // 无需适配：错误码信息变化不影响此通用错误处理逻辑
+    console.error(`ObjectDetector creation failed with code ${err.code}: ${err.message}`);
+  }
+}
+"
+62,process(request: visionBase.Request): Promise<ObjectDetectionResponse>,"import { objectDetection, visionBase } from '@kit.CoreVisionKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+// Before change
+function detectObjectWithMessageCheck(request: visionBase.Request): void {
+  objectDetection.process(request).then((response: objectDetection.ObjectDetectionResponse) => {
+    console.info('Detection succeeded: ' + JSON.stringify(response));
+  }).catch((error: BusinessError) => {
+    if (error.message.includes('The service is abnormal')) {
+      console.error('Service abnormal detected by old message');
+      // handle service abnormal
+    } else if (error.message.includes('Failed to run, please try again')) {
+      console.error('Run failed detected by old message');
+      // handle run failure
+    } else {
+      console.error('Other error: ' + error.message);
+    }
+  });
+}
+
+","
+function detectObjectWithMessageCheck(request: visionBase.Request): void {
+  objectDetection.process(request).then((response: objectDetection.ObjectDetectionResponse) => {
+    console.info('Detection succeeded: ' + JSON.stringify(response));
+  }).catch((error: BusinessError) => {
+    // 修改：错误信息文本已更正，更新判断条件以匹配新的错误消息
+    if (error.message.includes('Failed to run, please try again')) {
+      console.error('Run failed detected by new message');
+      // handle run failure
+    } else if (error.message.includes('The service is abnormal')) {
+      console.error('Service abnormal detected by new message');
+      // handle service abnormal
+    } else {
+      console.error('Other error: ' + error.message);
+    }
+  });
+}
+"
+63,process(request: visionBase.Request): Promise<ObjectDetectionResponse>,"
+// Before change
+function detectObjectWithCodeCheck(request: visionBase.Request): void {
+  objectDetection.process(request).then((response: objectDetection.ObjectDetectionResponse) => {
+    console.info('Detection succeeded: ' + JSON.stringify(response));
+  }).catch((error: BusinessError) => {
+    if (error.code === 1011000001) {
+      console.error('Error code 1011000001');
+      // handle specific code
+    } else if (error.code === 1011000002) {
+      console.error('Error code 1011000002');
+      // handle specific code
+    } else {
+      console.error('Other error code: ' + error.code);
+    }
+  });
+}
+
+","
+function detectObjectWithCodeCheck(request: visionBase.Request): void {
+  // 无需适配：错误码数字未变化，仅错误消息文本更正，基于错误码的判断逻辑不受影响
+  objectDetection.process(request).then((response: objectDetection.ObjectDetectionResponse) => {
+    console.info('Detection succeeded: ' + JSON.stringify(response));
+  }).catch((error: BusinessError) => {
+    if (error.code === 1011000001) {
+      console.error('Error code 1011000001');
+      // handle specific code
+    } else if (error.code === 1011000002) {
+      console.error('Error code 1011000002');
+      // handle specific code
+    } else {
+      console.error('Other error code: ' + error.code);
+    }
+  });
+}
+"
+64,static create(): Promise<SkeletonDetector>,"
+import { skeletonDetection } from '@hms.ai.vision.skeletonDetection';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct Index {
+  @State message: string = '';
+
+  build() {
+    Column() {
+      Button('Create Skeleton Detector')
+        .onClick(() => {
+          this.createDetector();
+        })
+      Text(this.message)
+        .fontSize(20)
+        .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  async createDetector() {
+    try {
+      const detector = await skeletonDetection.SkeletonDetector.create();
+      console.info('SkeletonDetector created successfully');
+      this.message = 'Detector created';
+    } catch (error) {
+      const err = error as BusinessError;
+      if (err.code === 1011000001) {
+        console.error('Service is abnormal, please restart app');
+        this.message = 'Service is abnormal';
+        // 处理服务异常
+      } else if (err.code === 1011000002) {
+        console.error('Failed to run, please try again');
+        this.message = 'Failed to run';
+        // 处理运行失败
+      }
+    }
+  }
+}
+","
+import { skeletonDetection } from '@hms.ai.vision.skeletonDetection';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct Index {
+  @State message: string = '';
+
+  build() {
+    Column() {
+      Button('Create Skeleton Detector')
+        .onClick(() => {
+          this.createDetector();
+        })
+      Text(this.message)
+        .fontSize(20)
+        .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  async createDetector() {
+    try {
+      const detector = await skeletonDetection.SkeletonDetector.create();
+      console.info('SkeletonDetector created successfully');
+      this.message = 'Detector created';
+    } catch (error) {
+      const err = error as BusinessError;
+      if (err.code === 1011000001) {
+        // 修改：错误码1011000001现在对应运行失败，改为提示重试
+        console.error('Failed to run, please try again');
+        this.message = 'Failed to run';
+        // 处理运行失败
+      } else if (err.code === 1011000002) {
+        // 修改：错误码1011000002现在对应服务异常，改为提示服务异常
+        console.error('Service is abnormal, please restart app');
+        this.message = 'Service is abnormal';
+        // 处理服务异常
+      }
+    }
+  }
+}
+"
+65,static create(): Promise<SkeletonDetector>,"
+// Before change
+import { skeletonDetection } from '@hms.ai.vision.skeletonDetection';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct Index {
+  @State message: string = '';
+
+  build() {
+    Column() {
+      Button('Create Skeleton Detector')
+        .onClick(() => {
+          this.createDetector();
+        })
+      Text(this.message)
+        .fontSize(20)
+        .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  async createDetector() {
+    try {
+      const detector = await skeletonDetection.SkeletonDetector.create();
+      console.info('SkeletonDetector created successfully');
+      this.message = 'Detector created';
+    } catch (error) {
+      const err = error as BusinessError;
+      console.error(`Create failed, code: ${err.code}, message: ${err.message}`);
+      this.message = `Failed with code ${err.code}`;
+    }
+  }
+}
+","
+// No code changes needed: The error message change does not affect the unified error handling logic.
+import { skeletonDetection } from '@hms.ai.vision.skeletonDetection';
+import { BusinessError } from '@ohos.base';
+
+@Entry
+@Component
+struct Index {
+  @State message: string = '';
+
+  build() {
+    Column() {
+      Button('Create Skeleton Detector')
+        .onClick(() => {
+          this.createDetector();
+        })
+      Text(this.message)
+        .fontSize(20)
+        .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  async createDetector() {
+    try {
+      const detector = await skeletonDetection.SkeletonDetector.create();
+      console.info('SkeletonDetector created successfully');
+      this.message = 'Detector created';
+    } catch (error) {
+      const err = error as BusinessError;
+      console.error(`Create failed, code: ${err.code}, message: ${err.message}`);
+      this.message = `Failed with code ${err.code}`;
+    }
+  }
+}
+"
+66,process(request: visionBase.Request): Promise<SkeletonDetectionResponse>,"
+import { visionBase, SkeletonDetectionResponse } from '@hms.ai.vision.skeletonDetection';
+import { BusinessError } from '@ohos.base';
+
+function createRequest(): visionBase.Request {
+  // 模拟构建检测请求，实际需要填充图像数据等
+  const request: visionBase.Request = {
+    bitmap: new Uint8Array([1, 2, 3]), // 假设有bitmap字段
+    width: 100,
+    height: 100,
+  };
+  return request;
+}
+
+async function processSkeletonDetection(): Promise<void> {
+  const request = createRequest();
+  const visionBaseInstance = new visionBase(); // 假设需要实例化
+  try {
+    const response: SkeletonDetectionResponse = await visionBaseInstance.process(request);
+    console.log(`检测到骨架点数量: ${response.skeletonPoints.length}`);
+  } catch (error) {
+    const err = error as BusinessError;
+    if (err.code === 1011000001) {
+      // 旧错误码1011000001表示服务异常
+      console.error('服务异常，请稍后重试');
+    } else if (err.code === 1011000002) {
+      // 旧错误码1011000002表示运行失败，请重试
+      console.error('运行失败，请重试');
+    } else {
+      console.error(`其他错误: ${err.code} ${err.message}`);
+    }
+  }
+}
+
+","
+import { visionBase, SkeletonDetectionResponse } from '@hms.ai.vision.skeletonDetection';
+import { BusinessError } from '@ohos.base';
+
+function createRequest(): visionBase.Request {
+  const request: visionBase.Request = {
+    bitmap: new Uint8Array([1, 2, 3]),
+    width: 100,
+    height: 100,
+  };
+  return request;
+}
+
+async function processSkeletonDetection(): Promise<void> {
+  const request = createRequest();
+  const visionBaseInstance = new visionBase();
+  try {
+    const response: SkeletonDetectionResponse = await visionBaseInstance.process(request);
+    console.log(`检测到骨架点数量: ${response.skeletonPoints.length}`);
+  } catch (error) {
+    const err = error as BusinessError;
+    if (err.code === 1011000001) {
+      // 修改：错误码含义对调，1011000001现在表示运行失败，请重试
+      console.error('运行失败，请重试');
+    } else if (err.code === 1011000002) {
+      // 修改：错误码含义对调，1011000002现在表示服务异常
+      console.error('服务异常，请稍后重试');
+    } else {
+      console.error(`其他错误: ${err.code} ${err.message}`);
+    }
+  }
+}
+
+"
+67,process(request: visionBase.Request): Promise<SkeletonDetectionResponse>,"
+
+// Before change
+import { visionBase, SkeletonDetectionResponse } from '@hms.ai.vision.skeletonDetection';
+import { BusinessError } from '@ohos.base';
+
+function createRequest(): visionBase.Request {
+  const request: visionBase.Request = {
+    bitmap: new Uint8Array([1, 2, 3]),
+    width: 100,
+    height: 100,
+  };
+  return request;
+}
+
+async function simpleProcessSkeletonDetection(): Promise<void> {
+  const request = createRequest();
+  const visionBaseInstance = new visionBase();
+  try {
+    const response: SkeletonDetectionResponse = await visionBaseInstance.process(request);
+    console.log(`处理成功，结果长度: ${response.skeletonPoints.length}`);
+  } catch (error) {
+    const err = error as BusinessError;
+    // 仅记录错误信息，不依赖具体错误码进行分支处理
+    console.error(`处理失败，错误码: ${err.code}, 信息: ${err.message}`);
+  }
+}
+
+","
+import { visionBase, SkeletonDetectionResponse } from '@hms.ai.vision.skeletonDetection';
+import { BusinessError } from '@ohos.base';
+
+function createRequest(): visionBase.Request {
+  const request: visionBase.Request = {
+    bitmap: new Uint8Array([1, 2, 3]),
+    width: 100,
+    height: 100,
+  };
+  return request;
+}
+
+async function simpleProcessSkeletonDetection(): Promise<void> {
+  const request = createRequest();
+  const visionBaseInstance = new visionBase();
+  try {
+    const response: SkeletonDetectionResponse = await visionBaseInstance.process(request);
+    console.log(`处理成功，结果长度: ${response.skeletonPoints.length}`);
+  } catch (error) {
+    const err = error as BusinessError;
+    // 仅记录错误信息，不依赖具体错误码进行分支处理
+    console.error(`处理失败，错误码: ${err.code}, 信息: ${err.message}`);
+  }
+}
+"
+68,FormLink.router,"
+// 场景一：需要适配 - 使用 FormLink.router 拉起非 UIAbility（ServiceExtensionAbility）
+// 卡片页面代码
+import formLink from '@ohos.app.form.FormLink';
+
+@Entry
+@Component
+struct FormLinkRouterBad {
+  build() {
+    Column() {
+      // 之前的写法：拉起一个 ServiceExtensionAbility，该 Ability 不属于 UIAbility
+      FormLink({
+        action: 'router',
+        moduleName: 'entry',
+        abilityName: 'ServiceAbility', // 错误：非 UIAbility
+        params: {
+          message: 'Hello from form'
+        }
+      }) {
+        Text('打开 ServiceAbility')
+          .fontSize(20)
+          .padding(10)
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+
+","
+// 需要适配：FormLink.router 仅允许拉起 UIAbility，因此改为使用 message 事件，并在 FormExtensionAbility 中处理跳转
+// 卡片页面代码
+import formLink from '@ohos.app.form.FormLink';
+
+@Entry
+@Component
+struct FormLinkRouterGood {
+  build() {
+    Column() {
+      // 修改：修改原因 - FormLink.router 不再支持拉起非 UIAbility，改用 message 事件通知 FormExtensionAbility 处理
+      FormLink({
+        action: 'message',
+        moduleName: 'entry',
+        abilityName: 'EntryFormAbility', // FormExtensionAbility
+        params: {
+          message: 'open UIAbility'
+        }
+      }) {
+        Text('打开 UIAbility（通过 message 事件）')
+          .fontSize(20)
+          .padding(10)
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+
+// FormExtensionAbility 侧处理 message 事件，拉取 UIAbility
+import FormExtensionAbility from '@ohos.app.form.FormExtensionAbility';
+import Want from '@ohos.app.ability.Want';
+import { BusinessError } from '@ohos.base';
+
+export default class EntryFormAbility extends FormExtensionAbility {
+  onFormEvent(formId: string, message: string): void {
+    // 处理来自卡片的 message 事件
+    if (message === 'open UIAbility') {
+      let want: Want = {
+        bundleName: 'com.example.myapplication',
+        abilityName: 'EntryAbility', // UIAbility
+        parameters: {
+          fromForm: true
+        }
+      };
+      this.context.startAbility(want).then(() => {
+        console.info('Start UIAbility success');
+      }).catch((err: BusinessError) => {
+        console.error('Start UIAbility failed, error: ' + JSON.stringify(err));
+      });
+    }
+  }
+}
+"
+69,FormLink.router,"
+
+// Before change
+// 场景二：不需要适配 - 使用 FormLink.router 拉起 UIAbility，符合新规则
+// 卡片页面代码
+import formLink from '@ohos.app.form.FormLink';
+
+@Entry
+@Component
+struct FormLinkRouterOkBefore {
+  build() {
+    Column() {
+      // 正确用法：拉起 UIAbility
+      FormLink({
+        action: 'router',
+        moduleName: 'entry',
+        abilityName: 'EntryAbility', // UIAbility
+        params: {
+          message: 'Hello from form'
+        }
+      }) {
+        Text('打开 UIAbility')
+          .fontSize(20)
+          .padding(10)
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+
+","
+// 无需适配：代码保持不变，因为拉起的已经是 UIAbility
+// 卡片页面代码
+import formLink from '@ohos.app.form.FormLink';
+
+@Entry
+@Component
+struct FormLinkRouterOkAfter {
+  build() {
+    Column() {
+      FormLink({
+        action: 'router',
+        moduleName: 'entry',
+        abilityName: 'EntryAbility', // UIAbility
+        params: {
+          message: 'Hello from form'
+        }
+      }) {
+        Text('打开 UIAbility')
+          .fontSize(20)
+          .padding(10)
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+"
+70,image.ImageSource.DecodingOptionsForPicture.desiredAuxiliaryPictures,"
+import { image } from '@kit.ImageKit';
+
+@Entry
+@Component
+struct ImageDecodingTest {
+  aboutToAppear() {
+    this.testDesiredAuxiliaryPictures();
+  }
+
+  testDesiredAuxiliaryPictures() {
+    // 检查旧系统能力
+    if (canIUse(""SystemCapability.Multimedia.Image.Core"")) {
+      let decodingOptions: image.DecodingOptionsForPicture = {
+        desiredAuxiliaryPictures: []
+      };
+      console.info(""Device supports Image.Core, desiredAuxiliaryPictures set."");
+    } else {
+      console.error(""Device does not support Image.Core capability."");
+    }
+  }
+
+  build() {
+    Column() {
+      Text(""Image Decoding Test"")
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+","
+import { image } from '@kit.ImageKit';
+
+@Entry
+@Component
+struct ImageDecodingTest {
+  aboutToAppear() {
+    this.testDesiredAuxiliaryPictures();
+  }
+
+  testDesiredAuxiliaryPictures() {
+    // 修改：修改原因 - 系统能力从Image.Core变更为Image.ImageSource，需使用新能力判断
+    if (canIUse(""SystemCapability.Multimedia.Image.ImageSource"")) {
+      let decodingOptions: image.DecodingOptionsForPicture = {
+        desiredAuxiliaryPictures: []
+      };
+      console.info(""Device supports Image.ImageSource, desiredAuxiliaryPictures set."");
+    } else {
+      console.error(""Device does not support Image.ImageSource capability."");
+    }
+  }
+
+  build() {
+    Column() {
+      Text(""Image Decoding Test"")
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+71,image.ImageSource.DecodingOptionsForPicture.desiredAuxiliaryPictures,"
+// Before change
+import { image } from '@kit.ImageKit';
+
+@Entry
+@Component
+struct ImageDecodingTest {
+  aboutToAppear() {
+    this.testDesiredAuxiliaryPictures();
+  }
+
+  testDesiredAuxiliaryPictures() {
+    // 直接使用desiredAuxiliaryPictures属性，无需canIUse判断
+    let decodingOptions: image.DecodingOptionsForPicture = {
+      desiredAuxiliaryPictures: []
+    };
+    console.info(""desiredAuxiliaryPictures is set directly."");
+  }
+
+  build() {
+    Column() {
+      Text(""Image Decoding Test"")
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+","
+import { image } from '@kit.ImageKit';
+
+@Entry
+@Component
+struct ImageDecodingTest {
+  aboutToAppear() {
+    this.testDesiredAuxiliaryPictures();
+  }
+
+  testDesiredAuxiliaryPictures() {
+    // 直接使用desiredAuxiliaryPictures属性，无需canIUse判断
+    let decodingOptions: image.DecodingOptionsForPicture = {
+      desiredAuxiliaryPictures: []
+    };
+    console.info(""desiredAuxiliaryPictures is set directly."");
+  }
+
+  build() {
+    Column() {
+      Text(""Image Decoding Test"")
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+72,setAuxiliaryPictureInfo(info: AuxiliaryPictureInfo): void,"
+import { image } from '@kit.ImageKit';
+import { colorSpaceManager } from '@kit.ArkGraphics2D';
+
+async function setAuxiliaryPictureInfoNeedAdapt() {
+  const array: ArrayBuffer = new ArrayBuffer(100); // 模拟数据
+  let imageSource: image.ImageSource = image.createImageSource(array);
+  let options: image.DecodingOptionsForPicture = {
+    desiredAuxiliaryPictures: [image.AuxiliaryPictureType.FRAGMENT_MAP]
+  };
+  try {
+    let picture: image.Picture = await imageSource.createPicture(options);
+    let auxiliaryPicture = picture.getAuxiliaryPicture(image.AuxiliaryPictureType.FRAGMENT_MAP);
+    let originInfo = auxiliaryPicture?.getAuxiliaryPictureInfo();
+    console.info(""CreatePicture"", 'originInfo = ' + JSON.stringify(originInfo));
+    // 变更前：直接设置 pixelFormat 为 RGBA_F16，size 也变大，无任何校验
+    let changedInfo: image.AuxiliaryPictureInfo = {
+      auxiliaryPictureType: image.AuxiliaryPictureType.FRAGMENT_MAP,
+      size: { height: 410, width: 3072 },
+      rowStride: 3072 * 8,
+      pixelFormat: image.PixelMapFormat.RGBA_F16,
+      colorSpace: colorSpaceManager.create(colorSpaceManager.ColorSpace.DCI_P3),
+    };
+    auxiliaryPicture?.setAuxiliaryPictureInfo(changedInfo);
+    console.info(""CreatePicture"", `changedInfo us ${changedInfo}`);
+  } catch (err) {
+    console.error(""CreatePicture"", ' decode Picture failed !!!');
+  }
+}
+","
+import { image } from '@kit.ImageKit';
+import { colorSpaceManager } from '@kit.ArkGraphics2D';
+
+async function setAuxiliaryPictureInfoNeedAdapt() {
+  const array: ArrayBuffer = new ArrayBuffer(100); // 模拟数据
+  let imageSource: image.ImageSource = image.createImageSource(array);
+  let options: image.DecodingOptionsForPicture = {
+    desiredAuxiliaryPictures: [image.AuxiliaryPictureType.FRAGMENT_MAP]
+  };
+  try {
+    let picture: image.Picture = await imageSource.createPicture(options);
+    let auxiliaryPicture = picture.getAuxiliaryPicture(image.AuxiliaryPictureType.FRAGMENT_MAP);
+    let originInfo = auxiliaryPicture?.getAuxiliaryPictureInfo();
+    console.info(""CreatePicture"", 'originInfo = ' + JSON.stringify(originInfo));
+    // 修改：修改原因：防止将存储像素字节数变大导致设置失败返回401，先计算原图和目标图的每像素字节数，如果目标图字节数更大则不设置
+    let changedInfo: image.AuxiliaryPictureInfo = {
+      auxiliaryPictureType: image.AuxiliaryPictureType.FRAGMENT_MAP,
+      size: { height: 410, width: 3072 },
+      rowStride: 3072 * 8,
+      pixelFormat: image.PixelMapFormat.RGBA_F16,
+      colorSpace: colorSpaceManager.create(colorSpaceManager.ColorSpace.DCI_P3),
+    };
+    // 获取原图的pixelFormat对应的每像素字节数，此处简化处理，可根据实际API获取或预设
+    const originalBytesPerPixel = originInfo?.pixelFormat === image.PixelMapFormat.RGBA_8888 ? 4 : 8;
+    const changedBytesPerPixel = changedInfo.pixelFormat === image.PixelMapFormat.RGBA_8888 ? 4 : 8;
+    const originalTotalBytes = originInfo!.size.height * originInfo!.size.width * originalBytesPerPixel;
+    const changedTotalBytes = changedInfo.size.height * changedInfo.size.width * changedBytesPerPixel;
+    if (changedTotalBytes > originalTotalBytes) {
+      console.warn(""CreatePicture"", ""New auxiliary picture info would increase total pixel bytes, skip setting to avoid 401 error."");
+    } else {
+      auxiliaryPicture?.setAuxiliaryPictureInfo(changedInfo);
+      console.info(""CreatePicture"", `changedInfo us ${changedInfo}`);
+    }
+  } catch (err) {
+    console.error(""CreatePicture"", ' decode Picture failed !!!');
+  }
+}
+"
+73,setAuxiliaryPictureInfo(info: AuxiliaryPictureInfo): void,"
+// Before change
+import { image } from '@kit.ImageKit';
+import { colorSpaceManager } from '@kit.ArkGraphics2D';
+
+async function setAuxiliaryPictureInfoNoAdapt() {
+  const array: ArrayBuffer = new ArrayBuffer(100); // 模拟数据
+  let imageSource: image.ImageSource = image.createImageSource(array);
+  let options: image.DecodingOptionsForPicture = {
+    desiredAuxiliaryPictures: [image.AuxiliaryPictureType.FRAGMENT_MAP]
+  };
+  try {
+    let picture: image.Picture = await imageSource.createPicture(options);
+    let auxiliaryPicture = picture.getAuxiliaryPicture(image.AuxiliaryPictureType.FRAGMENT_MAP);
+    let originInfo = auxiliaryPicture?.getAuxiliaryPictureInfo();
+    console.info(""CreatePicture"", 'originInfo = ' + JSON.stringify(originInfo));
+    // 本场景中，设置的pixelFormat与原图一致（或字节数不变），size也未增大，因此行为变化不影响代码
+    let changedInfo: image.AuxiliaryPictureInfo = {
+      auxiliaryPictureType: image.AuxiliaryPictureType.FRAGMENT_MAP,
+      size: { height: 200, width: 200 },
+      rowStride: 200 * 4,
+      pixelFormat: image.PixelMapFormat.RGBA_8888, // 假设原图也为RGBA_8888，字节数不变
+      colorSpace: colorSpaceManager.create(colorSpaceManager.ColorSpace.SRGB),
+    };
+    auxiliaryPicture?.setAuxiliaryPictureInfo(changedInfo);
+    console.info(""CreatePicture"", `changedInfo us ${changedInfo}`);
+  } catch (err) {
+    console.error(""CreatePicture"", ' decode Picture failed !!!');
+  }
+}
+","
+import { image } from '@kit.ImageKit';
+import { colorSpaceManager } from '@kit.ArkGraphics2D';
+
+async function setAuxiliaryPictureInfoNoAdapt() {
+  const array: ArrayBuffer = new ArrayBuffer(100); // 模拟数据
+  let imageSource: image.ImageSource = image.createImageSource(array);
+  let options: image.DecodingOptionsForPicture = {
+    desiredAuxiliaryPictures: [image.AuxiliaryPictureType.FRAGMENT_MAP]
+  };
+  try {
+    let picture: image.Picture = await imageSource.createPicture(options);
+    let auxiliaryPicture = picture.getAuxiliaryPicture(image.AuxiliaryPictureType.FRAGMENT_MAP);
+    let originInfo = auxiliaryPicture?.getAuxiliaryPictureInfo();
+    console.info(""CreatePicture"", 'originInfo = ' + JSON.stringify(originInfo));
+    // 本场景中，设置的pixelFormat与原图一致（或字节数不变），size也未增大，因此行为变化不影响代码
+    let changedInfo: image.AuxiliaryPictureInfo = {
+      auxiliaryPictureType: image.AuxiliaryPictureType.FRAGMENT_MAP,
+      size: { height: 200, width: 200 },
+      rowStride: 200 * 4,
+      pixelFormat: image.PixelMapFormat.RGBA_8888, // 假设原图也为RGBA_8888，字节数不变
+      colorSpace: colorSpaceManager.create(colorSpaceManager.ColorSpace.SRGB),
+    };
+    auxiliaryPicture?.setAuxiliaryPictureInfo(changedInfo);
+    console.info(""CreatePicture"", `changedInfo us ${changedInfo}`);
+  } catch (err) {
+    console.error(""CreatePicture"", ' decode Picture failed !!!');
+  }
+}
+"
+74,"Image_ErrorCode OH_AuxiliaryPictureNative_SetInfo(OH_AuxiliaryPictureNative *auxiliaryPicture, OH_AuxiliaryPictureInfo *info)","
+#include <hilog/log.h>
+#include <multimedia/image_framework/image/image_native.h>
+#include <multimedia/image_framework/image/image_source_native.h>
+#include <multimedia/image_framework/image/picture_native.h>
+
+Image_ErrorCode SetAuxiliaryPictureInfoAdaptBefore()
+{
+    size_t filePathSize = 1024;
+    OH_ImageSourceNative* imageSource = nullptr;
+    Image_ErrorCode image_ErrorCode = OH_ImageSourceNative_CreateFromUri(""test.jpg"", filePathSize, &imageSource);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || imageSource == nullptr) {
+        OH_LOG_ERROR(LOG_APP, ""OH_ImageSourceNative_CreateFromUri failed."");
+        return image_ErrorCode;
+    }
+    OH_DecodingOptionsForPicture *opts = nullptr;
+    OH_DecodingOptionsForPicture_Create(&opts);
+    OH_PictureNative *picture = nullptr;
+    image_ErrorCode = OH_ImageSourceNative_CreatePicture(imageSource, opts, &picture);
+    OH_ImageSourceNative_Release(imageSource);
+    OH_DecodingOptionsForPicture_Release(opts);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || picture == nullptr) {
+        OH_LOG_ERROR(LOG_APP, ""OH_ImageSourceNative_CreatePicture failed."");
+        return image_ErrorCode;
+    }
+    OH_AuxiliaryPictureNative *auxiliaryPicture = nullptr;
+    image_ErrorCode = OH_PictureNative_GetAuxiliaryPicture(
+        picture, Image_AuxiliaryPictureType::AUXILIARY_PICTURE_TYPE_FRAGMENT_MAP, &auxiliaryPicture);
+    OH_PictureNative_Release(picture);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || auxiliaryPicture == nullptr) {
+        OH_LOG_ERROR(LOG_APP, ""OH_PictureNative_GetAuxiliaryPicture failed."");
+        return image_ErrorCode;
+    }
+    OH_AuxiliaryPictureInfo *auxInfo = nullptr;
+    image_ErrorCode = OH_AuxiliaryPictureNative_GetInfo(auxiliaryPicture, &auxInfo);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || auxInfo == nullptr) {
+        OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
+        OH_LOG_ERROR(LOG_APP, ""OH_AuxiliaryPictureNative_GetInfo failed."");
+        return image_ErrorCode;
+    }
+    // 修改pixelFormat从RGBA_8888到RGBA_F16，存储字节数变大
+    PIXEL_FORMAT newPixelFormat = PIXEL_FORMAT_RGBA_F16;
+    OH_AuxiliaryPictureInfo_SetPixelFormat(auxInfo, newPixelFormat);
+    // 直接调用SetInfo，不检查错误码，假设设置成功
+    OH_AuxiliaryPictureNative_SetInfo(auxiliaryPicture, auxInfo);
+    // 继续使用auxInfo，此处可能因设置失败导致后续操作异常
+    OH_AuxiliaryPictureInfo_Release(auxInfo);
+    OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
+    return IMAGE_SUCCESS;
+}
+
+","
+#include <hilog/log.h>
+#include <multimedia/image_framework/image/image_native.h>
+#include <multimedia/image_framework/image/image_source_native.h>
+#include <multimedia/image_framework/image/picture_native.h>
+
+Image_ErrorCode SetAuxiliaryPictureInfoAdaptAfter()
+{
+    size_t filePathSize = 1024;
+    OH_ImageSourceNative* imageSource = nullptr;
+    Image_ErrorCode image_ErrorCode = OH_ImageSourceNative_CreateFromUri(""test.jpg"", filePathSize, &imageSource);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || imageSource == nullptr) {
+        OH_LOG_ERROR(LOG_APP, ""OH_ImageSourceNative_CreateFromUri failed."");
+        return image_ErrorCode;
+    }
+    OH_DecodingOptionsForPicture *opts = nullptr;
+    OH_DecodingOptionsForPicture_Create(&opts);
+    OH_PictureNative *picture = nullptr;
+    image_ErrorCode = OH_ImageSourceNative_CreatePicture(imageSource, opts, &picture);
+    OH_ImageSourceNative_Release(imageSource);
+    OH_DecodingOptionsForPicture_Release(opts);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || picture == nullptr) {
+        OH_LOG_ERROR(LOG_APP, ""OH_ImageSourceNative_CreatePicture failed."");
+        return image_ErrorCode;
+    }
+    OH_AuxiliaryPictureNative *auxiliaryPicture = nullptr;
+    image_ErrorCode = OH_PictureNative_GetAuxiliaryPicture(
+        picture, Image_AuxiliaryPictureType::AUXILIARY_PICTURE_TYPE_FRAGMENT_MAP, &auxiliaryPicture);
+    OH_PictureNative_Release(picture);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || auxiliaryPicture == nullptr) {
+        OH_LOG_ERROR(LOG_APP, ""OH_PictureNative_GetAuxiliaryPicture failed."");
+        return image_ErrorCode;
+    }
+    OH_AuxiliaryPictureInfo *auxInfo = nullptr;
+    image_ErrorCode = OH_AuxiliaryPictureNative_GetInfo(auxiliaryPicture, &auxInfo);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || auxInfo == nullptr) {
+        OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
+        OH_LOG_ERROR(LOG_APP, ""OH_AuxiliaryPictureNative_GetInfo failed."");
+        return image_ErrorCode;
+    }
+    // 修改pixelFormat从RGBA_8888到RGBA_F16，存储字节数变大
+    PIXEL_FORMAT newPixelFormat = PIXEL_FORMAT_RGBA_F16;
+    OH_AuxiliaryPictureInfo_SetPixelFormat(auxInfo, newPixelFormat);
+    // 调用SetInfo并检查错误码
+    image_ErrorCode = OH_AuxiliaryPictureNative_SetInfo(auxiliaryPicture, auxInfo);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS) {
+        // 修改：修改原因：SetInfo行为变更，设置更大字节像素格式会返回401，需处理错误，避免后续使用非法数据
+        OH_LOG_ERROR(LOG_APP, ""OH_AuxiliaryPictureNative_SetInfo failed with %{public}d, fallback needed"", image_ErrorCode);
+        OH_AuxiliaryPictureInfo_Release(auxInfo);
+        OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
+        return image_ErrorCode;
+    }
+    // 设置成功，继续正常使用auxInfo
+    OH_AuxiliaryPictureInfo_Release(auxInfo);
+    OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
+    return IMAGE_SUCCESS;
+}
+
+"
+75,"Image_ErrorCode OH_AuxiliaryPictureNative_SetInfo(OH_AuxiliaryPictureNative *auxiliaryPicture, OH_AuxiliaryPictureInfo *info)","
+
+// Before change
+#include <hilog/log.h>
+#include <multimedia/image_framework/image/image_native.h>
+#include <multimedia/image_framework/image/image_source_native.h>
+#include <multimedia/image_framework/image/picture_native.h>
+
+Image_ErrorCode SetAuxiliaryPictureInfoNoAdaptBefore()
+{
+    size_t filePathSize = 1024;
+    OH_ImageSourceNative* imageSource = nullptr;
+    Image_ErrorCode image_ErrorCode = OH_ImageSourceNative_CreateFromUri(""test.jpg"", filePathSize, &imageSource);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || imageSource == nullptr) {
+        OH_LOG_ERROR(LOG_APP, ""OH_ImageSourceNative_CreateFromUri failed."");
+        return image_ErrorCode;
+    }
+    OH_DecodingOptionsForPicture *opts = nullptr;
+    OH_DecodingOptionsForPicture_Create(&opts);
+    OH_PictureNative *picture = nullptr;
+    image_ErrorCode = OH_ImageSourceNative_CreatePicture(imageSource, opts, &picture);
+    OH_ImageSourceNative_Release(imageSource);
+    OH_DecodingOptionsForPicture_Release(opts);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || picture == nullptr) {
+        OH_LOG_ERROR(LOG_APP, ""OH_ImageSourceNative_CreatePicture failed."");
+        return image_ErrorCode;
+    }
+    OH_AuxiliaryPictureNative *auxiliaryPicture = nullptr;
+    image_ErrorCode = OH_PictureNative_GetAuxiliaryPicture(
+        picture, Image_AuxiliaryPictureType::AUXILIARY_PICTURE_TYPE_FRAGMENT_MAP, &auxiliaryPicture);
+    OH_PictureNative_Release(picture);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || auxiliaryPicture == nullptr) {
+        OH_LOG_ERROR(LOG_APP, ""OH_PictureNative_GetAuxiliaryPicture failed."");
+        return image_ErrorCode;
+    }
+    OH_AuxiliaryPictureInfo *auxInfo = nullptr;
+    image_ErrorCode = OH_AuxiliaryPictureNative_GetInfo(auxiliaryPicture, &auxInfo);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || auxInfo == nullptr) {
+        OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
+        OH_LOG_ERROR(LOG_APP, ""OH_AuxiliaryPictureNative_GetInfo failed."");
+        return image_ErrorCode;
+    }
+    // 假设原始格式为RGBA_F16，修改为RGBA_8888，存储字节数变小
+    PIXEL_FORMAT newPixelFormat = PIXEL_FORMAT_RGBA_8888;
+    OH_AuxiliaryPictureInfo_SetPixelFormat(auxInfo, newPixelFormat);
+    // 调用SetInfo并检查错误码
+    image_ErrorCode = OH_AuxiliaryPictureNative_SetInfo(auxiliaryPicture, auxInfo);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS) {
+        OH_LOG_ERROR(LOG_APP, ""OH_AuxiliaryPictureNative_SetInfo failed with %{public}d"", image_ErrorCode);
+        OH_AuxiliaryPictureInfo_Release(auxInfo);
+        OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
+        return image_ErrorCode;
+    }
+    // 成功，继续使用
+    OH_AuxiliaryPictureInfo_Release(auxInfo);
+    OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
+    return IMAGE_SUCCESS;
+}
+
+","
+#include <hilog/log.h>
+#include <multimedia/image_framework/image/image_native.h>
+#include <multimedia/image_framework/image/image_source_native.h>
+#include <multimedia/image_framework/image/picture_native.h>
+
+Image_ErrorCode SetAuxiliaryPictureInfoNoAdaptAfter()
+{
+    size_t filePathSize = 1024;
+    OH_ImageSourceNative* imageSource = nullptr;
+    Image_ErrorCode image_ErrorCode = OH_ImageSourceNative_CreateFromUri(""test.jpg"", filePathSize, &imageSource);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || imageSource == nullptr) {
+        OH_LOG_ERROR(LOG_APP, ""OH_ImageSourceNative_CreateFromUri failed."");
+        return image_ErrorCode;
+    }
+    OH_DecodingOptionsForPicture *opts = nullptr;
+    OH_DecodingOptionsForPicture_Create(&opts);
+    OH_PictureNative *picture = nullptr;
+    image_ErrorCode = OH_ImageSourceNative_CreatePicture(imageSource, opts, &picture);
+    OH_ImageSourceNative_Release(imageSource);
+    OH_DecodingOptionsForPicture_Release(opts);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || picture == nullptr) {
+        OH_LOG_ERROR(LOG_APP, ""OH_ImageSourceNative_CreatePicture failed."");
+        return image_ErrorCode;
+    }
+    OH_AuxiliaryPictureNative *auxiliaryPicture = nullptr;
+    image_ErrorCode = OH_PictureNative_GetAuxiliaryPicture(
+        picture, Image_AuxiliaryPictureType::AUXILIARY_PICTURE_TYPE_FRAGMENT_MAP, &auxiliaryPicture);
+    OH_PictureNative_Release(picture);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || auxiliaryPicture == nullptr) {
+        OH_LOG_ERROR(LOG_APP, ""OH_PictureNative_GetAuxiliaryPicture failed."");
+        return image_ErrorCode;
+    }
+    OH_AuxiliaryPictureInfo *auxInfo = nullptr;
+    image_ErrorCode = OH_AuxiliaryPictureNative_GetInfo(auxiliaryPicture, &auxInfo);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || auxInfo == nullptr) {
+        OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
+        OH_LOG_ERROR(LOG_APP, ""OH_AuxiliaryPictureNative_GetInfo failed."");
+        return image_ErrorCode;
+    }
+    // 假设原始格式为RGBA_F16，修改为RGBA_8888，存储字节数变小
+    PIXEL_FORMAT newPixelFormat = PIXEL_FORMAT_RGBA_8888;
+    OH_AuxiliaryPictureInfo_SetPixelFormat(auxInfo, newPixelFormat);
+    // 调用SetInfo并检查错误码，变更前后行为一致，无需适配
+    image_ErrorCode = OH_AuxiliaryPictureNative_SetInfo(auxiliaryPicture, auxInfo);
+    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS) {
+        OH_LOG_ERROR(LOG_APP, ""OH_AuxiliaryPictureNative_SetInfo failed with %{public}d"", image_ErrorCode);
+        OH_AuxiliaryPictureInfo_Release(auxInfo);
+        OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
+        return image_ErrorCode;
+    }
+    // 成功，继续使用
+    OH_AuxiliaryPictureInfo_Release(auxInfo);
+    OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
+    return IMAGE_SUCCESS;
+}
+"
+76,"OH_PackingOptions_SetMimeType(OH_PackingOptions *options, Image_MimeType *format)","
+#include <iostream>
+#include ""multimedia/image_framework/image_packer_mdk.h""
+
+int main() {
+    OH_PackingOptions* options = nullptr;
+    // 假设存在创建打包选项的函数
+    OH_PackingOptions_Create(&options);
+    
+    Image_MimeType format;
+    // 设置Heif格式，旧版本使用image/heif
+    format.mimeType = ""image/heif"";
+    OH_PackingOptions_SetMimeType(options, &format);
+    
+    std::cout << ""MIME type set to image/heif"" << std::endl;
+    
+    OH_PackingOptions_Release(options);
+    return 0;
+}
+
+","
+#include <iostream>
+#include ""multimedia/image_framework/image_packer_mdk.h""
+
+int main() {
+    OH_PackingOptions* options = nullptr;
+    OH_PackingOptions_Create(&options);
+    
+    Image_MimeType format;
+    // 修改：将Heif格式MIME类型从image/heif变更为image/heic，以符合图片标准定义
+    format.mimeType = ""image/heic"";
+    OH_PackingOptions_SetMimeType(options, &format);
+    
+    std::cout << ""MIME type set to image/heic"" << std::endl;
+    
+    OH_PackingOptions_Release(options);
+    return 0;
+}
+"
+77,"OH_PackingOptions_SetMimeType(OH_PackingOptions *options, Image_MimeType *format)","
+
+// Before change
+#include <iostream>
+#include ""multimedia/image_framework/image_packer_mdk.h""
+
+int main() {
+    OH_PackingOptions* options = nullptr;
+    OH_PackingOptions_Create(&options);
+    
+    Image_MimeType format;
+    // 设置JPEG格式，不涉及Heif格式变更
+    format.mimeType = ""image/jpeg"";
+    OH_PackingOptions_SetMimeType(options, &format);
+    
+    std::cout << ""MIME type set to image/jpeg"" << std::endl;
+    
+    OH_PackingOptions_Release(options);
+    return 0;
+}
+
+","
+#include <iostream>
+#include ""multimedia/image_framework/image_packer_mdk.h""
+
+int main() {
+    OH_PackingOptions* options = nullptr;
+    OH_PackingOptions_Create(&options);
+    
+    Image_MimeType format;
+    // 不需要适配，JPEG格式不受Heif MIME类型变更影响
+    format.mimeType = ""image/jpeg"";
+    OH_PackingOptions_SetMimeType(options, &format);
+    
+    std::cout << ""MIME type set to image/jpeg"" << std::endl;
+    
+    OH_PackingOptions_Release(options);
+    return 0;
+}
+"
+78,"OH_PackingOptions_GetMimeType(OH_PackingOptions *options, Image_MimeType *format)","
+#include <iostream>
+#include <cstring>
+#include <multimedia/image_framework/image_packer.h>
+
+// 辅助函数：检查错误码并打印错误信息
+void CheckError(Image_ErrorCode err, const char* msg) {
+    if (err != IMAGE_SUCCESS) {
+        std::cerr << msg << "" failed with error code: "" << err << std::endl;
+    }
+}
+
+// 测试Heif格式获取
+bool TestHeifMimeType() {
+    OH_PackingOptions* options = OH_PackingOptions_Create();
+    if (options == nullptr) {
+        std::cerr << ""Failed to create packing options"" << std::endl;
+        return false;
+    }
+
+    // 设置Heif格式（旧值image/heif）
+    Image_MimeType setMime = ""image/heif"";
+    Image_ErrorCode err = OH_PackingOptions_SetMimeType(options, &setMime);
+    CheckError(err, ""SetMimeType"");
+    if (err != IMAGE_SUCCESS) {
+        OH_PackingOptions_Release(options);
+        return false;
+    }
+
+    // 获取MimeType
+    Image_MimeType getMime;
+    err = OH_PackingOptions_GetMimeType(options, &getMime);
+    CheckError(err, ""GetMimeType"");
+    if (err != IMAGE_SUCCESS) {
+        OH_PackingOptions_Release(options);
+        return false;
+    }
+
+    // 变更前：期望返回image/heif
+    if (strcmp(getMime, ""image/heif"") == 0) {
+        std::cout << ""Heif MimeType correct: "" << getMime << std::endl;
+        OH_PackingOptions_Release(options);
+        return true;
+    } else {
+        std::cout << ""Heif MimeType incorrect: "" << getMime << std::endl;
+        OH_PackingOptions_Release(options);
+        return false;
+    }
+}
+
+int main() {
+    bool result = TestHeifMimeType();
+    std::cout << ""Test result: "" << (result ? ""PASS"" : ""FAIL"") << std::endl;
+    return result ? 0 : 1;
+}
+
+","
+#include <iostream>
+#include <cstring>
+#include <multimedia/image_framework/image_packer.h>
+
+// 辅助函数：检查错误码并打印错误信息
+void CheckError(Image_ErrorCode err, const char* msg) {
+    if (err != IMAGE_SUCCESS) {
+        std::cerr << msg << "" failed with error code: "" << err << std::endl;
+    }
+}
+
+// 测试Heif格式获取
+bool TestHeifMimeType() {
+    OH_PackingOptions* options = OH_PackingOptions_Create();
+    if (options == nullptr) {
+        std::cerr << ""Failed to create packing options"" << std::endl;
+        return false;
+    }
+
+    // 设置Heif格式（旧值image/heif）
+    Image_MimeType setMime = ""image/heif"";
+    Image_ErrorCode err = OH_PackingOptions_SetMimeType(options, &setMime);
+    CheckError(err, ""SetMimeType"");
+    if (err != IMAGE_SUCCESS) {
+        OH_PackingOptions_Release(options);
+        return false;
+    }
+
+    // 获取MimeType
+    Image_MimeType getMime;
+    err = OH_PackingOptions_GetMimeType(options, &getMime);
+    CheckError(err, ""GetMimeType"");
+    if (err != IMAGE_SUCCESS) {
+        OH_PackingOptions_Release(options);
+        return false;
+    }
+
+    // 修改：修改原因：Heif格式的MimeType由image/heif变更为image/heic
+    if (strcmp(getMime, ""image/heic"") == 0) {
+        std::cout << ""Heif MimeType correct: "" << getMime << std::endl;
+        OH_PackingOptions_Release(options);
+        return true;
+    } else {
+        std::cout << ""Heif MimeType incorrect: "" << getMime << std::endl;
+        OH_PackingOptions_Release(options);
+        return false;
+    }
+}
+
+int main() {
+    bool result = TestHeifMimeType();
+    std::cout << ""Test result: "" << (result ? ""PASS"" : ""FAIL"") << std::endl;
+    return result ? 0 : 1;
+}
+"
+79,"OH_PackingOptions_GetMimeType(OH_PackingOptions *options, Image_MimeType *format)","
+
+// Before change
+#include <iostream>
+#include <cstring>
+#include <multimedia/image_framework/image_packer.h>
+
+// 辅助函数：检查错误码并打印错误信息
+void CheckError(Image_ErrorCode err, const char* msg) {
+    if (err != IMAGE_SUCCESS) {
+        std::cerr << msg << "" failed with error code: "" << err << std::endl;
+    }
+}
+
+// 测试JPEG格式获取（非Heif格式，不受变更影响）
+bool TestJpegMimeType() {
+    OH_PackingOptions* options = OH_PackingOptions_Create();
+    if (options == nullptr) {
+        std::cerr << ""Failed to create packing options"" << std::endl;
+        return false;
+    }
+
+    // 设置JPEG格式
+    Image_MimeType setMime = ""image/jpeg"";
+    Image_ErrorCode err = OH_PackingOptions_SetMimeType(options, &setMime);
+    CheckError(err, ""SetMimeType"");
+    if (err != IMAGE_SUCCESS) {
+        OH_PackingOptions_Release(options);
+        return false;
+    }
+
+    // 获取MimeType
+    Image_MimeType getMime;
+    err = OH_PackingOptions_GetMimeType(options, &getMime);
+    CheckError(err, ""GetMimeType"");
+    if (err != IMAGE_SUCCESS) {
+        OH_PackingOptions_Release(options);
+        return false;
+    }
+
+    // 打印获取到的MimeType，不进行特定字符串比较
+    std::cout << ""MimeType: "" << getMime << std::endl;
+
+    OH_PackingOptions_Release(options);
+    return true;
+}
+
+int main() {
+    bool result = TestJpegMimeType();
+    std::cout << ""Test result: "" << (result ? ""PASS"" : ""FAIL"") << std::endl;
+    return result ? 0 : 1;
+}
+
+","
+#include <iostream>
+#include <cstring>
+#include <multimedia/image_framework/image_packer.h>
+
+// 辅助函数：检查错误码并打印错误信息
+void CheckError(Image_ErrorCode err, const char* msg) {
+    if (err != IMAGE_SUCCESS) {
+        std::cerr << msg << "" failed with error code: "" << err << std::endl;
+    }
+}
+
+// 测试JPEG格式获取（非Heif格式，不受变更影响）
+bool TestJpegMimeType() {
+    OH_PackingOptions* options = OH_PackingOptions_Create();
+    if (options == nullptr) {
+        std::cerr << ""Failed to create packing options"" << std::endl;
+        return false;
+    }
+
+    // 设置JPEG格式
+    Image_MimeType setMime = ""image/jpeg"";
+    Image_ErrorCode err = OH_PackingOptions_SetMimeType(options, &setMime);
+    CheckError(err, ""SetMimeType"");
+    if (err != IMAGE_SUCCESS) {
+        OH_PackingOptions_Release(options);
+        return false;
+    }
+
+    // 获取MimeType
+    Image_MimeType getMime;
+    err = OH_PackingOptions_GetMimeType(options, &getMime);
+    CheckError(err, ""GetMimeType"");
+    if (err != IMAGE_SUCCESS) {
+        OH_PackingOptions_Release(options);
+        return false;
+    }
+
+    // 打印获取到的MimeType，不进行特定字符串比较
+    std::cout << ""MimeType: "" << getMime << std::endl;
+
+    OH_PackingOptions_Release(options);
+    return true;
+}
+
+int main() {
+    bool result = TestJpegMimeType();
+    std::cout << ""Test result: "" << (result ? ""PASS"" : ""FAIL"") << std::endl;
+    return result ? 0 : 1;
+}
+"
+80,imageSource.supportedFormats: Array<string>,"// 场景1：需要适配的场景——检查设备是否支持Heif格式
+// Before change
+import image from '@ohos.multimedia.image';
+
+function checkHeifSupport(): void {
+  let formats: Array<string> = image.ImageSource.supportedFormats;
+  if (formats.includes('image/heif')) {
+    console.info('Device supports Heif format with MIME type image/heif');
+  } else {
+    console.info('Device does not support Heif format with MIME type image/heif');
+  }
+}
+
+checkHeifSupport();
+
+","
+import image from '@ohos.multimedia.image';
+
+function checkHeifSupport(): void {
+  let formats: Array<string> = image.ImageSource.supportedFormats;
+  // 修改：因为Heif格式的MIME类型由image/heif变更为image/heic，所以检查的字符串需要更新
+  if (formats.includes('image/heic')) {
+    console.info('Device supports Heif format with MIME type image/heic');
+  } else {
+    console.info('Device does not support Heif format with MIME type image/heic');
+  }
+}
+
+checkHeifSupport();
+
+"
+81,imageSource.supportedFormats: Array<string>,"
+
+// 场景2：不需要适配的场景——打印所有支持的格式，不涉及Heif判断
+// Before change
+import image from '@ohos.multimedia.image';
+
+function printSupportedFormats(): void {
+  let formats: Array<string> = image.ImageSource.supportedFormats;
+  console.info('Supported image formats:');
+  formats.forEach((format: string) => {
+    console.info(format);
+  });
+}
+
+printSupportedFormats();
+
+","
+import image from '@ohos.multimedia.image';
+
+function printSupportedFormats(): void {
+  let formats: Array<string> = image.ImageSource.supportedFormats;
+  console.info('Supported image formats:');
+  formats.forEach((format: string) => {
+    console.info(format);
+  });
+}
+
+printSupportedFormats();
+"
+82,imagePacker.supportedFormats: Array<string>,"
+import image from '@ohos.multimedia.image';
+
+function checkHeifSupportBefore(): void {
+  let packer = image.createImagePacker();
+  let formats: Array<string> = packer.supportedFormats;
+  console.info('Supported formats count: ' + formats.length);
+  let isHeifSupported: boolean = false;
+  for (let i = 0; i < formats.length; i++) {
+    console.info('Format: ' + formats[i]);
+    if (formats[i] === 'image/heif') {
+      isHeifSupported = true;
+    }
+  }
+  if (isHeifSupported) {
+    console.info('Device supports HEIF format.');
+  } else {
+    console.info('Device does not support HEIF format.');
+  }
+  packer.release();
+}
+
+checkHeifSupportBefore();
+","
+import image from '@ohos.multimedia.image';
+
+function checkHeifSupportAfter(): void {
+  let packer = image.createImagePacker();
+  let formats: Array<string> = packer.supportedFormats;
+  console.info('Supported formats count: ' + formats.length);
+  let isHeifSupported: boolean = false;
+  for (let i = 0; i < formats.length; i++) {
+    console.info('Format: ' + formats[i]);
+    // 修改：因为imagePacker.supportedFormats返回的Heif格式MIME类型由image/heif变更为image/heic
+    if (formats[i] === 'image/heic') {
+      isHeifSupported = true;
+    }
+  }
+  if (isHeifSupported) {
+    console.info('Device supports HEIF format.');
+  } else {
+    console.info('Device does not support HEIF format.');
+  }
+  packer.release();
+}
+
+checkHeifSupportAfter();
+"
+83,imagePacker.supportedFormats: Array<string>,"
+// Before change
+import image from '@ohos.multimedia.image';
+
+function printSupportedFormatsBefore(): void {
+  let packer = image.createImagePacker();
+  let formats: Array<string> = packer.supportedFormats;
+  console.info('Supported formats count: ' + formats.length);
+  if (formats.length === 0) {
+    console.info('No formats supported.');
+  } else {
+    for (let i = 0; i < formats.length; i++) {
+      console.info('Format: ' + formats[i]);
+    }
+  }
+  packer.release();
+}
+
+printSupportedFormatsBefore();
+","
+import image from '@ohos.multimedia.image';
+
+function printSupportedFormatsAfter(): void {
+  let packer = image.createImagePacker();
+  let formats: Array<string> = packer.supportedFormats;
+  console.info('Supported formats count: ' + formats.length);
+  if (formats.length === 0) {
+    console.info('No formats supported.');
+  } else {
+    for (let i = 0; i < formats.length; i++) {
+      console.info('Format: ' + formats[i]);
+    }
+  }
+  packer.release();
+}
+
+printSupportedFormatsAfter();
+"
+84,image.PackingOption,"
+import { image } from '@kit.ImageKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+@Entry
+@Component
+struct PackingHeifBefore {
+  async packImage(): Promise<void> {
+    try {
+      const pixelMap = await this.createPixelMap();
+      const imagePacker = image.createImagePacker();
+      const packOptions: image.PackingOption = {
+        format: ""image/heif"",
+        quality: 90
+      };
+      const data: ArrayBuffer = await imagePacker.packing(pixelMap, packOptions);
+      console.info(`packed data length: ${data.byteLength}`);
+      await imagePacker.release();
+      await pixelMap.release();
+    } catch (error) {
+      const businessError = error as BusinessError;
+      console.error(`pack failed: ${businessError.message}`);
+    }
+  }
+
+  async createPixelMap(): Promise<image.PixelMap> {
+    const size = 4;
+    const buffer = new ArrayBuffer(size * size * 4);
+    const view = new Uint8Array(buffer);
+    for (let i = 0; i < view.length; i++) {
+      view[i] = i % 256;
+    }
+    const options: image.InitializationOptions = {
+      pixelFormat: image.PixelMapFormat.RGBA_8888,
+      size: { height: size, width: size },
+      editable: true
+    };
+    return image.createPixelMap(buffer, options);
+  }
+
+  build() {
+    Column({ space: 16 }) {
+      Text(""Heif Packing Before Change"")
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+      Button(""Pack Heif"")
+        .onClick(() => {
+          this.packImage();
+        })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+
+","
+import { image } from '@kit.ImageKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+@Entry
+@Component
+struct PackingHeifAfter {
+  async packImage(): Promise<void> {
+    try {
+      const pixelMap = await this.createPixelMap();
+      const imagePacker = image.createImagePacker();
+      const packOptions: image.PackingOption = {
+        // 修改：Heif 格式 MIME 类型由 image/heif 改为 image/heic，符合图片标准定义。
+        format: ""image/heic"",
+        quality: 90
+      };
+      const data: ArrayBuffer = await imagePacker.packing(pixelMap, packOptions);
+      console.info(`packed data length: ${data.byteLength}`);
+      await imagePacker.release();
+      await pixelMap.release();
+    } catch (error) {
+      const businessError = error as BusinessError;
+      console.error(`pack failed: ${businessError.message}`);
+    }
+  }
+
+  async createPixelMap(): Promise<image.PixelMap> {
+    const size = 4;
+    const buffer = new ArrayBuffer(size * size * 4);
+    const view = new Uint8Array(buffer);
+    for (let i = 0; i < view.length; i++) {
+      view[i] = i % 256;
+    }
+    const options: image.InitializationOptions = {
+      pixelFormat: image.PixelMapFormat.RGBA_8888,
+      size: { height: size, width: size },
+      editable: true
+    };
+    return image.createPixelMap(buffer, options);
+  }
+
+  build() {
+    Column({ space: 16 }) {
+      Text(""Heif Packing After Change"")
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+      Button(""Pack Heic"")
+        .onClick(() => {
+          this.packImage();
+        })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+
+"
+85,image.PackingOption,"
+
+// Before change
+import { image } from '@kit.ImageKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+@Entry
+@Component
+struct PackingJpegBefore {
+  async packImage(): Promise<void> {
+    try {
+      const pixelMap = await this.createPixelMap();
+      const imagePacker = image.createImagePacker();
+      const packOptions: image.PackingOption = {
+        format: ""image/jpeg"",
+        quality: 90
+      };
+      const data: ArrayBuffer = await imagePacker.packing(pixelMap, packOptions);
+      console.info(`packed data length: ${data.byteLength}`);
+      await imagePacker.release();
+      await pixelMap.release();
+    } catch (error) {
+      const businessError = error as BusinessError;
+      console.error(`pack failed: ${businessError.message}`);
+    }
+  }
+
+  async createPixelMap(): Promise<image.PixelMap> {
+    const size = 4;
+    const buffer = new ArrayBuffer(size * size * 4);
+    const view = new Uint8Array(buffer);
+    for (let i = 0; i < view.length; i++) {
+      view[i] = i % 256;
+    }
+    const options: image.InitializationOptions = {
+      pixelFormat: image.PixelMapFormat.RGBA_8888,
+      size: { height: size, width: size },
+      editable: true
+    };
+    return image.createPixelMap(buffer, options);
+  }
+
+  build() {
+    Column({ space: 16 }) {
+      Text(""JPEG Packing Before Change"")
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+      Button(""Pack JPEG"")
+        .onClick(() => {
+          this.packImage();
+        })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+
+","
+import { image } from '@kit.ImageKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+@Entry
+@Component
+struct PackingJpegAfter {
+  // 无需适配：当前代码使用 image/jpeg 格式，不受 Heif MIME 类型变更影响。
+  async packImage(): Promise<void> {
+    try {
+      const pixelMap = await this.createPixelMap();
+      const imagePacker = image.createImagePacker();
+      const packOptions: image.PackingOption = {
+        format: ""image/jpeg"",
+        quality: 90
+      };
+      const data: ArrayBuffer = await imagePacker.packing(pixelMap, packOptions);
+      console.info(`packed data length: ${data.byteLength}`);
+      await imagePacker.release();
+      await pixelMap.release();
+    } catch (error) {
+      const businessError = error as BusinessError;
+      console.error(`pack failed: ${businessError.message}`);
+    }
+  }
+
+  async createPixelMap(): Promise<image.PixelMap> {
+    const size = 4;
+    const buffer = new ArrayBuffer(size * size * 4);
+    const view = new Uint8Array(buffer);
+    for (let i = 0; i < view.length; i++) {
+      view[i] = i % 256;
+    }
+    const options: image.InitializationOptions = {
+      pixelFormat: image.PixelMapFormat.RGBA_8888,
+      size: { height: size, width: size },
+      editable: true
+    };
+    return image.createPixelMap(buffer, options);
+  }
+
+  build() {
+    Column({ space: 16 }) {
+      Text(""JPEG Packing After Change"")
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+      Button(""Pack JPEG"")
+        .onClick(() => {
+          this.packImage();
+        })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+"
+86,OH_PackingOptions,"```cpp
+// Before change
+#include <iostream>
+#include <multimedia/image_framework/image/image_packer_mdk.h>
+
+int main() {
+    // 创建打包选项结构体
+    OH_PackingOptions options;
+    // 初始化选项为默认值
+    OH_PackingOptions_Init(&options);
+    
+    // 设置Heif格式的mimeType（变更前使用image/heif）
+    int32_t ret = OH_PackingOptions_SetMimeType(&options, ""image/heif"");
+    if (ret != 0) {
+        std::cerr << ""设置mimeType失败，错误码："" << ret << std::endl;
+        return ret;
+    }
+    
+    // 获取当前mimeType进行验证（变更前返回image/heif）
+    const char* mimeType = OH_PackingOptions_GetMimeType(&options);
+    std::cout << ""设置的mimeType为: "" << mimeType << std::endl;
+    
+    // 执行打包操作（此处省略具体打包实现）
+    // ...
+    
+    // 释放选项资源
+    OH_PackingOptions_Destroy(&options);
+    
+    return 0;
+}
+","
+#include <iostream>
+#include <multimedia/image_framework/image/image_packer_mdk.h>
+
+int main() {
+    // 创建打包选项结构体
+    OH_PackingOptions options;
+    // 初始化选项为默认值
+    OH_PackingOptions_Init(&options);
+    
+    // 修改：Heif格式mimeType由image/heif变更为image/heic，以符合图片标准定义，提升规范性
+    int32_t ret = OH_PackingOptions_SetMimeType(&options, ""image/heic"");
+    if (ret != 0) {
+        std::cerr << ""设置mimeType失败，错误码："" << ret << std::endl;
+        return ret;
+    }
+    
+    // 获取当前mimeType进行验证（变更后返回image/heic）
+    const char* mimeType = OH_PackingOptions_GetMimeType(&options);
+    std::cout << ""设置的mimeType为: "" << mimeType << std::endl;
+    
+    // 执行打包操作（此处省略具体打包实现）
+    // ...
+    
+    // 释放选项资源
+    OH_PackingOptions_Destroy(&options);
+    
+    return 0;
+}
+"
+87,OH_PackingOptions,"
+// Before change
+#include <iostream>
+#include <multimedia/image_framework/image/image_packer_mdk.h>
+
+int main() {
+    // 创建打包选项结构体
+    OH_PackingOptions options;
+    // 初始化选项为默认值
+    OH_PackingOptions_Init(&options);
+    
+    // 设置JPEG格式的mimeType，该格式不受本次变更影响
+    int32_t ret = OH_PackingOptions_SetMimeType(&options, ""image/jpeg"");
+    if (ret != 0) {
+        std::cerr << ""设置mimeType失败，错误码："" << ret << std::endl;
+        return ret;
+    }
+    
+    // 获取当前mimeType进行验证
+    const char* mimeType = OH_PackingOptions_GetMimeType(&options);
+    std::cout << ""设置的mimeType为: "" << mimeType << std::endl;
+    
+    // 执行打包操作（此处省略具体打包实现）
+    // ...
+    
+    // 释放选项资源
+    OH_PackingOptions_Destroy(&options);
+    
+    return 0;
+}
+","
+#include <iostream>
+#include <multimedia/image_framework/image/image_packer_mdk.h>
+
+int main() {
+    // 创建打包选项结构体
+    OH_PackingOptions options;
+    // 初始化选项为默认值
+    OH_PackingOptions_Init(&options);
+    
+    // 设置JPEG格式的mimeType，该格式不受本次变更影响
+    int32_t ret = OH_PackingOptions_SetMimeType(&options, ""image/jpeg"");
+    if (ret != 0) {
+        std::cerr << ""设置mimeType失败，错误码："" << ret << std::endl;
+        return ret;
+    }
+    
+    // 获取当前mimeType进行验证
+    const char* mimeType = OH_PackingOptions_GetMimeType(&options);
+    std::cout << ""设置的mimeType为: "" << mimeType << std::endl;
+    
+    // 执行打包操作（此处省略具体打包实现）
+    // ...
+    
+    // 释放选项资源
+    OH_PackingOptions_Destroy(&options);
+    
+    return 0;
+}
+"
+88,"AVPlayer.on(type: 'error', callback: ErrorCallback)","
+import { media } from '@kit.MediaKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+@Entry
+@Component
+struct Index {
+  private player: media.AVPlayer = media.createAVPlayer();
+
+  aboutToAppear(): void {
+    this.initPlayer();
+  }
+
+  initPlayer(): void {
+    this.player.url = 'https://example.com/test.mp4';
+    this.player.on('error', (err: BusinessError) => {
+      if (err.code === 5400103) {
+        console.error('网络场景 IO 错误');
+      } else {
+        console.error(`其他错误，错误码: ${err.code}`);
+      }
+    });
+  }
+
+  build() {
+    Column() {
+      Text('AVPlayer Error Test')
+    }
+  }
+}
+
+","
+import { media } from '@kit.MediaKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+@Entry
+@Component
+struct Index {
+  private player: media.AVPlayer = media.createAVPlayer();
+
+  aboutToAppear(): void {
+    this.initPlayer();
+  }
+
+  initPlayer(): void {
+    this.player.url = 'https://example.com/test.mp4';
+    this.player.on('error', (err: BusinessError) => {
+      // 修改：网络场景错误码由 5400103 废弃，改为细化后的 5411001~5411011 范围
+      if (err.code >= 5411001 && err.code <= 5411011) {
+        console.error('网络场景 IO 错误');
+      } else {
+        console.error(`其他错误，错误码: ${err.code}`);
+      }
+    });
+  }
+
+  build() {
+    Column() {
+      Text('AVPlayer Error Test')
+    }
+  }
+}
+"
+89,"AVPlayer.on(type: 'error', callback: ErrorCallback)","
+
+// Before change
+import { media } from '@kit.MediaKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+@Entry
+@Component
+struct Index {
+  private player: media.AVPlayer = media.createAVPlayer();
+
+  aboutToAppear(): void {
+    this.initPlayer();
+  }
+
+  initPlayer(): void {
+    this.player.url = 'https://example.com/test.mp4';
+    this.player.on('error', (err: BusinessError) => {
+      console.error(`AVPlayer error, code: ${err.code}, message: ${err.message}`);
+    });
+  }
+
+  build() {
+    Column() {
+      Text('AVPlayer Error Test')
+    }
+  }
+}
+
+","
+import { media } from '@kit.MediaKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+@Entry
+@Component
+struct Index {
+  private player: media.AVPlayer = media.createAVPlayer();
+
+  aboutToAppear(): void {
+    this.initPlayer();
+  }
+
+  initPlayer(): void {
+    this.player.url = 'https://example.com/test.mp4';
+    this.player.on('error', (err: BusinessError) => {
+      console.error(`AVPlayer error, code: ${err.code}, message: ${err.message}`);
+    });
+  }
+
+  build() {
+    Column() {
+      Text('AVPlayer Error Test')
+    }
+  }
+}
+"
+90,"void (*OH_AVPlayerOnErrorCallback)(OH_AVPlayer *player, int32_t errorCode, const char *errorMsg)","
+#include <multimedia/player_framework/oh_avplayer.h>
+#include <iostream>
+#include <cstdint>
+
+#ifndef AV_ERR_IO
+#define AV_ERR_IO 4
+#endif
+
+void OnError(OH_AVPlayer *player, int32_t errorCode, const char *errorMsg) {
+    if (errorCode == AV_ERR_IO) {
+        std::cout << ""IO error occurred, msg="" << errorMsg << std::endl;
+        // 处理IO错误
+    } else {
+        std::cout << ""Other error occurred, code="" << errorCode 
+                  << "", msg="" << errorMsg << std::endl;
+    }
+}
+
+int main() {
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    if (player == nullptr) {
+        return -1;
+    }
+    OH_AVPlayerSetErrorCallback(player, OnError);
+    // 此处省略设置数据源、准备、播放等生命周期操作
+    OH_AVPlayer_Release(player);
+    return 0;
+}
+
+","
+#include <multimedia/player_framework/oh_avplayer.h>
+#include <iostream>
+#include <cstdint>
+
+#ifndef AV_ERR_IO
+#define AV_ERR_IO 4
+#endif
+
+constexpr int32_t AV_ERR_IO_NETWORK_BEGIN = 5411001;
+constexpr int32_t AV_ERR_IO_NETWORK_END = 5411011;
+
+void OnError(OH_AVPlayer *player, int32_t errorCode, const char *errorMsg) {
+    // 修改：网络场景IO错误码不再统一返回AV_ERR_IO，而是细化为5411001~5411011，
+    // 因此需要新增该范围内错误码的判断，否则网络IO失败将无法被识别和处理。
+    if (errorCode == AV_ERR_IO ||
+        (errorCode >= AV_ERR_IO_NETWORK_BEGIN && errorCode <= AV_ERR_IO_NETWORK_END)) {
+        std::cout << ""IO error occurred, code="" << errorCode 
+                  << "", msg="" << errorMsg << std::endl;
+        // 处理IO错误
+    } else {
+        std::cout << ""Other error occurred, code="" << errorCode 
+                  << "", msg="" << errorMsg << std::endl;
+    }
+}
+
+int main() {
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    if (player == nullptr) {
+        return -1;
+    }
+    OH_AVPlayerSetErrorCallback(player, OnError);
+    // 此处省略设置数据源、准备、播放等生命周期操作
+    OH_AVPlayer_Release(player);
+    return 0;
+}
+"
+91,"void (*OH_AVPlayerOnErrorCallback)(OH_AVPlayer *player, int32_t errorCode, const char *errorMsg)","
+// Before change
+#include <multimedia/player_framework/oh_avplayer.h>
+#include <iostream>
+#include <cstdint>
+
+void OnError(OH_AVPlayer *player, int32_t errorCode, const char *errorMsg) {
+    // 不依赖具体错误码值，仅记录错误码和错误信息
+    std::cout << ""Player error callback, code="" << errorCode
+              << "", msg="" << (errorMsg != nullptr ? errorMsg : ""null"") << std::endl;
+}
+
+int main() {
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    if (player == nullptr) {
+        return -1;
+    }
+    OH_AVPlayerSetErrorCallback(player, OnError);
+    // 此处省略设置数据源、准备、播放等生命周期操作
+    OH_AVPlayer_Release(player);
+    return 0;
+}
+
+","
+#include <multimedia/player_framework/oh_avplayer.h>
+#include <iostream>
+#include <cstdint>
+
+void OnError(OH_AVPlayer *player, int32_t errorCode, const char *errorMsg) {
+    // 无需适配：错误码细化不影响仅打印错误信息的场景
+    std::cout << ""Player error callback, code="" << errorCode
+              << "", msg="" << (errorMsg != nullptr ? errorMsg : ""null"") << std::endl;
+}
+
+int main() {
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    if (player == nullptr) {
+        return -1;
+    }
+    OH_AVPlayerSetErrorCallback(player, OnError);
+    // 此处省略设置数据源、准备、播放等生命周期操作
+    OH_AVPlayer_Release(player);
+    return 0;
+}
+"
+92,init(options?: scanBarcode.ScanOptions):void,"
+import { scanBarcode } from '@kit.ScanKit';
+import { abilityAccessCtrl, common, Permissions } from '@kit.AbilityKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+@Entry
+@Component
+struct CustomScanPage {
+  @State message: string = '';
+
+  async requestCameraPermission(): Promise<void> {
+    const atManager = abilityAccessCtrl.createAtManager();
+    const context = getContext(this) as common.UIAbilityContext;
+    const permission: Permissions = 'ohos.permission.CAMERA';
+    try {
+      await atManager.requestPermissionsFromUser(context, [permission]);
+    } catch (err) {
+      console.error(`请求权限失败: ${JSON.stringify(err)}`);
+    }
+  }
+
+  async handleInit() {
+    try {
+      scanBarcode.customScan.init({ scanType: 'qr' });
+      this.message = '初始化成功';
+    } catch (err) {
+      const error = err as BusinessError;
+      if (error.code === 1000500001) {
+        // 权限不足，申请相机权限
+        this.message = '权限不足，正在申请相机权限...';
+        await this.requestCameraPermission();
+      } else {
+        this.message = `初始化失败: ${error.code} ${error.message}`;
+      }
+    }
+  }
+
+  build() {
+    Column() {
+      Button('初始化扫码')
+        .onClick(() => {
+          this.handleInit();
+        })
+      Text(this.message)
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+","
+import { scanBarcode } from '@kit.ScanKit';
+import { abilityAccessCtrl, common, Permissions } from '@kit.AbilityKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+@Entry
+@Component
+struct CustomScanPage {
+  @State message: string = '';
+
+  async requestCameraPermission(): Promise<void> {
+    const atManager = abilityAccessCtrl.createAtManager();
+    const context = getContext(this) as common.UIAbilityContext;
+    const permission: Permissions = 'ohos.permission.CAMERA';
+    try {
+      await atManager.requestPermissionsFromUser(context, [permission]);
+    } catch (err) {
+      console.error(`请求权限失败: ${JSON.stringify(err)}`);
+    }
+  }
+
+  async handleInit() {
+    try {
+      scanBarcode.customScan.init({ scanType: 'qr' });
+      this.message = '初始化成功';
+    } catch (err) {
+      const error = err as BusinessError;
+      // 修改：错误码由1000500001变更为201
+      if (error.code === 201) {
+        // 权限不足，申请相机权限
+        this.message = '权限不足，正在申请相机权限...';
+        await this.requestCameraPermission();
+      } else {
+        this.message = `初始化失败: ${error.code} ${error.message}`;
+      }
+    }
+  }
+
+  build() {
+    Column() {
+      Button('初始化扫码')
+        .onClick(() => {
+          this.handleInit();
+        })
+      Text(this.message)
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+"
+93,init(options?: scanBarcode.ScanOptions):void,"
+// Before change
+import { scanBarcode } from '@kit.ScanKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+@Entry
+@Component
+struct SimpleScanPage {
+  @State message: string = '';
+
+  async handleInit() {
+    try {
+      scanBarcode.customScan.init({ scanType: 'qr' });
+      this.message = '初始化成功';
+    } catch (err) {
+      const error = err as BusinessError;
+      this.message = `初始化失败: ${error.code} ${error.message}`;
+      console.error(`错误码: ${error.code}`);
+    }
+  }
+
+  build() {
+    Column() {
+      Button('初始化扫码')
+        .onClick(() => {
+          this.handleInit();
+        })
+      Text(this.message)
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+","
+import { scanBarcode } from '@kit.ScanKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+@Entry
+@Component
+struct SimpleScanPage {
+  @State message: string = '';
+
+  async handleInit() {
+    try {
+      scanBarcode.customScan.init({ scanType: 'qr' });
+      this.message = '初始化成功';
+    } catch (err) {
+      const error = err as BusinessError;
+      // 无需适配：仅记录错误码，不根据具体错误码分支
+      this.message = `初始化失败: ${error.code} ${error.message}`;
+      console.error(`错误码: ${error.code}`);
+    }
+  }
+
+  build() {
+    Column() {
+      Button('初始化扫码')
+        .onClick(() => {
+          this.handleInit();
+        })
+      Text(this.message)
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+"
+94,"start(viewControl: ViewControl, callback: AsyncCallback<Array<scanBarcode.ScanResult>>, frameCallback?: AsyncCallback<ScanFrame>): void","
+import { customScan, scanBarcode } from '@kit.ScanKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { promptAction } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct ScanAdaptScene {
+  private surfaceId: string = '';
+  private viewControl: customScan.ViewControl = {
+    width: 1920,
+    height: 1080,
+    surfaceId: ''
+  };
+
+  build() {
+    Column() {
+      XComponent({
+        id: 'scanSurface',
+        type: 'surface'
+      })
+        .width('100%')
+        .height(300)
+        .onLoad((event?: object) => {
+          const loadResult = event as Record<string, string>;
+          this.surfaceId = loadResult['surfaceId'];
+          this.viewControl.surfaceId = this.surfaceId;
+        })
+
+      Button('开始扫描')
+        .onClick(() => {
+          this.startScan();
+        })
+    }
+  }
+
+  private startScan(): void {
+    let callback: (err: BusinessError, result?: Array<scanBarcode.ScanResult>) => void = (err, result) => {
+      if (err) {
+        if (err.code === 1000500001) {
+          this.requestCameraPermission();
+        } else {
+          promptAction.showToast({ message: `扫描失败: ${err.message}` });
+        }
+      } else {
+        if (result && result.length > 0) {
+          promptAction.showToast({ message: `扫描成功: ${result[0].originalValue}` });
+        }
+      }
+    };
+    customScan.start(this.viewControl, callback);
+  }
+
+  private requestCameraPermission(): void {
+    promptAction.showToast({ message: '相机权限不足，请授权后重试' });
+  }
+}
+","
+import { customScan, scanBarcode } from '@kit.ScanKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { promptAction } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct ScanAdaptScene {
+  private surfaceId: string = '';
+  private viewControl: customScan.ViewControl = {
+    width: 1920,
+    height: 1080,
+    surfaceId: ''
+  };
+
+  build() {
+    Column() {
+      XComponent({
+        id: 'scanSurface',
+        type: 'surface'
+      })
+        .width('100%')
+        .height(300)
+        .onLoad((event?: object) => {
+          const loadResult = event as Record<string, string>;
+          this.surfaceId = loadResult['surfaceId'];
+          this.viewControl.surfaceId = this.surfaceId;
+        })
+
+      Button('开始扫描')
+        .onClick(() => {
+          this.startScan();
+        })
+    }
+  }
+
+  private startScan(): void {
+    let callback: (err: BusinessError, result?: Array<scanBarcode.ScanResult>) => void = (err, result) => {
+      if (err) {
+        // 修改：权限不足错误码由1000500001变更为201
+        if (err.code === 201) {
+          this.requestCameraPermission();
+        } else {
+          promptAction.showToast({ message: `扫描失败: ${err.message}` });
+        }
+      } else {
+        if (result && result.length > 0) {
+          promptAction.showToast({ message: `扫描成功: ${result[0].originalValue}` });
+        }
+      }
+    };
+    customScan.start(this.viewControl, callback);
+  }
+
+  private requestCameraPermission(): void {
+    promptAction.showToast({ message: '相机权限不足，请授权后重试' });
+  }
+}
+"
+95,"start(viewControl: ViewControl, callback: AsyncCallback<Array<scanBarcode.ScanResult>>, frameCallback?: AsyncCallback<ScanFrame>): void","
+// Before change
+import { customScan, scanBarcode } from '@kit.ScanKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { promptAction } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct ScanNoAdaptScene {
+  private surfaceId: string = '';
+  private viewControl: customScan.ViewControl = {
+    width: 1920,
+    height: 1080,
+    surfaceId: ''
+  };
+
+  build() {
+    Column() {
+      XComponent({
+        id: 'scanSurface',
+        type: 'surface'
+      })
+        .width('100%')
+        .height(300)
+        .onLoad((event?: object) => {
+          const loadResult = event as Record<string, string>;
+          this.surfaceId = loadResult['surfaceId'];
+          this.viewControl.surfaceId = this.surfaceId;
+        })
+
+      Button('开始扫描')
+        .onClick(() => {
+          this.startScan();
+        })
+    }
+  }
+
+  private startScan(): void {
+    let callback: (err: BusinessError, result?: Array<scanBarcode.ScanResult>) => void = (err, result) => {
+      if (err) {
+        promptAction.showToast({ message: `扫描失败: ${err.code} ${err.message}` });
+      } else {
+        if (result && result.length > 0) {
+          promptAction.showToast({ message: `扫描成功: ${result[0].originalValue}` });
+        }
+      }
+    };
+    customScan.start(this.viewControl, callback);
+  }
+}
+","
+import { customScan, scanBarcode } from '@kit.ScanKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { promptAction } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct ScanNoAdaptScene {
+  private surfaceId: string = '';
+  private viewControl: customScan.ViewControl = {
+    width: 1920,
+    height: 1080,
+    surfaceId: ''
+  };
+
+  build() {
+    Column() {
+      XComponent({
+        id: 'scanSurface',
+        type: 'surface'
+      })
+        .width('100%')
+        .height(300)
+        .onLoad((event?: object) => {
+          const loadResult = event as Record<string, string>;
+          this.surfaceId = loadResult['surfaceId'];
+          this.viewControl.surfaceId = this.surfaceId;
+        })
+
+      Button('开始扫描')
+        .onClick(() => {
+          this.startScan();
+        })
+    }
+  }
+
+  private startScan(): void {
+    let callback: (err: BusinessError, result?: Array<scanBarcode.ScanResult>) => void = (err, result) => {
+      if (err) {
+        promptAction.showToast({ message: `扫描失败: ${err.code} ${err.message}` });
+      } else {
+        if (result && result.length > 0) {
+          promptAction.showToast({ message: `扫描成功: ${result[0].originalValue}` });
+        }
+      }
+    };
+    customScan.start(this.viewControl, callback);
+  }
+}
+"
+96,start(viewControl: ViewControl): Promise<Array<scanBarcode.ScanResult>>,"
+import { BusinessError } from '@kit.BasicServicesKit';
+import { scanBarcode, customScan } from '@kit.ScanKit';
+
+@Entry
+@Component
+struct ScanComponent {
+  @State scanResult: string = ''
+
+  async startScan() {
+    let viewControl: customScan.ViewControl = {
+      width: 300,
+      height: 300,
+      surfaceId: 'surface1'
+    };
+    try {
+      let result: Array<scanBarcode.ScanResult> = await customScan.start(viewControl);
+      this.scanResult = JSON.stringify(result);
+    } catch (error) {
+      let err = error as BusinessError;
+      if (err.code === 1000500001) {
+        // 权限不足，申请相机权限
+        this.requestCameraPermission();
+      } else {
+        console.error(`start failed, code: ${err.code}, message: ${err.message}`);
+      }
+    }
+  }
+
+  requestCameraPermission() {
+    // 模拟申请相机权限
+    console.log('Requesting camera permission...');
+  }
+
+  build() {
+    Column() {
+      Button('开始扫码').onClick(() => {
+        this.startScan();
+      })
+      Text(this.scanResult).fontSize(16).margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+","
+import { BusinessError } from '@kit.BasicServicesKit';
+import { scanBarcode, customScan } from '@kit.ScanKit';
+
+@Entry
+@Component
+struct ScanComponent {
+  @State scanResult: string = ''
+
+  async startScan() {
+    let viewControl: customScan.ViewControl = {
+      width: 300,
+      height: 300,
+      surfaceId: 'surface1'
+    };
+    try {
+      let result: Array<scanBarcode.ScanResult> = await customScan.start(viewControl);
+      this.scanResult = JSON.stringify(result);
+    } catch (error) {
+      let err = error as BusinessError;
+      // 修改：错误码由1000500001变更为201，适配新错误码
+      if (err.code === 201) {
+        // 权限不足，申请相机权限
+        this.requestCameraPermission();
+      } else {
+        console.error(`start failed, code: ${err.code}, message: ${err.message}`);
+      }
+    }
+  }
+
+  requestCameraPermission() {
+    // 模拟申请相机权限
+    console.log('Requesting camera permission...');
+  }
+
+  build() {
+    Column() {
+      Button('开始扫码').onClick(() => {
+        this.startScan();
+      })
+      Text(this.scanResult).fontSize(16).margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+97,start(viewControl: ViewControl): Promise<Array<scanBarcode.ScanResult>>,"
+// Before change
+import { BusinessError } from '@kit.BasicServicesKit';
+import { scanBarcode, customScan } from '@kit.ScanKit';
+
+@Entry
+@Component
+struct ScanComponent {
+  @State scanResult: string = ''
+
+  async startScan() {
+    let viewControl: customScan.ViewControl = {
+      width: 300,
+      height: 300,
+      surfaceId: 'surface1'
+    };
+    try {
+      let result: Array<scanBarcode.ScanResult> = await customScan.start(viewControl);
+      this.scanResult = JSON.stringify(result);
+    } catch (error) {
+      let err = error as BusinessError;
+      console.error(`start failed, code: ${err.code}, message: ${err.message}`);
+    }
+  }
+
+  build() {
+    Column() {
+      Button('开始扫码').onClick(() => {
+        this.startScan();
+      })
+      Text(this.scanResult).fontSize(16).margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+","
+// 无需适配，代码保持不变
+import { BusinessError } from '@kit.BasicServicesKit';
+import { scanBarcode, customScan } from '@kit.ScanKit';
+
+@Entry
+@Component
+struct ScanComponent {
+  @State scanResult: string = ''
+
+  async startScan() {
+    let viewControl: customScan.ViewControl = {
+      width: 300,
+      height: 300,
+      surfaceId: 'surface1'
+    };
+    try {
+      let result: Array<scanBarcode.ScanResult> = await customScan.start(viewControl);
+      this.scanResult = JSON.stringify(result);
+    } catch (error) {
+      let err = error as BusinessError;
+      console.error(`start failed, code: ${err.code}, message: ${err.message}`);
+    }
+  }
+
+  build() {
+    Column() {
+      Button('开始扫码').onClick(() => {
+        this.startScan();
+      })
+      Text(this.scanResult).fontSize(16).margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+98,rotation,"
+import display from '@ohos.display';
+import deviceInfo from '@ohos.deviceInfo';
+import hilog from '@ohos.hilog';
+
+@Entry
+@Component
+struct ScanPreview {
+  @State previewWidth: number = 1080;
+  @State previewHeight: number = 1920;
+  @State codePositionX: number = 0;
+  @State codePositionY: number = 0;
+  private displayInfo = display.getDefaultDisplaySync();
+
+  aboutToAppear() {
+    this.updateCodePosition();
+  }
+
+  updateCodePosition() {
+    let rotation: number;
+    // 变更前：针对手机和平板设备类型做特殊适配，使用不同的属性值
+    if (deviceInfo.deviceType === 'phone') {
+      rotation = this.displayInfo.rotation;
+      hilog.info(0x0000, 'ScanPreview', 'Phone rotation: %{public}d', rotation);
+    } else {
+      // 平板设备使用orientation属性，且需要对角度做特殊换算（示例：加上90度偏移）
+      let orientation = this.displayInfo.orientation;
+      rotation = (orientation + 90) % 360;
+      hilog.info(0x0000, 'ScanPreview', 'Tablet rotation adjusted from orientation: %{public}d', rotation);
+    }
+    // 根据旋转角度和预览尺寸计算码图位置
+    if (rotation === 0 || rotation === 180) {
+      this.codePositionX = this.previewWidth / 2;
+      this.codePositionY = this.previewHeight / 2;
+    } else {
+      this.codePositionX = this.previewWidth / 3;
+      this.codePositionY = this.previewHeight / 3;
+    }
+    hilog.info(0x0000, 'ScanPreview', 'Code position: (%{public}d, %{public}d)', this.codePositionX, this.codePositionY);
+  }
+
+  build() {
+    Column() {
+      Text('自定义扫码预览')
+        .fontSize(20)
+        .margin({ bottom: 20 })
+      // 模拟XComponent区域
+      Stack() {
+        Column()
+          .width('100%')
+          .height('100%')
+          .backgroundColor(Color.Gray)
+        Text('二维码区域')
+          .position({ x: this.codePositionX, y: this.codePositionY })
+          .backgroundColor(Color.Green)
+      }
+      .width(this.previewWidth)
+      .height(this.previewHeight)
+      .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+","
+import display from '@ohos.display';
+import hilog from '@ohos.hilog';
+
+@Entry
+@Component
+struct ScanPreview {
+  @State previewWidth: number = 1080;
+  @State previewHeight: number = 1920;
+  @State codePositionX: number = 0;
+  @State codePositionY: number = 0;
+  private displayInfo = display.getDefaultDisplaySync();
+
+  aboutToAppear() {
+    this.updateCodePosition();
+  }
+
+  updateCodePosition() {
+    // 修改：统一使用Display对象的rotation属性处理手机和平板设备，移除设备类型判断和特殊偏移逻辑
+    let rotation: number = this.displayInfo.rotation;
+    hilog.info(0x0000, 'ScanPreview', 'Unified rotation: %{public}d', rotation);
+    // 根据旋转角度和预览尺寸计算码图位置
+    if (rotation === 0 || rotation === 180) {
+      this.codePositionX = this.previewWidth / 2;
+      this.codePositionY = this.previewHeight / 2;
+    } else {
+      this.codePositionX = this.previewWidth / 3;
+      this.codePositionY = this.previewHeight / 3;
+    }
+    hilog.info(0x0000, 'ScanPreview', 'Code position: (%{public}d, %{public}d)', this.codePositionX, this.codePositionY);
+  }
+
+  build() {
+    Column() {
+      Text('自定义扫码预览')
+        .fontSize(20)
+        .margin({ bottom: 20 })
+      // 模拟XComponent区域
+      Stack() {
+        Column()
+          .width('100%')
+          .height('100%')
+          .backgroundColor(Color.Gray)
+        Text('二维码区域')
+          .position({ x: this.codePositionX, y: this.codePositionY })
+          .backgroundColor(Color.Green)
+      }
+      .width(this.previewWidth)
+      .height(this.previewHeight)
+      .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+99,rotation,"
+// Before change
+@Entry
+@Component
+struct RotationComponent {
+  @State rotateAngle: number = 45;
+
+  build() {
+    Column() {
+      Text('组件旋转示例')
+        .fontSize(24)
+        .margin({ bottom: 30 })
+      // 使用rotation属性设置组件旋转角度，不涉及设备类型适配
+      Text('旋转45度')
+        .fontSize(20)
+        .width(200)
+        .height(100)
+        .backgroundColor(Color.Blue)
+        .textAlign(TextAlign.Center)
+        .rotation(this.rotateAngle)
+        .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
+  }
+}
+","
+@Entry
+@Component
+struct RotationComponent {
+  @State rotateAngle: number = 45;
+
+  build() {
+    Column() {
+      Text('组件旋转示例')
+        .fontSize(24)
+        .margin({ bottom: 30 })
+      // 使用rotation属性设置组件旋转角度，设备旋转属性变更不影响组件旋转设置
+      Text('旋转45度')
+        .fontSize(20)
+        .width(200)
+        .height(100)
+        .backgroundColor(Color.Blue)
+        .textAlign(TextAlign.Center)
+        .rotation(this.rotateAngle)
+        .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
+  }
+}
+"
+100,orientation,"
+import { display } from '@kit.ArkUI';
+import { deviceInfo } from '@kit.BasicServicesKit';
+
+@Entry
+@Component
+struct ScanAdaptation {
+  @State scanPositionX: number = 0;
+  @State scanPositionY: number = 0;
+  private xComponentWidth: number = 300;
+  private xComponentHeight: number = 400;
+
+  aboutToAppear(): void {
+    this.calculateScanPosition();
+  }
+
+  calculateScanPosition(): void {
+    let dis = display.getDefaultDisplaySync();
+    let orientation = dis.orientation;
+    let rotation = dis.rotation;
+    let deviceType = deviceInfo.deviceType;
+    let effectiveRotation = rotation;
+    if (deviceType === 'tablet') {
+      if (orientation === display.Orientation.LANDSCAPE) {
+        effectiveRotation = 90;
+      } else if (orientation === display.Orientation.PORTRAIT) {
+        effectiveRotation = 0;
+      }
+    } else {
+      if (orientation === display.Orientation.LANDSCAPE) {
+        effectiveRotation = 90;
+      } else if (orientation === display.Orientation.PORTRAIT) {
+        effectiveRotation = 0;
+      }
+    }
+    this.updatePosition(effectiveRotation);
+  }
+
+  updatePosition(rotation: number): void {
+    if (rotation === 90 || rotation === 270) {
+      this.scanPositionX = this.xComponentHeight / 2;
+      this.scanPositionY = this.xComponentWidth / 2;
+    } else {
+      this.scanPositionX = this.xComponentWidth / 2;
+      this.scanPositionY = this.xComponentHeight / 2;
+    }
+  }
+
+  build() {
+    Column({ space: 20 }) {
+      XComponent({ id: 'cameraPreview', type: 'surface', libraryname: 'scan' })
+        .width(this.xComponentWidth)
+        .height(this.xComponentHeight)
+      Text(`扫码位置: (${this.scanPositionX}, ${this.scanPositionY})`)
+        .fontSize(16)
+    }
+    .width('100%')
+    .height('100%')
+    .padding(20)
+  }
+}
+
+","
+import { display } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct ScanAdaptation {
+  @State scanPositionX: number = 0;
+  @State scanPositionY: number = 0;
+  private xComponentWidth: number = 300;
+  private xComponentHeight: number = 400;
+
+  aboutToAppear(): void {
+    this.calculateScanPosition();
+  }
+
+  calculateScanPosition(): void {
+    let dis = display.getDefaultDisplaySync();
+    // 修改：修改原因：统一使用rotation属性处理手机和平板设备，避免因orientation值不一致导致位置错误
+    let effectiveRotation = dis.rotation;
+    this.updatePosition(effectiveRotation);
+  }
+
+  updatePosition(rotation: number): void {
+    if (rotation === 90 || rotation === 270) {
+      this.scanPositionX = this.xComponentHeight / 2;
+      this.scanPositionY = this.xComponentWidth / 2;
+    } else {
+      this.scanPositionX = this.xComponentWidth / 2;
+      this.scanPositionY = this.xComponentHeight / 2;
+    }
+  }
+
+  build() {
+    Column({ space: 20 }) {
+      XComponent({ id: 'cameraPreview', type: 'surface', libraryname: 'scan' })
+        .width(this.xComponentWidth)
+        .height(this.xComponentHeight)
+      Text(`扫码位置: (${this.scanPositionX}, ${this.scanPositionY})`)
+        .fontSize(16)
+    }
+    .width('100%')
+    .height('100%')
+    .padding(20)
+  }
+}
+
+"
+101,orientation,"
+
+// Before change
+import { display } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct OrientationDisplay {
+  @State orientationText: string = '';
+
+  aboutToAppear(): void {
+    this.showOrientation();
+  }
+
+  showOrientation(): void {
+    let dis = display.getDefaultDisplaySync();
+    let orientation = dis.orientation;
+    if (orientation === display.Orientation.PORTRAIT) {
+      this.orientationText = '竖屏';
+    } else if (orientation === display.Orientation.LANDSCAPE) {
+      this.orientationText = '横屏';
+    } else {
+      this.orientationText = '未知';
+    }
+  }
+
+  build() {
+    Column({ space: 20 }) {
+      Text(`当前屏幕方向: ${this.orientationText}`)
+        .fontSize(20)
+    }
+    .width('100%')
+    .height('100%')
+    .padding(20)
+  }
+}
+
+","
+import { display } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct OrientationDisplay {
+  @State orientationText: string = '';
+
+  aboutToAppear(): void {
+    this.showOrientation();
+  }
+
+  showOrientation(): void {
+    let dis = display.getDefaultDisplaySync();
+    let orientation = dis.orientation;
+    if (orientation === display.Orientation.PORTRAIT) {
+      this.orientationText = '竖屏';
+    } else if (orientation === display.Orientation.LANDSCAPE) {
+      this.orientationText = '横屏';
+    } else {
+      this.orientationText = '未知';
+    }
+  }
+
+  build() {
+    Column({ space: 20 }) {
+      Text(`当前屏幕方向: ${this.orientationText}`)
+        .fontSize(20)
+    }
+    .width('100%')
+    .height('100%')
+    .padding(20)
+  }
+}
+"

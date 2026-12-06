@@ -1,0 +1,686 @@
+[
+  {
+    "title": "借助Want进行文件分享时擦除不合法的URI",
+    "reason": "在文件分享场景下（Want的flags字段中配置了wantConstant.Flags.FLAG_AUTH_READ_URI_PERMISSION或wantConstant.Flags.FLAG_AUTH_WRITE_URI_PERMISSION），应用可以通过Want的uri字段传递单个URI、或者通过wantConstant.Params.PARAMS_STREAM的Key值传递多个URI。为了确保传递给目标应用的参数合法，系统将主动擦除不满足条件的URI。",
+    "advice": "排查Want的flags字段中是否设置了文件URI读写Flag（wantConstant.Flags.FLAG_AUTH_READ_URI_PERMISSION或wantConstant.Flags.FLAG_AUTH_WRITE_URI_PERMISSION），并且uri字段或wantConstant.Params.PARAMS_STREAM字段中写入了非文件URI。以下两种处理方式任选其一：删除Want中flags字段的文件URI读写Flag。修改uri字段和wantConstant.Params.PARAMS_STREAM字段中的非文件URI为文件URI。如果原来写入的URI是沙箱路径，可以通过fileUri.getUriFromPath接口将其转为文件URI。",
+    "API information": [
+      {
+        "API": "startAbility(want: Want, callback: AsyncCallback<void>): void",
+        "before": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统不做任何处理。",
+        "after": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统将擦除对应的URI取值。",
+        "API level": "9"
+      },
+      {
+        "API": "startAbility(want: Want, options: StartOptions, callback: AsyncCallback<void>): void",
+        "before": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统不做任何处理。",
+        "after": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统将擦除对应的URI取值。",
+        "API level": "9"
+      },
+      {
+        "API": "startAbility(want: Want, options?: StartOptions): Promise<void>",
+        "before": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统不做任何处理。",
+        "after": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统将擦除对应的URI取值。",
+        "API level": "9"
+      },
+      {
+        "API": "startAbilityForResult(want: Want, callback: AsyncCallback<AbilityResult>): void",
+        "before": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统不做任何处理。",
+        "after": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统将擦除对应的URI取值。",
+        "API level": "9"
+      },
+      {
+        "API": "startAbilityForResult(want: Want, options: StartOptions, callback: AsyncCallback<AbilityResult>): void",
+        "before": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统不做任何处理。",
+        "after": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统将擦除对应的URI取值。",
+        "API level": "9"
+      },
+      {
+        "API": "startAbilityForResult(want: Want, options?: StartOptions): Promise<AbilityResult>",
+        "before": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统不做任何处理。",
+        "after": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统将擦除对应的URI取值。",
+        "API level": "9"
+      },
+      {
+        "API": "terminateSelfWithResult(parameter: AbilityResult, callback: AsyncCallback<void>): void",
+        "before": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统不做任何处理。",
+        "after": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统将擦除对应的URI取值。",
+        "API level": "9"
+      },
+      {
+        "API": "terminateSelfWithResult(parameter: AbilityResult): Promise<void>",
+        "before": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统不做任何处理。",
+        "after": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统将擦除对应的URI取值。",
+        "API level": "9"
+      },
+      {
+        "API": "connectServiceExtensionAbility(want: Want, options: ConnectOptions): number",
+        "before": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统不做任何处理。",
+        "after": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统将擦除对应的URI取值。",
+        "API level": "9"
+      },
+      {
+        "API": "startAbilityByCall(want: Want): Promise<Caller>",
+        "before": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统不做任何处理。",
+        "after": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统将擦除对应的URI取值。",
+        "API level": "9"
+      },
+      {
+        "API": "startUIServiceExtensionAbility(want: Want): Promise<void>",
+        "before": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统不做任何处理。",
+        "after": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统将擦除对应的URI取值。",
+        "API level": "9"
+      },
+      {
+        "API": "connectUIServiceExtensionAbility(want: Want, callback: UIServiceExtensionConnectCallback) : Promise<UIServiceProxy>",
+        "before": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统不做任何处理。",
+        "after": "文件分享场景下，如果Want的uri字段中scheme为空，或wantConstant.Params.PARAMS_STREAM字段中的URI的scheme不为file，系统将擦除对应的URI取值。",
+        "API level": "9"
+      }
+    ],
+    "kit": "Ability Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6001#借助Want进行文件分享时擦除不合法的URI"
+  },
+  {
+    "title": "width和height支持的matchParent接口规格变更",
+    "reason": "接口能力增强，使能Row和Column在设置matchParent时仅适应父组件内容区大小。",
+    "advice": "默认行为变更，无需适配。",
+    "API information": [
+      {
+        "API": "width(widthValue: Length | LayoutPolicy): T",
+        "before": "Row和Column的子组件matchParent时，会将其大小设置为父组件包含padding、border以及safeAreaPadding后的大小。",
+        "after": "Row和Column的子组件matchParent时，会将其大小设置为父组件不包含padding、border以及safeAreaPadding后的大小，即与父组件内容区大小保持一致。",
+        "API level": "15"
+      },
+      {
+        "API": "height(heightValue: Length | LayoutPolicy): T",
+        "before": "Row和Column的子组件matchParent时，会将其大小设置为父组件包含padding、border以及safeAreaPadding后的大小。",
+        "after": "Row和Column的子组件matchParent时，会将其大小设置为父组件不包含padding、border以及safeAreaPadding后的大小，即与父组件内容区大小保持一致。",
+        "API level": "15"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6001#width和height支持的matchParent接口规格变更"
+  },
+  {
+    "title": "蓝牙BLE接口错误码变更",
+    "reason": "蓝牙子系统BLE相关接口错误码不够清晰，开发者无法通过错误信息明确需要如何修复问题，影响开发效率。",
+    "advice": "应用可将接口调用的错误码打印出来，辅助定位问题。以广播报文数据超过最大长度限制导致开启BLE广播失败为例：let advSettings: ble.AdvertiseSetting = {\"interval\": 160,\"connectable\": true,};// 1）开发者构造的广播报文数据长度超过最大长度限制let serviceUuidsArray: Array<string> = new Array();serviceUuidsArray.push(\"00001111-1111-1000-8000-00805f9b34fb\");serviceUuidsArray.push(\"00001111-2222-1000-8000-00805f9b34fb\");serviceUuidsArray.push(\"00001111-3333-1000-8000-00805f9b34fb\");let advData: ble.AdvertiseData = {\"serviceUuids\": serviceUuidsArray,\"manufactureData\": new Array(),\"serviceData\": new Array(),\"includeDeviceName\": true,};try {ble.startAdvertising(advSettings, advData);} catch (err) {// 2）通过日志打印发现接口调用报错2902054，即表示广播报文数据长度超过最大长度限制console.error(\"errCode: \" + err.code + \", errMessage: \" + err.message);}// 3）开发者根据错误码确定广播报文构造方式的合理性。建议：//  - 是否有必要携带本机蓝牙设备名//  - 是否将部分广播报文构造成入参advResponse",
+    "API information": [
+      {
+        "API": "function startAdvertising(setting: AdvertiseSetting, advData: AdvertiseData, advResponse?: AdvertiseData): void;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "function startAdvertising(advertisingParams: AdvertisingParams, callback: AsyncCallback<number>): void;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "function startAdvertising(advertisingParams: AdvertisingParams): Promise<number>;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "function enableAdvertising(advertisingEnableParams: AdvertisingEnableParams, callback: AsyncCallback<void>): void;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "function enableAdvertising(advertisingEnableParams: AdvertisingEnableParams): Promise<void>;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "function disableAdvertising(advertisingDisableParams: AdvertisingDisableParams, callback: AsyncCallback<void>): void;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "function disableAdvertising(advertisingDisableParams: AdvertisingDisableParams): Promise<void>;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "function stopAdvertising(advertisingId: number, callback: AsyncCallback<void>): void;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "function stopAdvertising(advertisingId: number): Promise<void>;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "readCharacteristicValue(characteristic: BLECharacteristic, callback: AsyncCallback<BLECharacteristic>): void;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "readCharacteristicValue(characteristic: BLECharacteristic): Promise<BLECharacteristic>;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "readDescriptorValue(descriptor: BLEDescriptor, callback: AsyncCallback<BLEDescriptor>): void;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "readDescriptorValue(descriptor: BLEDescriptor): Promise<BLEDescriptor>;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "writeCharacteristicValue(characteristic: BLECharacteristic, writeType: GattWriteType, callback: AsyncCallback<void> ): void;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "writeCharacteristicValue(characteristic: BLECharacteristic, writeType: GattWriteType): Promise<void>;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "writeDescriptorValue(descriptor: BLEDescriptor, callback: AsyncCallback<void>): void;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "writeDescriptorValue(descriptor: BLEDescriptor): Promise<void>;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "getRssiValue(callback: AsyncCallback<number>): void;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "getRssiValue(): Promise<number>;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "setCharacteristicChangeNotification(characteristic: BLECharacteristic, enable: boolean, callback: AsyncCallback<void>): void;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "setCharacteristicChangeNotification(characteristic: BLECharacteristic, enable: boolean): Promise<void>;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "setCharacteristicChangeIndication( characteristic: BLECharacteristic, enable: boolean, callback: AsyncCallback<void>): void;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      },
+      {
+        "API": "setCharacteristicChangeIndication(characteristic: BLECharacteristic, enable: boolean): Promise<void>;",
+        "before": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时仅返回2900099错误码",
+        "after": "BLE广播、BLE扫描、GATT Client、GATT Server接口异常时会返回更详细的错误码",
+        "API level": "10"
+      }
+    ],
+    "kit": "Connectivity Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6001#蓝牙BLE接口错误码变更"
+  },
+  {
+    "title": "SendPipeRequest和SendPipeRequestWithAshmem传入错误参数时，返回值由USB_DDK_SUCCESS变更为USB_DDK_INVALID_PARAMETER",
+    "reason": "调用OH_Usb_SendPipeRequest和OH_Usb_SendPipeRequestWithAshmem接口时，如果入参中的devMmap的bufferlen的长度大于设备的MaxPacketSize，会导致接口执行失败，但是之前未将错误上报，开发者无法感知。",
+    "advice": "只要开发者传入正确的参数，接口功能不变，因此无需开发者适配。\n\nOH_Usb_SendPipeRequest和OH_Usb_SendPipeRequestWithAshmem接口开发适配指导：\n\n    ...\n    static uint8_t g_configIndex = 0;\n    static uint64_t g_interfaceHandle = 0;\n    static std::tuple<bool, uint8_t, uint8_t, uint16_t> FindForEachInterface(const UsbDdkInterface &interface)\n    {\n        struct UsbDdkInterfaceDescriptor *intDesc = interface.altsetting;\n        uint32_t numSetting = interface.numAltsetting;\n        for (uint32_t setIdx = PARAM_0; setIdx < numSetting; ++setIdx) {\n            uint32_t numEp = intDesc[setIdx].interfaceDescriptor.bNumEndpoints;\n            struct UsbDdkEndpointDescriptor *epDesc = intDesc[setIdx].endPoint;\n            for (uint32_t epIdx = PARAM_0; epIdx < numEp; ++epIdx) {\n                if (!IsInterruptInEndpoint(epDesc[epIdx].endpointDescriptor)) {\n                    continue;\n                }\n                return { true, intDesc[setIdx].interfaceDescriptor.bInterfaceNumber,\n                    epDesc[epIdx].endpointDescriptor.bEndpointAddress, epDesc[epIdx].endpointDescriptor.wMaxPacketSize };\n            }\n        }\n        return { false, {}, {}, {} };\n    }\n\n    static std::tuple<bool, uint8_t, uint8_t, uint16_t> GetEndpointInfo(const struct UsbDdkConfigDescriptor *config)\n    {\n        for (uint32_t intIdx = PARAM_0; intIdx < config->configDescriptor.bNumInterfaces; ++intIdx) {\n            auto result = FindForEachInterface(config->interface[intIdx]);\n            if (std::get<0>(result)) {\n                return result;\n            }\n        }\n        return { false, {}, {}, {} };\n    }\n\n    struct UsbDdkConfigDescriptor *config = nullptr;\n    // deviceId通过ts接口queryDevice获取\n    int32_t ret = OH_Usb_GetConfigDescriptor(deviceId, g_configIndex, &config);\n    if (ret != USB_DDK_SUCCESS) {\n        // 打印错误信息，调用OH_Usb_GetConfigDescriptor失败\n        return;\n    }\n\n    // 通过解析config可以获取设备的maxPktSize\n    auto [result, interface, endpoint, maxPktSize] = GetEndpointInfo(config);\n    if (!result) {\n        // 打印错误信息，调用GetEndpointInfo失败\n        return;\n    }\n\n    ret = OH_Usb_ClaimInterface(deviceId, interface, &g_interfaceHandle);\n    if (ret != USB_DDK_SUCCESS) {\n        // 打印错误信息，调用OH_Usb_ClaimInterface失败\n        return;\n    }\n\n    // 调用OH_Usb_SendPipeRequest\n    struct UsbDeviceMemMap *devMemMap = nullptr;\n    size_t bufferLen = maxPktSize;\n    ret = OH_Usb_CreateDeviceMemMap(deviceId, bufferLen, &devMemMap);\n    if (ret != USB_DDK_SUCCESS) {\n        // 打印错误信息，调用OH_Usb_CreateDeviceMemMap失败\n        return;\n    }\n    struct UsbRequestPipe pipe;\n    pipe.interfaceHandle = g_interfaceHandle;\n    pipe.endpoint = endpoint;\n    pipe.timeout = UINT32_MAX;\n    ret = OH_Usb_SendPipeRequest(&pipe, devMemMap);\n    ...\n\n    // 调用OH_Usb_SendPipeRequestWithAshmem\n    size_t bufferLen = maxPktSize;\n    const uint8_t name[100] = \"TestAshmem\";\n    DDK_Ashmem *ashmem = nullptr;\n    int32_t result = OH_DDK_CreateAshmem(name, bufferLen, &ashmem);\n    if (result != USB_DDK_SUCCESS) {\n        // 打印错误信息，调用OH_DDK_CreateAshmem失败\n        return;\n    }\n    const uint8_t ashmemMapType = 0x03;\n    result = OH_DDK_MapAshmem(ashmem, ashmemMapType);\n    if (result != USB_DDK_SUCCESS) {\n        // 打印错误信息，调用OH_DDK_MapAshmem失败\n        return;\n    }\n    struct UsbRequestPipe pipe;\n    pipe.interfaceHandle = g_interfaceHandle;\n    pipe.endpoint = endpoint;\n    pipe.timeout = UINT32_MAX;\n    int32_t returnValue = OH_Usb_SendPipeRequestWithAshmem(&pipe, ashmem);\n    ...",
+    "API information": [
+      {
+        "API": "OH_Usb_SendPipeRequest(&pipe, devMemMap)",
+        "before": "调用OH_Usb_SendPipeRequest和OH_Usb_SendPipeRequestWithAshmem接口时，如传参错误导致中断传输失败，不会上报错误信息。",
+        "after": "调用OH_Usb_SendPipeRequest和OH_Usb_SendPipeRequestWithAshmem接口时，如传参错误导致中断传输失败，会上报相关的错误信息，使得开发者获得接口的真实反馈，提升开发体验。",
+        "API level": "10"
+      },
+      {
+        "API": "OH_Usb_SendPipeRequestWithAshmem(&pipe, ashmem)",
+        "before": "调用OH_Usb_SendPipeRequest和OH_Usb_SendPipeRequestWithAshmem接口时，如传参错误导致中断传输失败，不会上报错误信息。",
+        "after": "调用OH_Usb_SendPipeRequest和OH_Usb_SendPipeRequestWithAshmem接口时，如传参错误导致中断传输失败，会上报相关的错误信息，使得开发者获得接口的真实反馈，提升开发体验。",
+        "API level": "12"
+      }
+    ],
+    "kit": "Driver Development Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6001#SendPipeRequest和SendPipeRequestWithAshmem传入错误参数时，返回值由USB_DDK_SUCCESS变更为USB_DDK_INVALID_PARAMETER"
+  },
+  {
+    "title": "ImageInfo对象mimeType返回值变更",
+    "reason": "该接口为图片信息查询接口，当前返回值与实际不符。当处理raw格式图片时，实际mimeType应返回实际格式。因当前实际解码为raw格式图片的\"previewImage\"或\"JpgFromRaw\"字段，因此错误返回\"image/jpeg\"。当处理icon格式图片时，未使用标准名称返回。",
+    "advice": "图片信息查询接口返回值变更，调用方式无需改变。import { image } from '@kit.ImageKit';\nimport { BusinessError } from '@kit.BasicServicesKit';\nfunction getImageMimeType(context: Context) {\n  //此处'test.dng'仅作示例，请开发者自行替换。否则imageSource会创建失败，导致后续无法正常执行。\n  const path: string = context.filesDir + \"/test.dng\";\n  const imageSourceApi: image.ImageSource = image.createImageSource(path);\n  if (imageSourceApi != undefined) {\n    imageSourceApi.getImageInfo().then((imageInfo: image.ImageInfo) => {\n      console.info(\"Succeeded in obtaining the image mimeType information.\");\n      // 调用方式无需修改，返回值修改后因支持识别实际raw格式，需要将此处判断更新。\n      if (imageInfo.mimeType == \"image/x-adobe-dng\") {\n        console.info(\"Image mimeType is image/x-adobe-dng.\");\n      }\n    }).catch((error: BusinessError) => {\n      console.error(`Failed to obtain the image information. code is ${error.code}, message is ${error.message}`);\n    })\n  }\n}",
+    "API information": [
+      {
+        "API": "ImageInfo.mimeType",
+        "before": "对于不同格式图片返回错误的mimeType：icon格式返回\"image/ico\"，raw格式（dng、cr2、raf、nef、nrw、orf、rw2、pef、srw、arw）返回\"image/jpeg\"",
+        "after": "对于不同格式图片返回正确的mimeType：icon格式返回\"image/x-icon\"，raw格式返回对应的标准mimeType（如dng返回\"image/x-adobe-dng\"，cr2返回\"image/x-canon-cr2\"等）",
+        "API level": "12"
+      }
+    ],
+    "kit": "Image Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6001#ImageInfo对象mimeType返回值变更"
+  },
+  {
+    "title": "@ohos.useriam.userAuth限制应用从后台发起带交互界面的身份认证变更",
+    "reason": "需要限制应用从后台发起带交互界面的身份认证。",
+    "advice": "不涉及从后台调用start()发起身份认证场景，无需适配。如果涉及从后台调用start()发起身份认证，系统应用需要申请系统权限ohos.permission.USER_AUTH_FROM_BACKGROUND；三方应用不能从后台发起身份认证。",
+    "API information": [
+      {
+        "API": "start(): void;",
+        "before": "应用申请了权限ohos.permission.ACCESS_BIOMETRIC，可以从前台和后台调用start()发起身份认证。",
+        "after": "如果需要从后台调用start()发起认证，需要申请系统权限ohos.permission.USER_AUTH_FROM_BACKGROUND。",
+        "API level": "10"
+      }
+    ],
+    "kit": "User Authentication Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6001#@ohos.useriam.userAuth限制应用从后台发起带交互界面的身份认证变更"
+  },
+  {
+    "title": "ptrace syscall操作未被停住的线程由返回0改为返回ESRCH",
+    "reason": "部分外部应用反调试功能预期对未被ptrace停住的线程调用PTRACE_DETACH会返回ESRCH否则会crash，本次修改鸿蒙返回值使其与Linux保持一致，解决此类应用因反调试功能crash的问题。",
+    "advice": "1. 排查代码调用PTRACE_DETACH等request的位置。\n2. 确认调用request前线程是否已被ptrace停住。\n3. 若线程未被停住，则应先通过向被调试线程发送信号来打断被调试线程。\n\n/* 错误用法: 对未进入 PTRACE_STOP 的线程调用 PTRACE_DETACH */\nret = ptrace(PTRACE_CONT, pid, NULL, NULL);\nif (ret < 0) {\nperror(\"PTRACE_CONT\");\nreturn -1;\n}\n\nret = ptrace(PTRACE_DETACH, pid, NULL, NULL);\nif (ret < 0) {\nperror(\"PTRACE_DETACH\");\nreturn -1;\n}\n\n/* 正确用法: 先调用 kill 发送 SIGSTOP 使线程进入 PTRACE_STOP，再对其调用 PTRACE_DETACH */\nret = ptrace(PTRACE_CONT, pid, NULL, NULL);\nif (ret < 0) {\nperror(\"PTRACE_CONT\");\nreturn -1;\n}\n\nkill(pid, SIGSTOP);\nret = waitpid(pid, &status, 0);\nif (ret < 0) {\nperror(\"waitpid\");\nreturn -1;\n}\n\nret = ptrace(PTRACE_DETACH, pid, NULL, NULL);\nif (ret < 0) {\nperror(\"PTRACE_DETACH\");\nreturn -1;\n}",
+    "API information": [
+      {
+        "API": "ptrace(PTRACE_DETACH, pid, NULL, NULL)",
+        "before": "调用ptrace syscall对未被ptrace停住的线程执行PTRACE_DETACH等request会成功执行并返回0",
+        "after": "调用ptrace syscall对未被ptrace停住的线程执行PTRACE_DETACH等request会执行错误并返回ESRCH，导致detach等request执行失败",
+        "API level": "11"
+      }
+    ],
+    "kit": "其他",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6001#ptrace syscall操作未被停住的线程由返回0改为返回ESRCH"
+  },
+  {
+    "title": "限制ptrace接口仅可在开发者调试模式下使用",
+    "reason": "为进一步保障安全隐私，将对非开发者模式，且不具备开发者证书情况下使用ptrace进行应用调试的行为进行限制。",
+    "advice": "三方应用申请开发者证书，使用debug模式编译应用，开启设备开发者模式情况下，调用ptrace接口进行调试。",
+    "API information": [
+      {
+        "API": "sys/ptrace.h",
+        "before": "三方应用可以在任意模式下调用ptrace接口。",
+        "after": "三方应用仅可在设备为开发者模式，且应用使用debug模式编译的情况下调用ptrace接口。",
+        "API level": "不涉及"
+      }
+    ],
+    "kit": "其他",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6001#限制ptrace接口仅可在开发者调试模式下使用"
+  },
+  {
+    "title": "Ability Kit相关公共事件行为变更，增加管控",
+    "reason": "Ability Kit部分公共事件中包含应用信息，需要增加管控措施。",
+    "advice": "如果使用上述公共事件判断应用是否安装，请改用canOpenLink接口来查询应用是否存在。",
+    "API information": [
+      {
+        "API": "COMMON_EVENT_PACKAGE_ADDED",
+        "before": "变更前，系统应用和三方应用都可以监听到相关事件。",
+        "after": "变更后，系统应用可以监听自身应用和其他应用的相关事件，而三方应用只能监听到自身应用的相关事件。",
+        "API level": "9"
+      },
+      {
+        "API": "COMMON_EVENT_PACKAGE_REMOVED",
+        "before": "变更前，系统应用和三方应用都可以监听到相关事件。",
+        "after": "变更后，系统应用可以监听自身应用和其他应用的相关事件，而三方应用只能监听到自身应用的相关事件。",
+        "API level": "9"
+      },
+      {
+        "API": "COMMON_EVENT_PACKAGE_CHANGED",
+        "before": "变更前，系统应用和三方应用都可以监听到相关事件。",
+        "after": "变更后，系统应用可以监听自身应用和其他应用的相关事件，而三方应用只能监听到自身应用的相关事件。",
+        "API level": "9"
+      },
+      {
+        "API": "COMMON_EVENT_PACKAGE_RESTARTED",
+        "before": "变更前，系统应用和三方应用都可以监听到相关事件。",
+        "after": "变更后，系统应用可以监听自身应用和其他应用的相关事件，而三方应用只能监听到自身应用的相关事件。",
+        "API level": "9"
+      },
+      {
+        "API": "COMMON_EVENT_PACKAGE_DATA_CLEARED",
+        "before": "变更前，系统应用和三方应用都可以监听到相关事件。",
+        "after": "变更后，系统应用可以监听自身应用和其他应用的相关事件，而三方应用只能监听到自身应用的相关事件。",
+        "API level": "9"
+      },
+      {
+        "API": "COMMON_EVENT_PACKAGE_CACHE_CLEARED",
+        "before": "变更前，系统应用和三方应用都可以监听到相关事件。",
+        "after": "变更后，系统应用可以监听自身应用和其他应用的相关事件，而三方应用只能监听到自身应用的相关事件。",
+        "API level": "9"
+      },
+      {
+        "API": "COMMON_EVENT_QUICK_FIX_APPLY_RESULT",
+        "before": "变更前，系统应用和三方应用都可以监听到相关事件。",
+        "after": "变更后，系统应用可以监听自身应用和其他应用的相关事件，而三方应用只能监听到自身应用的相关事件。",
+        "API level": "9"
+      }
+    ],
+    "kit": "Ability Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6002#Ability Kit相关公共事件行为变更，增加管控"
+  },
+  {
+    "title": "TreeSet/TreeMap扩容导致比较器丢失问题正向修复",
+    "reason": "使用TreeSet/TreeMap模块的add接口触发扩容时，TreeSet/TreeMap自定义比较器会在扩容后丢失，导致扩容之后进行系统默认排序。",
+    "advice": "行为变更，绝大多数情况不需要开发者进行适配。只有当开发者用到自定义比较器，且将原本错误的结果当成正确的结果进行使用时，需注意TreeSet/TreeMap结果的变化，并按照修复后的结果进行代码适配。",
+    "API information": [
+      {
+        "API": "TreeSet",
+        "before": "对于下述代码，预期结果与实际执行结果不一致，结果出现错误。原因在于扩容后比较器丢失，remove(a1)失败，后续行为异常。",
+        "after": "TaggedTree比较器扩容前后一致，TaggedTree的所有add、remove都用同一个比较规则，输出结果与预期一致。",
+        "API level": "8"
+      },
+      {
+        "API": "TreeMap",
+        "before": "对于下述代码，预期结果与实际执行结果不一致，结果出现错误。原因在于扩容后比较器丢失，remove(a1)失败，后续行为异常。",
+        "after": "TaggedTree比较器扩容前后一致，TaggedTree的所有add、remove都用同一个比较规则，输出结果与预期一致。",
+        "API level": "8"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6002#TreeSet/TreeMap扩容导致比较器丢失问题正向修复"
+  },
+  {
+    "title": "位置控件功能变更",
+    "reason": "从最新的大数据分析，在需要获取位置信息时，大部分应用使用地图picker或者权限弹窗来申请位置权限，仅有极少数应用使用位置控件，该特性的价值有限，经谨慎评估将该特性下架。位置控件已经在API 15版本开始废弃，此次需要将位置控件的接口删除。",
+    "advice": "开发者通过权限弹窗申请用户授权，指导：申请应用权限。",
+    "API information": [
+      {
+        "API": "@internal/component/ets/location_button.d.ts中所有接口",
+        "before": "应用界面上集成位置控件，用户点击位置控件后，应用可获取临时的位置权限。其中，用户首次在应用中使用位置控件时，会弹出确认弹窗请求用户允许或者拒绝。",
+        "after": "1. 位置控件相关的接口从SDK中删除。2. 升级镜像后，存量的应用可以继续使用位置控件功能。位置控件每次被点击后，都会弹出确认弹窗请求用户允许或者拒绝。",
+        "API level": "10"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6002#位置控件功能变更"
+  },
+  {
+    "title": "通用属性drawModifier接口行为变更",
+    "reason": "（1）当drawModifier接口参数从DrawModifier对象变为undefined时，实际生效的仍是原来的DrawModifier对象。开发者无法重置其值，这与通用属性接口的规范不符。（2）当前实现中，若组件设置了drawModifier属性，则默认会在生命周期的布局阶段之后触发重绘。对于绘制内容和尺寸均未发生变化的场景，这将导致多余的重绘，造成性能损耗。因此，调整设置drawModifier的节点的重绘规则，默认仅执行过测量过程的节点才进行重绘。",
+    "advice": "（1）变更前，this.modifier = undefined;不会清除组件上生效的DrawModifier对象，而变更后则会完成清除。因此，若想保持行为不变，需要注释或删除这一行代码。（2）若开发者的自定义绘制内容变化逻辑受到本次变更影响，在受影响属性变化的代码后加入invalidate以主动触发重绘，即可完成适配。具体适配方案可参考下文示例。import { drawing } from '@kit.ArkGraphics2D';class MyFrontDrawModifier extends DrawModifier {  public scaleX: number = 1;  public scaleY: number = 1;  public uiContext: UIContext;  constructor(uiContext: UIContext) {    super();    this.uiContext = uiContext;  }  drawFront(context: DrawContext): void {    const brush = new drawing.Brush();    brush.setColor({      alpha: 255,      red: 0,      green: 0,      blue: 255    });    context.canvas.attachBrush(brush);    const halfWidth = context.size.width / 2;    const halfHeight = context.size.width / 2;    const radiusScale = (this.scaleX + this.scaleY) / 2;    context.canvas.drawCircle(this.uiContext.vp2px(halfWidth), this.uiContext.vp2px(halfHeight), this.uiContext.vp2px(20 * radiusScale));  }}@Entry@Componentstruct DrawModifierExample {  @State public modifierToBeCleared: DrawModifier | undefined = new MyFrontDrawModifier(this.getUIContext());  public modifierToBeChanged: MyFrontDrawModifier = new MyFrontDrawModifier(this.getUIContext());  @State public testWidth: number = 100;  build() {    Column() {      Button(\"clearModifier\").onClick(() => {        // 变更前：下面代码不生效，Row组件仍旧绑定原本的modifier        this.modifierToBeCleared = undefined;        // 规避方法：变更前若想清空Text组件的自定义绘制效果，可将其绑定的变量变为基类对象        this.modifierToBeCleared = new DrawModifier();        // 变更后：若开发者期望行为和变更前保持一致，即下面代码不生效的话，只需要注释掉这一行即可        // this.modifierToBeCleared = undefined;      })      Column() {        Row()          .width(100)          .height(100)          .margin(10)          .backgroundColor(Color.Gray)          .drawModifier(this.modifierToBeCleared)      }      .margin({ bottom: 50 })      Button('changeModifier')        .onClick(() => {          this.testWidth++;          this.modifierToBeChanged.scaleX += 0.1;          this.modifierToBeChanged.scaleY += 0.1;          // 变更前自动更新，变更后需要手动调用invalidate方法适配          this.modifierToBeChanged?.invalidate();        })      Column() {        Row()          .width(100)          .height(100)          .margin(10)          .backgroundColor(Color.Gray)          .drawModifier(this.modifierToBeChanged)        Row() {          Text(\"hello world\")            .width(this.testWidth)            .height(100)        }      }      .width(300)      .height(300)    }  }}",
+    "API information": [
+      {
+        "API": "drawModifier",
+        "before": "（1）drawModifier接口参数从DrawModifier对象变为undefined后，生效的仍旧是原来的DrawModifier对象。（2）任何组件，如果设置了drawModifier属性，无论是否跳过测量（尺寸是否发生变化），都会触发重绘。",
+        "after": "（1）drawModifier接口参数从DrawModifier对象变为undefined后，会将原来设置的值重置为undefined。（2）任何组件，如果设置了drawModifier属性，当其未跳过测量（尺寸可能发生变化）时，就会触发重绘。",
+        "API level": "12"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6002#通用属性drawModifier接口行为变更"
+  },
+  {
+    "title": "半模态SIDE侧边样式新增避让软键盘能力",
+    "reason": "bindSheet半模态弹窗侧边样式默认支持避让软键盘，提升易用性。",
+    "advice": "默认行为变更，当半模态样式指定为SheetType的SIDE侧边样式时，若开发者期望自定义避让软键盘，则需要设置bindSheet的属性keyboardAvoidMode = SheetKeyboardAvoidMode.NONE。若开发者期望采用半模态控件自带的避让软键盘能力，则可以设置bindSheet的属性keyboardAvoidMode = SheetKeyboardAvoidMode的其他枚举值，或者不设置属性keyboardAvoidMode，采用默认值。",
+    "API information": [
+      {
+        "API": "bindSheet的keyboardAvoidMode属性",
+        "before": "当半模态样式指定为SheetType的SIDE侧边样式时，bindSheet的属性keyboardAvoidMode设置为SheetKeyboardAvoidMode的避让软键盘方式无效，半模态默认不避让软键盘，需要开发者自定义避让软键盘。",
+        "after": "当半模态样式指定为SheetType的SIDE侧边样式时，bindSheet的属性keyboardAvoidMode设置为SheetKeyboardAvoidMode的避让软键盘方式将生效，半模态支持避让软键盘，默认值为SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL。若开发者希望自定义避让软键盘，则需设置属性keyboardAvoidMode = SheetKeyboardAvoidMode.NONE。",
+        "API level": "10"
+      },
+      {
+        "API": "SheetType的SIDE半模态侧边样式",
+        "before": "当半模态样式指定为SheetType的SIDE侧边样式时，bindSheet的属性keyboardAvoidMode设置为SheetKeyboardAvoidMode的避让软键盘方式无效，半模态默认不避让软键盘，需要开发者自定义避让软键盘。",
+        "after": "当半模态样式指定为SheetType的SIDE侧边样式时，bindSheet的属性keyboardAvoidMode设置为SheetKeyboardAvoidMode的避让软键盘方式将生效，半模态支持避让软键盘，默认值为SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL。若开发者希望自定义避让软键盘，则需设置属性keyboardAvoidMode = SheetKeyboardAvoidMode.NONE。",
+        "API level": "11"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6002#半模态SIDE侧边样式新增避让软键盘能力"
+  },
+  {
+    "title": "CanvasRenderer的font接口支持自定义字体行为变更",
+    "reason": "增强基础能力，CanvasRenderer的font接口支持设置自定义字体。",
+    "advice": "变更后，CanvasRenderer的font接口设置自定义字体生效。若需保持变更前的默认字体行为，可以不设置自定义字体。",
+    "API information": [
+      {
+        "API": "CanvasRenderingContext2D.font",
+        "before": "CanvasRenderer的font接口设置自定义字体不生效，绘制字体显示为默认字体",
+        "after": "CanvasRenderer的font接口设置自定义字体生效，绘制字体显示为自定义字体",
+        "API level": "8"
+      },
+      {
+        "API": "OffscreenCanvasRenderingContext2D.font",
+        "before": "CanvasRenderer的font接口设置自定义字体不生效，绘制字体显示为默认字体",
+        "after": "CanvasRenderer的font接口设置自定义字体生效，绘制字体显示为自定义字体",
+        "API level": "8"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6002#CanvasRenderer的font接口支持自定义字体行为变更"
+  },
+  {
+    "title": "去除保存控件系统提示弹框变更",
+    "reason": "当前，保存控件支持自定义UI样式。应用选择使用自定义UI，当用户点击保存控件，成功保存媒体库文件时，系统将弹出系统弹框提示用户。在开发过程中，开发者可以调用指定API调整该系统弹框的位置。保存控件系统提示弹框：经评估，强制弹出系统弹框会与应用内已有弹框冲突，体验不够友好，系统将取消该系统强制弹框的行为。",
+    "advice": "取消对设置系统提示位置接口tipPosition的调用，否则会导致编译和运行失败。",
+    "API information": [
+      {
+        "API": "SaveButtonAttribute.tipPosition(position: SaveButtonTipPosition)",
+        "before": "当开发者需要自定义保存控件的图标和文本时，或者保存控件不满足约束与限制，点击保存控件时会弹出系统提示弹框。开发者可以使用tipPosition接口设置保存控件系统提示弹框展示在屏幕上的位置。",
+        "after": "保存控件被点击后不会弹出系统提示弹框。开发者无法调用系统提示弹框的位置设置接口tipPosition。应用可根据自身UX设计，自行选择是否实现应用内保存提示。",
+        "API level": "20"
+      },
+      {
+        "API": "SaveButtonTipPosition.ABOVE_BOTTOM",
+        "before": "当开发者需要自定义保存控件的图标和文本时，或者保存控件不满足约束与限制，点击保存控件时会弹出系统提示弹框。开发者可以使用tipPosition接口设置保存控件系统提示弹框展示在屏幕上的位置。",
+        "after": "保存控件被点击后不会弹出系统提示弹框。开发者无法调用系统提示弹框的位置设置接口tipPosition。应用可根据自身UX设计，自行选择是否实现应用内保存提示。",
+        "API level": "20"
+      },
+      {
+        "API": "SaveButtonTipPosition.BELOW_TOP",
+        "before": "当开发者需要自定义保存控件的图标和文本时，或者保存控件不满足约束与限制，点击保存控件时会弹出系统提示弹框。开发者可以使用tipPosition接口设置保存控件系统提示弹框展示在屏幕上的位置。",
+        "after": "保存控件被点击后不会弹出系统提示弹框。开发者无法调用系统提示弹框的位置设置接口tipPosition。应用可根据自身UX设计，自行选择是否实现应用内保存提示。",
+        "API level": "20"
+      }
+    ],
+    "kit": "ArkUI",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6002#去除保存控件系统提示弹框变更"
+  },
+  {
+    "title": "zlib.unzipFile和zlib.decompressFile解压文件接口变更",
+    "reason": "解压文件时，针对格式有误的压缩包进行拦截，避免解压之后的文件不符合预期。",
+    "advice": "调用zlib.unzipFile和zlib.decompressFile接口时，需要捕获接口异常，根据返回的错误码进行处理，检查传入的压缩包是否有误。",
+    "API information": [
+      {
+        "API": "zlib.unzipFile",
+        "before": "对于格式有误的压缩包能够正常解压成功，但解压出来的内容不符合预期。",
+        "after": "对于格式有误的压缩包会解压失败，抛出文件格式有误的错误码。",
+        "API level": "9"
+      },
+      {
+        "API": "zlib.decompressFile",
+        "before": "对于格式有误的压缩包能够正常解压成功，但解压出来的内容不符合预期。",
+        "after": "对于格式有误的压缩包会解压失败，抛出文件格式有误的错误码。",
+        "API level": "9"
+      }
+    ],
+    "kit": "Basic Services Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6002#zlib.unzipFile和zlib.decompressFile解压文件接口变更"
+  },
+  {
+    "title": "retrieval.VectorQuery接口value字段变更为可选",
+    "reason": "支持在检索接口中，自动将query生成向量。",
+    "advice": "前提：该接口的上级节点为RecallCondition，如果传入了RecallCondition，则认为需要进行向量检索，此时就需要开发者在value接口传入query向量，或系统生成query向量，用于检索。\n\n情况1：如果开发者正常填入value字段：则不需适配。\n\n情况2：如果开发者未填入该字段：变更前，将该字段作为入参的方法会报错，完全无法正常使用；变更后，会自动生成向量并正常执行检索。\n\n情况3：使用retrieval.VectorQuery接口的value属性，对新定义的变量赋值，需要做如下修改：\n\nlet floatArray = new Float32Array([0.1, 0.2]);\nlet vectorQuery:retrieval.VectorQuery = {\n  column:\"keywords\",\n  value:floatArray,\n  similarityThreshold:0.35\n}\n\nlet value1:Float32Array = vectorQuery.value;               // 错误写法：value变更为可选字段后，编译报错\nlet value2:Float32Array | undefined = vectorQuery.value;   // 正确写法",
+    "API information": [
+      {
+        "API": "retrieval.VectorQuery.value",
+        "before": "必选参数改为可选参数，未适配应用编译会报错。将该字段作为入参的方法会报错，完全无法正常使用",
+        "after": "会自动生成向量并正常执行检索",
+        "API level": "6.0.0(20)"
+      }
+    ],
+    "kit": "Data Augmentation Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6002#retrieval.VectorQuery接口value字段变更为可选"
+  },
+  {
+    "title": "libc++ condition_variable::wait_for接口变更",
+    "reason": "变更前，libc++库condition_variable::wait_for接口使用系统墙上时间，受到修改系统时间的影响，和开发者预期不符合。",
+    "advice": "libc++库以二进制的形式发布在NDK中（libc++_shared.so）。condition_variable::wait_for接口原型未变，只是实现和C++标准、安卓、iOS、Windows等平台保持一致，开发者更新NDK后重新编译应用即可。",
+    "API information": [
+      {
+        "API": "condition_variable::wait_for(unique_lock<mutex>& __lk, const chrono::duration<_Rep, _Period>& __d)",
+        "before": "libc++库condition_variable::wait_for接口使用系统墙上时间，受修改系统时间影响；当系统当前时间加上接口入参需要等待的时间超过特定值（0x59682F000000E941），condition_variable::wait_for接口会立即返回。",
+        "after": "libc++库condition_variable::wait_for接口使用单调递增时间，不受修改系统时间影响。",
+        "API level": "9"
+      }
+    ],
+    "kit": "NDK开发",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6002#libc++ condition_variable::wait_for接口变更"
+  },
+  {
+    "title": "on('dataReceive')接口新增必填参数capabilities",
+    "reason": "若应用在PC/2in1侧接入了沙箱接收，手机到PC/2in1碰一碰会将手机侧分享的所有数据都给到应用，考虑到不同应用能处理的数据类型存在差异。为防止手机侧分享的数据在PC/2in1侧应用无法处理带来的用户体验问题，针对PC/2in1侧沙箱接收的接口做出调整。RecvCapabilityRegistry新增必填参数capabilities，需应用配置支持的数据类型及最大数量。",
+    "advice": "新增必填参数capabilities，应用接入沙箱接收能力时，需配置支持接收的数据类型及最大数量。\n\nimport { uniformTypeDescriptor as utd } from '@kit.ArkData';\nimport { systemShare, harmonyShare } from '@kit.ShareKit';\nimport { common } from '@kit.AbilityKit';\n\n@Component\nexport default struct Index {\n  aboutToAppear(): void {\n    let capabilityRegistry: harmonyShare.RecvCapabilityRegistry = {\n      windowId: 999, // 此值仅为示例 实际使用时请替换正确的windowId\n      capabilities: [{\n        utd: utd.UniformDataType.IMAGE, // 仅可接收图片类型文件\n        maxSupportedCount: 1, // 最大可接收1个文件\n      }]\n    }\n    // 注册沙箱接收'dataReceive'监听事件\n    harmonyShare.on('dataReceive', capabilityRegistry, (receivableTarget: harmonyShare.ReceivableTarget) => {\n      let uiContext: UIContext = this.getUIContext();\n      let context = uiContext.getHostContext() as common.UIAbilityContext;\n      receivableTarget.receive(context.filesDir, {\n        // 此路径仅为示例 使用时请替换实际路径\n        onDataReceived: (sharedData: systemShare.SharedData) => {\n          let sharedRecords = sharedData.getRecords();\n          sharedRecords.forEach((record: systemShare.SharedRecord) => {\n            // 处理分享数据\n          });\n        },\n        onResult(resultCode: harmonyShare.ShareResultCode) {\n          if (resultCode === harmonyShare.ShareResultCode.SHARE_SUCCESS) {\n            // To do things.\n          }\n        }\n      });\n    });\n  }\n\n  aboutToDisappear(): void {\n    let capabilityRegistry: harmonyShare.RecvCapabilityRegistry = {\n      windowId: 999, // 此值仅为示例 实际使用时请替换正确的windowId\n      capabilities: [{\n        utd: utd.UniformDataType.IMAGE,\n        maxSupportedCount: 1,\n      }]\n    }\n    // 解除沙箱接收'dataReceive'监听事件\n    harmonyShare.off('dataReceive', capabilityRegistry);\n  }\n\n  build() {\n  }\n}",
+    "API information": [
+      {
+        "API": "on('dataReceive', capabilityRegistry: harmonyShare.RecvCapabilityRegistry)",
+        "before": "沙箱接收注册接口没有必填参数capabilities",
+        "after": "沙箱接收注册接口新增必填参数capabilities",
+        "API level": "6.0.0(20)"
+      },
+      {
+        "API": "off('dataReceive', capabilityRegistry: harmonyShare.RecvCapabilityRegistry)",
+        "before": "沙箱接收注册接口没有必填参数capabilities",
+        "after": "沙箱接收注册接口新增必填参数capabilities",
+        "API level": "6.0.0(20)"
+      }
+    ],
+    "kit": "Share Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6002#on('dataReceive')接口新增必填参数capabilities"
+  },
+  {
+    "title": "Car Kit接口新增801、1003810001、1003810002错误码",
+    "reason": "当传入无效入参或在不支持的设备调接口时，通过相关错误码告知开发者接口调用失败的原因，方便开发者定位问题。",
+    "advice": "目前已接入的应用调用接口时可能未捕获异常，或已捕获异常但未对新增的错误码进行处理。应用调用上述接口时需捕获异常，并且按需处理错误码。\n\n以调用导航类接口updateNavigationStatus为例：\n\nimport { navigationInfoMgr } from '@kit.CarKit';\nimport { hilog } from '@kit.PerformanceAnalysisKit';\n\n// 定义导航状态属性\nlet navigationStatus: navigationInfoMgr.NavigationStatus = {/* 按需设置导航数据*/};\n\ntry {\n  // 获取 NavigationController\n  let naviInfoController: navigationInfoMgr.NavigationController = navigationInfoMgr.getNavigationController();\n  naviInfoController.updateNavigationStatus(navigationStatus);\n} catch (e) {\n  hilog.error(0x0000, 'testTag', `update navigation status error, error code: ${e.code}`);\n  // 捕获接口调用异常时的错误码并做相应处理\n  if (e.code === 801) {\n   // 按需处理801错误码\n } else if (e.code === 1003810001) {\n   // 按需处理1003810001错误码\n } else if (e.code === 1003810002) {\n   // 按需处理1003810002错误码\n }\n}",
+    "API information": [
+      {
+        "API": "getNavigationController()",
+        "before": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，应用运行正常",
+        "after": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，所调用的接口在传入非法参数会抛出1003810001或者1003810002错误码，在不支持的设备上调用会抛出801错误码，会导致应用运行时发生崩溃",
+        "API level": "4.1.0(11)"
+      },
+      {
+        "API": "updateNavigationStatus()",
+        "before": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，应用运行正常",
+        "after": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，所调用的接口在传入非法参数会抛出1003810001或者1003810002错误码，在不支持的设备上调用会抛出801错误码，会导致应用运行时发生崩溃",
+        "API level": "4.1.0(11)"
+      },
+      {
+        "API": "updateNavigationMetadata()",
+        "before": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，应用运行正常",
+        "after": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，所调用的接口在传入非法参数会抛出1003810001或者1003810002错误码，在不支持的设备上调用会抛出801错误码，会导致应用运行时发生崩溃",
+        "API level": "4.1.0(11)"
+      },
+      {
+        "API": "registerSystemNavigationListener()",
+        "before": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，应用运行正常",
+        "after": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，所调用的接口在传入非法参数会抛出1003810001或者1003810002错误码，在不支持的设备上调用会抛出801错误码，会导致应用运行时发生崩溃",
+        "API level": "4.1.0(11)"
+      },
+      {
+        "API": "unregisterSystemNavigationListener()",
+        "before": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，应用运行正常",
+        "after": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，所调用的接口在传入非法参数会抛出1003810001或者1003810002错误码，在不支持的设备上调用会抛出801错误码，会导致应用运行时发生崩溃",
+        "API level": "4.1.0(11)"
+      },
+      {
+        "API": "getSmartMobilityAwareness()",
+        "before": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，应用运行正常",
+        "after": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，所调用的接口在传入非法参数会抛出1003810001或者1003810002错误码，在不支持的设备上调用会抛出801错误码，会导致应用运行时发生崩溃",
+        "API level": "5.0.0(12)"
+      },
+      {
+        "API": "on(type: 'smartMobilityEvent')",
+        "before": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，应用运行正常",
+        "after": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，所调用的接口在传入非法参数会抛出1003810001或者1003810002错误码，在不支持的设备上调用会抛出801错误码，会导致应用运行时发生崩溃",
+        "API level": "5.0.0(12)"
+      },
+      {
+        "API": "off(type: 'smartMobilityEvent')",
+        "before": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，应用运行正常",
+        "after": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，所调用的接口在传入非法参数会抛出1003810001或者1003810002错误码，在不支持的设备上调用会抛出801错误码，会导致应用运行时发生崩溃",
+        "API level": "5.0.0(12)"
+      },
+      {
+        "API": "getSmartMobilityEvent()",
+        "before": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，应用运行正常",
+        "after": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，所调用的接口在传入非法参数会抛出1003810001或者1003810002错误码，在不支持的设备上调用会抛出801错误码，会导致应用运行时发生崩溃",
+        "API level": "5.0.0(12)"
+      },
+      {
+        "API": "on(type: 'smartMobilityStatus')",
+        "before": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，应用运行正常",
+        "after": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，所调用的接口在传入非法参数会抛出1003810001或者1003810002错误码，在不支持的设备上调用会抛出801错误码，会导致应用运行时发生崩溃",
+        "API level": "5.0.0(12)"
+      },
+      {
+        "API": "off(type: 'smartMobilityStatus')",
+        "before": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，应用运行正常",
+        "after": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，所调用的接口在传入非法参数会抛出1003810001或者1003810002错误码，在不支持的设备上调用会抛出801错误码，会导致应用运行时发生崩溃",
+        "API level": "5.0.0(12)"
+      },
+      {
+        "API": "getSmartMobilityStatus()",
+        "before": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，应用运行正常",
+        "after": "应用调用本次涉及修改的接口时，未使用try-catch捕获接口抛出的异常，所调用的接口在传入非法参数会抛出1003810001或者1003810002错误码，在不支持的设备上调用会抛出801错误码，会导致应用运行时发生崩溃",
+        "API level": "5.0.0(12)"
+      }
+    ],
+    "kit": "Car Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6003#Car Kit接口新增801、1003810001、1003810002错误码"
+  },
+  {
+    "title": "rag.streamRun接口思考过程输出变更",
+    "reason": "思考中输出内容优化。",
+    "advice": "前提：开发者调用该接口时，rag.streamRun第二个参数config配置中，配置了THOUGHT。情况1、如果开发者未在config中配置THOUGHT：不需要适配。情况2、如果开发者在config中配置了THOUGHT，未解析思考内容，且未使用固定时间进行界面等待效果：不需要适配。情况3、如果开发者在config中配置了THOUGHT，解析了思考中的具体内容，或者使用固定时间进行界面等待效果：推荐如下修改进行适配：const answerTypes: Array<rag.StreamType> = [rag.StreamType.THOUGHT, rag.StreamType.REFERENCE, rag.StreamType.ANSWER];await session.streamRun('question', { answerTypes }, (err: BusinessError, stream: rag.Stream) => {  if (err) {    hilog.error(0, TAG, 'errCode: ' + err.code + ', errMessage: ' + err.message);    return;  }  hilog.debug(0, TAG, `stream: ${JSON.stringify(stream)}`);  // 根据stream.type判断当前输出的数据类型，界面变化根据当前拿到的stream.type来刷新，不推荐解析固定输出内容以及等待固定时间处理界面变化。  if (stream.type == rag.StreamType.THOUGHT) {    // 输出的思考内容，自行选择处理方式  } else if (stream.type == rag.StreamType.REFERENCE) {    // 检索到的原始数据，自行选择处理方式  } else if (stream.type == rag.StreamType.ANSWER) {    // 输出的最终答案，自行选择处理方式  } else {    // 其他异常场景，自行选择处理方式  }});",
+    "API information": [
+      {
+        "API": "rag.streamRun接口回调函数输出",
+        "before": "思考内容输出固定语句\"正在思考中，请稍后...\"。提问后，使用模型预处理问题的模型首token返回后，输出思考内容。",
+        "after": "输出正式思考过程数据，根据问题动态变化。提问后立即开始输出思考内容。",
+        "API level": "6.0.0(20)"
+      }
+    ],
+    "kit": "Data Augmentation Kit",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6003#rag.streamRun接口思考过程输出变更"
+  },
+  {
+    "title": "禁止在编译产物为JS的HAR包中使用注解",
+    "reason": "应用开发中，在release模式下构建源码HAR，并同时开启混淆时，由于编译产物为JS文件，而在JS中没有注解的实现机制，因此会在编译过程中被移除，导致无法通过注解实现AOP插桩。为避免因此引起的功能异常，禁止在JS HAR(编译产物中存在JS的HAR包)中使用注解。",
+    "advice": "删除JS HAR中的注解声明和调用，或者重新编译成其他形态的HAR包，例如字节码HAR。",
+    "API information": [
+      {
+        "API": "不涉及",
+        "before": "构建JS HAR时，若代码中存在注解，编译不会报错。",
+        "after": "构建JS HAR时，若代码中存在注解，编译会报错。",
+        "API level": "不涉及"
+      }
+    ],
+    "kit": "ArkTS",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-6004#禁止在编译产物为JS的HAR包中使用注解"
+  }
+]

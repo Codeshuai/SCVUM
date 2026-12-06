@@ -1,0 +1,5812 @@
+,API,Input code,Ground-truth
+0,getKeyboardAvoidMode(),"
+import { KeyboardAvoidMode } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct KeyboardAvoidModeAdapter {
+  @State modeInfo: string = 'unknown';
+  @State keyboardAvoidMode: string = '';
+
+  aboutToAppear(): void {
+    const context = this.getUIContext();
+    // 旧版接口返回字符串
+    const mode: string = context.getKeyboardAvoidMode();
+    this.keyboardAvoidMode = mode;
+    if (mode === 'OFFSET') {
+      this.modeInfo = '当前模式为OFFSET，需要调整布局';
+    } else if (mode === 'RESIZE') {
+      this.modeInfo = '当前模式为RESIZE，调整窗口大小';
+    } else {
+      this.modeInfo = '当前模式未知';
+    }
+  }
+
+  build() {
+    Column({ space: 16 }) {
+      Text(`KeyboardAvoidMode: ${this.keyboardAvoidMode}`)
+        .fontSize(18)
+        .fontColor(Color.Black)
+      Text(this.modeInfo)
+        .fontSize(16)
+        .fontColor(Color.Gray)
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
+    .backgroundColor('#F1F3F5')
+  }
+}
+
+","
+import { KeyboardAvoidMode } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct KeyboardAvoidModeAdapter {
+  @State modeInfo: string = 'unknown';
+  @State keyboardAvoidMode: number = -1;
+
+  aboutToAppear(): void {
+    const context = this.getUIContext();
+    // 修改：getKeyboardAvoidMode返回值由字符串变更为KeyboardAvoidMode枚举，这里使用枚举值比较
+    const mode: KeyboardAvoidMode = context.getKeyboardAvoidMode();
+    this.keyboardAvoidMode = mode as number;
+    if (mode === KeyboardAvoidMode.OFFSET) {
+      this.modeInfo = '当前模式为OFFSET，需要调整布局';
+    } else if (mode === KeyboardAvoidMode.RESIZE) {
+      this.modeInfo = '当前模式为RESIZE，调整窗口大小';
+    } else {
+      this.modeInfo = '当前模式未知';
+    }
+  }
+
+  build() {
+    Column({ space: 16 }) {
+      Text(`KeyboardAvoidMode: ${this.keyboardAvoidMode}`)
+        .fontSize(18)
+        .fontColor(Color.Black)
+      Text(this.modeInfo)
+        .fontSize(16)
+        .fontColor(Color.Gray)
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
+    .backgroundColor('#F1F3F5')
+  }
+}
+
+"
+1,getKeyboardAvoidMode(),"
+
+// Before change
+@Entry
+@Component
+struct KeyboardAvoidModeNoAdapter {
+  @State modeDescription: string = 'init';
+
+  aboutToAppear(): void {
+    const mode = this.getUIContext().getKeyboardAvoidMode();
+    // 仅记录获取到的值，不依赖具体类型
+    this.modeDescription = `Keyboard avoid mode value: ${JSON.stringify(mode)}`;
+  }
+
+  build() {
+    Column() {
+      Text(this.modeDescription)
+        .fontSize(20)
+        .fontColor(Color.Black)
+      Text('当前代码无需适配')
+        .fontSize(16)
+        .fontColor(Color.Gray)
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
+    .backgroundColor('#FFFFFF')
+  }
+}
+
+","
+@Entry
+@Component
+struct KeyboardAvoidModeNoAdapter {
+  @State modeDescription: string = 'init';
+
+  aboutToAppear(): void {
+    const mode = this.getUIContext().getKeyboardAvoidMode();
+    // 仅记录获取到的值，不依赖具体类型，因此接口返回值变化不影响本场景
+    this.modeDescription = `Keyboard avoid mode value: ${JSON.stringify(mode)}`;
+  }
+
+  build() {
+    Column() {
+      Text(this.modeDescription)
+        .fontSize(20)
+        .fontColor(Color.Black)
+      Text('当前代码无需适配')
+        .fontSize(16)
+        .fontColor(Color.Gray)
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
+    .backgroundColor('#FFFFFF')
+  }
+}
+"
+2,renderFit,"
+import { XComponent, RenderFit } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct RenderFitDemo {
+  build() {
+    Column() {
+      XComponent({
+        id: 'xcomponent',
+        type: 'surface',
+        libraryname: 'native'
+      })
+      .width('100%')
+      .height('100%')
+      .renderFit(RenderFit.FILL)
+      .position({ x: 10, y: 10 }) // 之前因显示异常，通过偏移补偿视觉效果
+      .backgroundColor(Color.Gray)
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+","
+import { XComponent, RenderFit } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct RenderFitDemo {
+  build() {
+    Column() {
+      XComponent({
+        id: 'xcomponent',
+        type: 'surface',
+        libraryname: 'native'
+      })
+      .width('100%')
+      .height('100%')
+      .renderFit(RenderFit.FILL)
+      // 修改：移除了因显示异常而添加的偏移补偿，现在renderFit.FILL可以正确铺满
+      // .position({ x: 10, y: 10 })
+      .backgroundColor(Color.Gray)
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+3,renderFit,"
+// Before change
+import { XComponent, RenderFit } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct RenderFitContainDemo {
+  build() {
+    Stack() {
+      XComponent({
+        id: 'xcomponent_contain',
+        type: 'surface',
+        libraryname: 'native'
+      })
+      .width('80%')
+      .height('80%')
+      .renderFit(RenderFit.CONTAIN)
+      .backgroundColor(Color.Blue)
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+","
+import { XComponent, RenderFit } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct RenderFitContainDemo {
+  build() {
+    Stack() {
+      XComponent({
+        id: 'xcomponent_contain',
+        type: 'surface',
+        libraryname: 'native'
+      })
+      .width('80%')
+      .height('80%')
+      .renderFit(RenderFit.CONTAIN)
+      .backgroundColor(Color.Blue)
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+4,moveTo,"
+@Component
+struct CanvasMoveToBefore {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          // 绘制背景矩形
+          this.ctx.fillStyle = '#00ff00'
+          this.ctx.fillRect(0, 0, 200, 200)
+          // 开始绘制路径
+          this.ctx.beginPath()
+          this.ctx.moveTo(20, 20)
+          this.ctx.lineTo(180, 20)
+          this.ctx.lineTo(180, 180)
+          this.ctx.lineTo(20, 180)
+          this.ctx.closePath()
+          this.ctx.strokeStyle = '#ff0000'
+          // 传入NaN，旧行为：整个路径不绘制
+          this.ctx.moveTo(NaN, NaN)
+          this.ctx.stroke()
+        })
+    }
+  }
+}
+","
+@Component
+struct CanvasMoveToAfter {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          // 绘制背景矩形
+          this.ctx.fillStyle = '#00ff00'
+          this.ctx.fillRect(0, 0, 200, 200)
+          // 开始绘制路径
+          this.ctx.beginPath()
+          this.ctx.moveTo(20, 20)
+          this.ctx.lineTo(180, 20)
+          this.ctx.lineTo(180, 180)
+          this.ctx.lineTo(20, 180)
+          this.ctx.closePath()
+          this.ctx.strokeStyle = '#ff0000'
+          // 定义坐标变量
+          let x: number = NaN
+          let y: number = NaN
+          // 修改：修改原因：适配新行为，若参数无效则清空路径，避免之前路径被意外绘制
+          if (Number.isNaN(x) || Number.isNaN(y) || !Number.isFinite(x) || !Number.isFinite(y)) {
+            this.ctx.beginPath()
+          } else {
+            this.ctx.moveTo(x, y)
+          }
+          this.ctx.stroke()
+        })
+    }
+  }
+}
+"
+5,moveTo,"
+// Before change
+@Component
+struct CanvasNormalBefore {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          // 设置线条样式
+          this.ctx.strokeStyle = '#ff00ff'
+          this.ctx.lineWidth = 3
+          // 开始路径
+          this.ctx.beginPath()
+          // 定义起点坐标
+          let startX: number = 30
+          let startY: number = 30
+          // 移动到起点
+          this.ctx.moveTo(startX, startY)
+          // 绘制线条
+          this.ctx.lineTo(170, 30)
+          this.ctx.lineTo(100, 170)
+          // 闭合路径
+          this.ctx.closePath()
+          // 描边
+          this.ctx.stroke()
+        })
+    }
+  }
+}
+","
+@Component
+struct CanvasNormalAfter {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          // 设置线条样式
+          this.ctx.strokeStyle = '#ff00ff'
+          this.ctx.lineWidth = 3
+          // 开始路径
+          this.ctx.beginPath()
+          // 定义起点坐标
+          let startX: number = 30
+          let startY: number = 30
+          // 移动到起点
+          this.ctx.moveTo(startX, startY)
+          // 绘制线条
+          this.ctx.lineTo(170, 30)
+          this.ctx.lineTo(100, 170)
+          // 闭合路径
+          this.ctx.closePath()
+          // 描边
+          this.ctx.stroke()
+        })
+    }
+  }
+}
+"
+6,lineTo,"
+@Entry
+@Component
+struct CanvasNanBefore {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+  private badX: number = NaN
+  private badY: number = 100
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .backgroundColor(Color.White)
+        .onReady(() => {
+          // 设置线条样式
+          this.context.lineWidth = 2
+          this.context.strokeStyle = '#0000FF'
+          this.context.beginPath()
+          this.context.moveTo(50, 50)
+          // 此处lineTo参数为NaN，导致整个路径无法绘制
+          this.context.lineTo(this.badX, this.badY)
+          this.context.lineTo(100, 200)
+          this.context.stroke()
+        })
+    }
+  }
+}
+","
+@Entry
+@Component
+struct CanvasNanAfter {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+  private badX: number = NaN
+  private badY: number = 100
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .backgroundColor(Color.White)
+        .onReady(() => {
+          this.context.lineWidth = 2
+          this.context.strokeStyle = '#0000FF'
+          this.context.beginPath()
+          this.context.moveTo(50, 50)
+          let x = this.badX
+          let y = this.badY
+          // 修改：检查坐标参数，避免NaN或Infinity导致后续绘制方法失效
+          if (!isNaN(x) && isFinite(x) && !isNaN(y) && isFinite(y)) {
+            this.context.lineTo(x, y)
+          }
+          this.context.lineTo(100, 200)
+          this.context.stroke()
+        })
+    }
+  }
+}
+"
+7,lineTo,"
+// Before change
+@Entry
+@Component
+struct CanvasNormal {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .backgroundColor(Color.White)
+        .onReady(() => {
+          this.context.lineWidth = 3
+          this.context.strokeStyle = '#FF0000'
+          this.context.beginPath()
+          this.context.moveTo(50, 50)
+          this.context.lineTo(150, 100)
+          this.context.lineTo(200, 200)
+          this.context.stroke()
+        })
+    }
+  }
+}
+","
+@Entry
+@Component
+struct CanvasNormal {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .backgroundColor(Color.White)
+        .onReady(() => {
+          this.context.lineWidth = 3
+          this.context.strokeStyle = '#FF0000'
+          this.context.beginPath()
+          this.context.moveTo(50, 50)
+          this.context.lineTo(150, 100)
+          this.context.lineTo(200, 200)
+          this.context.stroke()
+        })
+    }
+  }
+}
+"
+8,bezierCurveTo,"
+@Entry
+@Component
+struct NeedAdaptCanvas {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  draw() {
+    // 模拟数据源，可能产生NaN
+    let cp1x: number = 0 / 0  // NaN
+    let cp1y: number = 100
+    let cp2x: number = 200
+    let cp2y: number = 100
+    let x: number = 300
+    let y: number = 200
+
+    this.ctx.beginPath()
+    this.ctx.moveTo(10, 10)
+    // 传入NaN，变更前整个路径无法绘制，后续lineTo不执行绘制
+    this.ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x, y)
+    this.ctx.lineTo(400, 400)
+    this.ctx.stroke()
+  }
+}
+","
+@Entry
+@Component
+struct NeedAdaptCanvas {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  draw() {
+    let cp1x: number = 0 / 0  // NaN
+    let cp1y: number = 100
+    let cp2x: number = 200
+    let cp2y: number = 100
+    let x: number = 300
+    let y: number = 200
+
+    this.ctx.beginPath()
+    this.ctx.moveTo(10, 10)
+    // 修改：检测到参数为NaN或Infinity时跳过bezierCurveTo避免影响其他路径绘制
+    if (Number.isFinite(cp1x) && Number.isFinite(cp1y) && Number.isFinite(cp2x) && Number.isFinite(cp2y) && Number.isFinite(x) && Number.isFinite(y)) {
+      this.ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x, y)
+    } else {
+      // 参数无效，跳过该方法，保持路径不变
+    }
+    this.ctx.lineTo(400, 400)
+    this.ctx.stroke()
+  }
+}
+"
+9,bezierCurveTo,"
+// Before change
+@Entry
+@Component
+struct NoAdaptCanvas {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  draw() {
+    // 所有参数有效，无NaN或Infinity，行为不变，无需适配
+    let cp1x: number = 100
+    let cp1y: number = 100
+    let cp2x: number = 200
+    let cp2y: number = 100
+    let x: number = 300
+    let y: number = 200
+
+    this.ctx.beginPath()
+    this.ctx.moveTo(10, 10)
+    this.ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x, y)
+    this.ctx.lineTo(400, 400)
+    this.ctx.stroke()
+  }
+}
+","
+@Entry
+@Component
+struct NoAdaptCanvas {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  draw() {
+    // 所有参数有效，无NaN或Infinity，行为不变，无需适配
+    let cp1x: number = 100
+    let cp1y: number = 100
+    let cp2x: number = 200
+    let cp2y: number = 100
+    let x: number = 300
+    let y: number = 200
+
+    this.ctx.beginPath()
+    this.ctx.moveTo(10, 10)
+    this.ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x, y)
+    this.ctx.lineTo(400, 400)
+    this.ctx.stroke()
+  }
+}
+"
+10,quadraticCurveTo,"
+import { CanvasRenderingContext2D, RenderingContextSettings } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct CanvasQuadraticCurveNeedsAdapter {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  draw() {
+    this.context.beginPath()
+    this.context.moveTo(10, 10)
+    // 假设控制点坐标来自外部输入，可能为NaN
+    let cpx: number = Number.NaN
+    let cpy: number = 50
+    let x: number = 100
+    let y: number = 100
+    this.context.quadraticCurveTo(cpx, cpy, x, y)
+    this.context.lineTo(200, 200)
+    this.context.stroke()
+  }
+}
+
+","
+import { CanvasRenderingContext2D, RenderingContextSettings } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct CanvasQuadraticCurveNeedsAdapter {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  draw() {
+    this.context.beginPath()
+    this.context.moveTo(10, 10)
+    let cpx: number = Number.NaN
+    let cpy: number = 50
+    let x: number = 100
+    let y: number = 100
+    // 修改：增加参数有效性检查，避免无效参数导致整个路径不绘制
+    if (Number.isFinite(cpx) && Number.isFinite(cpy) && Number.isFinite(x) && Number.isFinite(y)) {
+      this.context.quadraticCurveTo(cpx, cpy, x, y)
+    }
+    this.context.lineTo(200, 200)
+    this.context.stroke()
+  }
+}
+
+"
+11,quadraticCurveTo,"
+
+// Before change
+import { CanvasRenderingContext2D, RenderingContextSettings } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct CanvasQuadraticCurveNoAdapter {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  draw() {
+    this.context.beginPath()
+    this.context.moveTo(10, 10)
+    // 所有参数均为有效数字，行为前后一致
+    this.context.quadraticCurveTo(20, 20, 100, 100)
+    this.context.lineTo(200, 200)
+    this.context.stroke()
+  }
+}
+
+","
+import { CanvasRenderingContext2D, RenderingContextSettings } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct CanvasQuadraticCurveNoAdapter {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  draw() {
+    this.context.beginPath()
+    this.context.moveTo(10, 10)
+    this.context.quadraticCurveTo(20, 20, 100, 100)
+    this.context.lineTo(200, 200)
+    this.context.stroke()
+  }
+}
+"
+12,arc,"
+@Entry
+@Component
+struct BeforeAdapt {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  draw() {
+    let centerX: number = 100
+    let centerY: number = 100
+    let radius: number = NaN  // 假设传入无效值
+    this.ctx.beginPath()
+    this.ctx.arc(centerX, centerY, radius, 0, Math.PI * 2)
+    this.ctx.stroke()
+    // 其他绘制
+    this.ctx.beginPath()
+    this.ctx.moveTo(200, 200)
+    this.ctx.lineTo(250, 250)
+    this.ctx.stroke()
+  }
+}
+","
+@Entry
+@Component
+struct AfterAdapt {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  draw() {
+    let centerX: number = 100
+    let centerY: number = 100
+    let radius: number = NaN
+    // 修改：增加参数有效性检查，避免因arc无效导致后续路径绘制异常
+    if (!Number.isFinite(radius)) {
+      return
+    }
+    this.ctx.beginPath()
+    this.ctx.arc(centerX, centerY, radius, 0, Math.PI * 2)
+    this.ctx.stroke()
+    // 其他绘制
+    this.ctx.beginPath()
+    this.ctx.moveTo(200, 200)
+    this.ctx.lineTo(250, 250)
+    this.ctx.stroke()
+  }
+}
+```
+
+"
+13,arc,"
+
+```typescript
+// Before change
+@Entry
+@Component
+struct BeforeNoAdapt {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  draw() {
+    let centerX: number = 100
+    let centerY: number = 100
+    let radius: number = 50  // 有效数值
+    this.ctx.beginPath()
+    this.ctx.arc(centerX, centerY, radius, 0, Math.PI * 2)
+    this.ctx.stroke()
+    // 其他绘制
+    this.ctx.beginPath()
+    this.ctx.moveTo(200, 200)
+    this.ctx.lineTo(250, 250)
+    this.ctx.stroke()
+  }
+}
+","
+@Entry
+@Component
+struct AfterNoAdapt {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  draw() {
+    let centerX: number = 100
+    let centerY: number = 100
+    let radius: number = 50  // 有效数值
+    this.ctx.beginPath()
+    this.ctx.arc(centerX, centerY, radius, 0, Math.PI * 2)
+    this.ctx.stroke()
+    // 其他绘制
+    this.ctx.beginPath()
+    this.ctx.moveTo(200, 200)
+    this.ctx.lineTo(250, 250)
+    this.ctx.stroke()
+  }
+}
+"
+14,ellipse,"
+import { CanvasRenderingContext2D, RenderingContextSettings } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct CanvasExample {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw();
+        })
+    }
+  }
+
+  draw() {
+    let rx = Math.sqrt(-1); // 产生NaN
+    let ry = 50;
+    this.context.beginPath();
+    this.context.ellipse(100, 100, rx, ry, 0, 0, 2 * Math.PI);
+    this.context.rect(150, 150, 100, 100);
+    this.context.fill();
+    this.context.closePath();
+  }
+}
+","
+import { CanvasRenderingContext2D, RenderingContextSettings } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct CanvasExample {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw();
+        })
+    }
+  }
+
+  draw() {
+    let rx = Math.sqrt(-1); // 产生NaN
+    let ry = 50;
+    // 修改：修改原因：保持旧行为，当参数无效时整体不绘制
+    if (Number.isNaN(rx) || Number.isNaN(ry)) {
+      return;
+    }
+    this.context.beginPath();
+    this.context.ellipse(100, 100, rx, ry, 0, 0, 2 * Math.PI);
+    this.context.rect(150, 150, 100, 100);
+    this.context.fill();
+    this.context.closePath();
+  }
+}
+"
+15,ellipse,"
+// Before change
+import { CanvasRenderingContext2D, RenderingContextSettings } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct CanvasExample2 {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw();
+        })
+    }
+  }
+
+  draw() {
+    let rx = 50;
+    let ry = 30;
+    this.context.beginPath();
+    this.context.ellipse(100, 100, rx, ry, 0, 0, 2 * Math.PI);
+    this.context.rect(150, 150, 100, 100);
+    this.context.fill();
+    this.context.closePath();
+  }
+}
+","
+import { CanvasRenderingContext2D, RenderingContextSettings } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct CanvasExample2 {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw();
+        })
+    }
+  }
+
+  draw() {
+    let rx = 50;
+    let ry = 30;
+    this.context.beginPath();
+    this.context.ellipse(100, 100, rx, ry, 0, 0, 2 * Math.PI);
+    this.context.rect(150, 150, 100, 100);
+    this.context.fill();
+    this.context.closePath();
+  }
+}
+"
+16,rect,"
+@Entry
+@Component
+struct CanvasDemo {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.ctx.beginPath()
+          this.ctx.moveTo(10, 10)
+          this.ctx.lineTo(100, 100)
+          // 某些外部输入可能导致NaN
+          let rectWidth: number = Number.NaN
+          this.ctx.rect(20, 20, rectWidth, 50)
+          this.ctx.stroke()
+        })
+    }
+  }
+}
+","
+@Entry
+@Component
+struct CanvasDemo {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.ctx.beginPath()
+          this.ctx.moveTo(10, 10)
+          this.ctx.lineTo(100, 100)
+          // 某些外部输入可能导致NaN
+          let rectWidth: number = Number.NaN
+          // 修改：主动检查参数有效性，若为NaN/Infinity则跳过整个绘制，保持旧行为（整个路径不绘制）
+          if (Number.isNaN(rectWidth) || !Number.isFinite(rectWidth)) {
+            return
+          }
+          this.ctx.rect(20, 20, rectWidth, 50)
+          this.ctx.stroke()
+        })
+    }
+  }
+}
+"
+17,rect,"
+// Before change
+@Entry
+@Component
+struct CanvasDemo {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.ctx.beginPath()
+          this.ctx.moveTo(10, 10)
+          this.ctx.lineTo(100, 100)
+          // 某些外部输入可能导致NaN
+          let rectWidth: number = Number.NaN
+          // 已经主动检查参数有效性，无效时跳过整个绘制
+          if (Number.isNaN(rectWidth) || !Number.isFinite(rectWidth)) {
+            return
+          }
+          this.ctx.rect(20, 20, rectWidth, 50)
+          this.ctx.stroke()
+        })
+    }
+  }
+}
+","
+@Entry
+@Component
+struct CanvasDemo {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.ctx.beginPath()
+          this.ctx.moveTo(10, 10)
+          this.ctx.lineTo(100, 100)
+          // 某些外部输入可能导致NaN
+          let rectWidth: number = Number.NaN
+          // 已经主动检查参数有效性，无效时跳过整个绘制
+          if (Number.isNaN(rectWidth) || !Number.isFinite(rectWidth)) {
+            return
+          }
+          this.ctx.rect(20, 20, rectWidth, 50)
+          this.ctx.stroke()
+        })
+    }
+  }
+}
+"
+18,arcTo,"
+@Entry
+@Component
+struct Scene1 {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  draw() {
+    this.context.beginPath()
+    this.context.moveTo(10, 10)
+    // 假设从某个计算得到NaN
+    let x1: number = NaN
+    let y1: number = 20
+    let x2: number = 30
+    let y2: number = 40
+    let radius: number = 5
+    this.context.arcTo(x1, y1, x2, y2, radius)
+    this.context.lineTo(100, 100)
+    this.context.stroke()
+  }
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+}
+","
+@Entry
+@Component
+struct Scene1 {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  draw() {
+    this.context.beginPath()
+    this.context.moveTo(10, 10)
+    let x1: number = NaN
+    let y1: number = 20
+    let x2: number = 30
+    let y2: number = 40
+    let radius: number = 5
+    // 修改：添加参数有效性检查，避免NaN参数导致路径绘制异常
+    if (!Number.isNaN(x1) && !Number.isNaN(y1) && !Number.isNaN(x2) && !Number.isNaN(y2) && !Number.isNaN(radius) &&
+        Number.isFinite(x1) && Number.isFinite(y1) && Number.isFinite(x2) && Number.isFinite(y2) && Number.isFinite(radius)) {
+      this.context.arcTo(x1, y1, x2, y2, radius)
+    } else {
+      // 跳过arcTo，保持其他路径绘制
+    }
+    this.context.lineTo(100, 100)
+    this.context.stroke()
+  }
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+}
+"
+19,arcTo,"
+// Before change
+@Entry
+@Component
+struct Scene2 {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  draw() {
+    this.context.beginPath()
+    this.context.moveTo(10, 10)
+    // 参数均为有效数值，不会触发NaN或Infinity
+    let x1: number = 20
+    let y1: number = 30
+    let x2: number = 40
+    let y2: number = 50
+    let radius: number = 5
+    this.context.arcTo(x1, y1, x2, y2, radius)
+    this.context.lineTo(100, 100)
+    this.context.stroke()
+  }
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+}
+","
+@Entry
+@Component
+struct Scene2 {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  draw() {
+    this.context.beginPath()
+    this.context.moveTo(10, 10)
+    // 参数均为有效数值，不会触发NaN或Infinity，无需适配
+    let x1: number = 20
+    let y1: number = 30
+    let x2: number = 40
+    let y2: number = 50
+    let radius: number = 5
+    this.context.arcTo(x1, y1, x2, y2, radius)
+    this.context.lineTo(100, 100)
+    this.context.stroke()
+  }
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+}
+"
+20,globalAlpha,"
+import { CanvasRenderingContext2D, RenderingContextSettings } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct CanvasGlobalAlphaNeedsAdaptBefore {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          // 绘制红色背景
+          this.ctx.fillStyle = '#FF0000';
+          this.ctx.fillRect(0, 0, 200, 200);
+          // 旧行为：设置globalAlpha为NaN，后续绘制方法失效，可用于隐藏图形
+          this.ctx.globalAlpha = NaN;
+          // 后续绘制绿色矩形，在旧行为下不会显示
+          this.ctx.fillStyle = '#00FF00';
+          this.ctx.fillRect(50, 50, 100, 100);
+        })
+    }
+  }
+}
+","
+import { CanvasRenderingContext2D, RenderingContextSettings } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct CanvasGlobalAlphaNeedsAdaptAfter {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          // 绘制红色背景
+          this.ctx.fillStyle = '#FF0000';
+          this.ctx.fillRect(0, 0, 200, 200);
+          // 修改：globalAlpha设置NaN不再使后续绘制失效，改用有效透明度0来隐藏图形
+          this.ctx.globalAlpha = 0;
+          // 后续绘制绿色矩形，透明度为0，依然不会显示
+          this.ctx.fillStyle = '#00FF00';
+          this.ctx.fillRect(50, 50, 100, 100);
+        })
+    }
+  }
+}
+"
+21,globalAlpha,"
+// Before change
+import { CanvasRenderingContext2D, RenderingContextSettings } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct CanvasGlobalAlphaNoAdaptBefore {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          // 绘制红色背景
+          this.ctx.fillStyle = '#FF0000';
+          this.ctx.fillRect(0, 0, 200, 200);
+          // 正常设置有效透明度0.5，不受变更影响
+          this.ctx.globalAlpha = 0.5;
+          // 绘制半透明绿色矩形
+          this.ctx.fillStyle = '#00FF00';
+          this.ctx.fillRect(50, 50, 100, 100);
+        })
+    }
+  }
+}
+","
+import { CanvasRenderingContext2D, RenderingContextSettings } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct CanvasGlobalAlphaNoAdaptAfter {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          // 绘制红色背景
+          this.ctx.fillStyle = '#FF0000';
+          this.ctx.fillRect(0, 0, 200, 200);
+          // 正常设置有效透明度0.5，不受变更影响
+          this.ctx.globalAlpha = 0.5;
+          // 绘制半透明绿色矩形
+          this.ctx.fillStyle = '#00FF00';
+          this.ctx.fillRect(50, 50, 100, 100);
+        })
+    }
+  }
+}
+"
+22,rotate,"
+@Entry
+@Component
+struct CanvasAdaptScenario1 {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .backgroundColor('#FFFFFF')
+        .onReady(() => {
+          // 模拟传入NaN角度，变更前会导致后续矩形无法绘制
+          this.draw(Number.NaN);
+        })
+    }
+  }
+
+  draw(angle: number) {
+    this.ctx.clearRect(0, 0, 360, 360);
+    this.ctx.beginPath();
+    this.ctx.rotate(angle); // 角度为NaN时，后续绘制方法全部失效
+    this.ctx.rect(60, 60, 200, 100);
+    this.ctx.stroke();
+    this.ctx.beginPath();
+    this.ctx.rect(80, 80, 100, 50);
+    this.ctx.fillStyle = '#FF0000';
+    this.ctx.fill();
+  }
+}
+
+","
+@Entry
+@Component
+struct CanvasAdaptScenario1 {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .backgroundColor('#FFFFFF')
+        .onReady(() => {
+          this.draw(Number.NaN);
+        })
+    }
+  }
+
+  draw(angle: number) {
+    this.ctx.clearRect(0, 0, 360, 360);
+    this.ctx.beginPath();
+    // 修改：增加有效性检查，当角度为NaN或Infinity时跳过rotate，保证后续绘制正常执行
+    if (Number.isFinite(angle)) {
+      this.ctx.rotate(angle);
+    }
+    this.ctx.rect(60, 60, 200, 100);
+    this.ctx.stroke();
+    this.ctx.beginPath();
+    this.ctx.rect(80, 80, 100, 50);
+    this.ctx.fillStyle = '#FF0000';
+    this.ctx.fill();
+  }
+}
+
+"
+23,rotate,"
+
+// Before change
+@Entry
+@Component
+struct CanvasNoAdaptScenario2 {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .backgroundColor('#FFFFFF')
+        .onReady(() => {
+          // 使用固定有效角度，不涉及NaN或Infinity，无需适配
+          this.draw(Math.PI / 4);
+        })
+    }
+  }
+
+  draw(angle: number) {
+    this.ctx.clearRect(0, 0, 360, 360);
+    this.ctx.beginPath();
+    this.ctx.rotate(angle); // 有效角度，绘制行为正常
+    this.ctx.rect(100, 100, 150, 80);
+    this.ctx.stroke();
+    this.ctx.beginPath();
+    this.ctx.arc(175, 140, 40, 0, Math.PI * 2);
+    this.ctx.fillStyle = '#00FF00';
+    this.ctx.fill();
+  }
+}
+
+","
+@Entry
+@Component
+struct CanvasNoAdaptScenario2 {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Column() {
+      Canvas(this.ctx)
+        .width('100%')
+        .height('100%')
+        .backgroundColor('#FFFFFF')
+        .onReady(() => {
+          // 无需适配，代码保持不变
+          this.draw(Math.PI / 4);
+        })
+    }
+  }
+
+  draw(angle: number) {
+    this.ctx.clearRect(0, 0, 360, 360);
+    this.ctx.beginPath();
+    this.ctx.rotate(angle); // 有效角度，绘制行为正常
+    this.ctx.rect(100, 100, 150, 80);
+    this.ctx.stroke();
+    this.ctx.beginPath();
+    this.ctx.arc(175, 140, 40, 0, Math.PI * 2);
+    this.ctx.fillStyle = '#00FF00';
+    this.ctx.fill();
+  }
+}
+"
+24,scale,"
+import { RenderingContextSettings, CanvasRenderingContext2D } from '@ohos.arkui.Canvas';
+
+@Entry
+@Component
+struct BeforeAdaptComponent {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+  @State private denominator: number = 0;
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height(300)
+        .backgroundColor('#ffff00')
+        .onReady(() => {
+          this.draw();
+        })
+      Text('Canvas with scale')
+        .fontSize(20)
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  draw() {
+    // 计算缩放比例，denominator为0时产生Infinity
+    let scaleValue = 100 / this.denominator;
+    this.context.scale(scaleValue, scaleValue);
+    this.context.fillStyle = '#ff0000';
+    this.context.fillRect(0, 0, 100, 100);
+  }
+}
+
+","
+import { RenderingContextSettings, CanvasRenderingContext2D } from '@ohos.arkui.Canvas';
+
+@Entry
+@Component
+struct AfterAdaptComponent {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+  @State private denominator: number = 0;
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height(300)
+        .backgroundColor('#ffff00')
+        .onReady(() => {
+          this.draw();
+        })
+      Text('Canvas with scale')
+        .fontSize(20)
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  draw() {
+    let scaleValue = 100 / this.denominator;
+    // 修改：增加对scale参数的有效性检查，避免传入NaN/Infinity导致后续绘制行为变化
+    if (Number.isFinite(scaleValue)) {
+      this.context.scale(scaleValue, scaleValue);
+      this.context.fillStyle = '#ff0000';
+      this.context.fillRect(0, 0, 100, 100);
+    }
+  }
+}
+
+"
+25,scale,"
+
+// Before change
+import { RenderingContextSettings, CanvasRenderingContext2D } from '@ohos.arkui.Canvas';
+
+@Entry
+@Component
+struct BeforeNoAdaptComponent {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height(300)
+        .backgroundColor('#ffff00')
+        .onReady(() => {
+          this.draw();
+        })
+      Text('Canvas with scale')
+        .fontSize(20)
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  draw() {
+    // 使用固定缩放比例，参数有效，变更前后行为一致
+    this.context.scale(2, 2);
+    this.context.fillStyle = '#00ff00';
+    this.context.fillRect(0, 0, 100, 100);
+  }
+}
+
+","
+import { RenderingContextSettings, CanvasRenderingContext2D } from '@ohos.arkui.Canvas';
+
+@Entry
+@Component
+struct AfterNoAdaptComponent {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height(300)
+        .backgroundColor('#ffff00')
+        .onReady(() => {
+          this.draw();
+        })
+      Text('Canvas with scale')
+        .fontSize(20)
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  draw() {
+    // 使用固定缩放比例，参数有效，变更前后行为一致
+    this.context.scale(2, 2);
+    this.context.fillStyle = '#00ff00';
+    this.context.fillRect(0, 0, 100, 100);
+  }
+}
+"
+26,transform,"
+@Entry
+@Component
+struct CanvasTransformAdapter {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .backgroundColor('#FFFFFF')
+        .onReady(() => {
+          // 变更前：直接传入 NaN，后续绘制方法因 NaN 而无法绘制
+          this.context.beginPath()
+          this.context.transform(NaN, 0, 0, 1, 0, 0)
+          this.context.rect(10, 10, 200, 100)
+          this.context.fillStyle = '#FF0000'
+          this.context.fill()
+        })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+","
+@Entry
+@Component
+struct CanvasTransformAdapter {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .backgroundColor('#FFFFFF')
+        .onReady(() => {
+          this.context.beginPath()
+          let a = NaN
+          let b = 0
+          let c = 0
+          let d = 1
+          let e = 0
+          let f = 0
+          // 修改：参数无效时直接返回，避免后续绘制因行为变更而意外显示
+          if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(c) ||
+              !Number.isFinite(d) || !Number.isFinite(e) || !Number.isFinite(f)) {
+            return
+          }
+          this.context.transform(a, b, c, d, e, f)
+          this.context.rect(10, 10, 200, 100)
+          this.context.fillStyle = '#FF0000'
+          this.context.fill()
+        })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+27,transform,"
+// Before change
+@Entry
+@Component
+struct CanvasTransformNoAdapter {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .backgroundColor('#FFFFFF')
+        .onReady(() => {
+          // 变更前：传入有效参数，后续绘制正常，行为不受本次变更影响
+          this.context.beginPath()
+          this.context.transform(1, 0, 0, 1, 50, 50)
+          this.context.rect(0, 0, 150, 80)
+          this.context.fillStyle = '#0000FF'
+          this.context.fill()
+        })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+","
+@Entry
+@Component
+struct CanvasTransformNoAdapter {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .backgroundColor('#FFFFFF')
+        .onReady(() => {
+          // 变更后：使用有效参数，无需适配，代码保持不变
+          this.context.beginPath()
+          this.context.transform(1, 0, 0, 1, 50, 50)
+          this.context.rect(0, 0, 150, 80)
+          this.context.fillStyle = '#0000FF'
+          this.context.fill()
+        })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+28,setTransform,"
+@Entry
+@Component
+struct CanvasSetTransformNaNExample {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  private draw() {
+    let ctx = this.context
+    // 计算变换参数，可能因业务逻辑产生NaN
+    let scaleX = Number.NaN
+    let scaleY = 1
+    let translateX = 50
+    let translateY = 50
+    let skewX = 0
+    let skewY = 0
+
+    ctx.clearRect(0, 0, 300, 300)
+    ctx.fillStyle = '#ff0000'
+    // 调用setTransform传入NaN，变更前会导致后续绘制方法无法绘制
+    ctx.setTransform(scaleX, skewY, skewX, scaleY, translateX, translateY)
+    // 后续绘制一个矩形，预期变更前由于setTransform参数异常，矩形无法绘制
+    ctx.fillRect(0, 0, 100, 100)
+  }
+}
+","
+@Entry
+@Component
+struct CanvasSetTransformNaNExample {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  private draw() {
+    let ctx = this.context
+    // 计算变换参数，可能因业务逻辑产生NaN
+    let scaleX = Number.NaN
+    let scaleY = 1
+    let translateX = 50
+    let translateY = 50
+    let skewX = 0
+    let skewY = 0
+
+    ctx.clearRect(0, 0, 300, 300)
+    ctx.fillStyle = '#ff0000'
+    // 修改：修改原因：变更后setTransform传入NaN参数不生效，其他绘制方法正常绘制，为避免绘制异常，增加参数有效性检查，当参数无效时使用单位矩阵或跳过绘制
+    if (Number.isFinite(scaleX) && Number.isFinite(scaleY) && Number.isFinite(translateX) && Number.isFinite(translateY) && Number.isFinite(skewX) && Number.isFinite(skewY)) {
+      ctx.setTransform(scaleX, skewY, skewX, scaleY, translateX, translateY)
+    } else {
+      // 参数无效时重置变换矩阵为单位矩阵，保证后续绘制正常
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+    }
+    // 后续绘制矩形，现在可以正常绘制
+    ctx.fillRect(0, 0, 100, 100)
+  }
+}
+// "
+29,setTransform,"
+// Before change
+@Entry
+@Component
+struct CanvasSetTransformValidExample {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  private draw() {
+    let ctx = this.context
+    ctx.clearRect(0, 0, 300, 300)
+    ctx.fillStyle = '#00ff00'
+    // 设置有效变换矩阵：平移(100,100)，无缩放旋转
+    ctx.setTransform(1, 0, 0, 1, 100, 100)
+    // 绘制矩形，正常显示
+    ctx.fillRect(0, 0, 100, 100)
+  }
+}
+","
+@Entry
+@Component
+struct CanvasSetTransformValidExample {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  private draw() {
+    let ctx = this.context
+    ctx.clearRect(0, 0, 300, 300)
+    ctx.fillStyle = '#00ff00'
+    // 设置有效变换矩阵：平移(100,100)，无缩放旋转
+    ctx.setTransform(1, 0, 0, 1, 100, 100)
+    // 绘制矩形，正常显示
+    ctx.fillRect(0, 0, 100, 100)
+  }
+}
+"
+30,translate,"
+// 场景一：需要适配 - translate参数可能为NaN，依赖变更前行为（后续绘制被禁止）
+@Entry
+@Component
+struct Index {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  private draw() {
+    let translateX: number = NaN // 模拟外部传入可能为NaN的参数
+
+    // 变更前：直接调用translate，即使参数NaN，后续绘制全部失效
+    this.context.translate(translateX, 50)
+    this.context.fillStyle = '#FF0000'
+    this.context.fillRect(0, 0, 100, 100)
+  }
+}
+","
+// 场景一：适配后 - 检查参数有效性，避免无效translate影响后续绘制
+@Entry
+@Component
+struct Index {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  private draw() {
+    let translateX: number = NaN // 模拟外部传入可能为NaN的参数
+
+    // 修改：增加参数有效性判断，若无效则不执行translate，避免影响后续绘制
+    if (Number.isFinite(translateX)) {
+      this.context.translate(translateX, 50)
+    }
+    this.context.fillStyle = '#FF0000'
+    this.context.fillRect(0, 0, 100, 100)
+  }
+}
+"
+31,translate,"
+
+```typescript
+// Before change
+// 场景二：不需要适配 - translate参数为有效数值，行为不变
+@Entry
+@Component
+struct Index {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  private draw() {
+    let translateX: number = 100 // 有效数值
+
+    this.context.translate(translateX, 50)
+    this.context.fillStyle = '#00FF00'
+    this.context.fillRect(0, 0, 100, 100)
+  }
+}
+","
+// 场景二：不需要适配 - 代码保持不变
+@Entry
+@Component
+struct Index {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          this.draw()
+        })
+    }
+  }
+
+  private draw() {
+    let translateX: number = 100 // 有效数值
+
+    this.context.translate(translateX, 50)
+    this.context.fillStyle = '#00FF00'
+    this.context.fillRect(0, 0, 100, 100)
+  }
+}
+"
+32,lineDashOffset,"// ========== 场景1：需要适配（旧代码依赖异常行为：lineDashOffset = NaN 导致虚线显示为实线） ==========
+// Before change
+@Entry
+@Component
+struct Scene1Before {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Text('场景1：需要适配 - Before change')
+        .fontSize(16)
+        .margin({ bottom: 10 })
+      Canvas(this.context)
+        .width('100%')
+        .height(300)
+        .backgroundColor('#FFFFFF')
+        .onReady(() => {
+          // 绘制背景
+          this.context.fillStyle = '#F0F0F0'
+          this.context.fillRect(0, 0, 360, 300)
+          // 设置线条样式
+          this.context.strokeStyle = '#FF0000'
+          this.context.lineWidth = 2
+          // 设置虚线样式，但lineDashOffset为NaN，旧版本下绘制异常表现为实线
+          this.context.lineDashOffset = NaN
+          this.context.setLineDash([10, 5])
+          // 绘制一条路径
+          this.context.beginPath()
+          this.context.moveTo(30, 100)
+          this.context.lineTo(330, 100)
+          this.context.stroke()
+          // 绘制第二条路径
+          this.context.beginPath()
+          this.context.moveTo(30, 150)
+          this.context.lineTo(330, 150)
+          this.context.stroke()
+        })
+    }
+    .width('100%')
+    .height('100%')
+    .padding(10)
+  }
+}
+
+","
+@Entry
+@Component
+struct Scene1After {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Text('场景1：需要适配 - After change')
+        .fontSize(16)
+        .margin({ bottom: 10 })
+      Canvas(this.context)
+        .width('100%')
+        .height(300)
+        .backgroundColor('#FFFFFF')
+        .onReady(() => {
+          // 绘制背景
+          this.context.fillStyle = '#F0F0F0'
+          this.context.fillRect(0, 0, 360, 300)
+          // 设置线条样式
+          this.context.strokeStyle = '#FF0000'
+          this.context.lineWidth = 2
+          // 修改：将lineDashOffset从NaN改为0，并移除虚线样式，以保持原有实线绘制效果
+          this.context.lineDashOffset = 0
+          this.context.setLineDash([])
+          // 绘制一条路径（实线）
+          this.context.beginPath()
+          this.context.moveTo(30, 100)
+          this.context.lineTo(330, 100)
+          this.context.stroke()
+          // 绘制第二条路径（实线）
+          this.context.beginPath()
+          this.context.moveTo(30, 150)
+          this.context.lineTo(330, 150)
+          this.context.stroke()
+        })
+    }
+    .width('100%')
+    .height('100%')
+    .padding(10)
+  }
+}
+
+"
+33,lineDashOffset,"
+// ========== 场景2：不需要适配（正常使用lineDashOffset，行为不变） ==========
+// Before change
+@Entry
+@Component
+struct Scene2Before {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Text('场景2：不需要适配 - Before change')
+        .fontSize(16)
+        .margin({ bottom: 10 })
+      Canvas(this.context)
+        .width('100%')
+        .height(300)
+        .backgroundColor('#FFFFFF')
+        .onReady(() => {
+          // 绘制背景
+          this.context.fillStyle = '#F0F0F0'
+          this.context.fillRect(0, 0, 360, 300)
+          // 设置线条样式
+          this.context.strokeStyle = '#0000FF'
+          this.context.lineWidth = 2
+          // 正常设置虚线偏移量
+          this.context.lineDashOffset = 5
+          this.context.setLineDash([10, 5])
+          // 绘制一条虚线路径
+          this.context.beginPath()
+          this.context.moveTo(30, 100)
+          this.context.lineTo(330, 100)
+          this.context.stroke()
+        })
+    }
+    .width('100%')
+    .height('100%')
+    .padding(10)
+  }
+}
+
+","
+@Entry
+@Component
+struct Scene2After {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Column() {
+      Text('场景2：不需要适配 - After change')
+        .fontSize(16)
+        .margin({ bottom: 10 })
+      Canvas(this.context)
+        .width('100%')
+        .height(300)
+        .backgroundColor('#FFFFFF')
+        .onReady(() => {
+          // 绘制背景
+          this.context.fillStyle = '#F0F0F0'
+          this.context.fillRect(0, 0, 360, 300)
+          // 设置线条样式
+          this.context.strokeStyle = '#0000FF'
+          this.context.lineWidth = 2
+          // 此场景无需适配，代码与变更前保持一致
+          this.context.lineDashOffset = 5
+          this.context.setLineDash([10, 5])
+          // 绘制一条虚线路径
+          this.context.beginPath()
+          this.context.moveTo(30, 100)
+          this.context.lineTo(330, 100)
+          this.context.stroke()
+        })
+    }
+    .width('100%')
+    .height('100%')
+    .padding(10)
+  }
+}
+"
+34,"drawImage(pixelmap, sx, sy, sw, sh, dx, dy, dw, dh)","import { image } from '@kit.ImageKit';
+
+// Before change
+@Entry
+@Component
+struct Scene1Before {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Flex({ direction: FlexDirection.Column, alignItems: ItemAlign.Center, justifyContent: FlexAlign.Center }) {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          // 获取应用文件目录上下文
+          let context = getContext(this);
+          // 从文件加载图片源
+          let imageSourceApi = image.createImageSource(context.filesDir + ""/view.jpg"");
+          // 创建PixelMap对象
+          let pixelmap = imageSourceApi.createPixelMapSync();
+          // 获取图片信息（单位：px）
+          let imageInfo = pixelmap.getImageInfoSync();
+          // 定义源区域参数，均为px单位
+          let srcX = 0;                     // 源区域左上角x坐标
+          let srcY = 0;                     // 源区域左上角y坐标
+          let srcW = imageInfo.size.width;  // 源区域宽度（px）
+          let srcH = imageInfo.size.height; // 源区域高度（px）
+          // 定义目标区域参数
+          let dstX = 0;
+          let dstY = 0;
+          let dstW = 300;
+          let dstH = 300;
+          // 绘制图片
+          this.context.drawImage(pixelmap, srcX, srcY, srcW, srcH, dstX, dstY, dstW, dstH);
+        })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+
+","
+@Entry
+@Component
+struct Scene1After {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Flex({ direction: FlexDirection.Column, alignItems: ItemAlign.Center, justifyContent: FlexAlign.Center }) {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          let context = getContext(this);
+          let imageSourceApi = image.createImageSource(context.filesDir + ""/view.jpg"");
+          let pixelmap = imageSourceApi.createPixelMapSync();
+          let imageInfo = pixelmap.getImageInfoSync();
+          let srcX = 0;
+          let srcY = 0;
+          // 修改：第2至第5参数现在以vp为单位解析，需将原本的px值转换为vp值
+          let srcW = px2vp(imageInfo.size.width);  // 修改：原为px，现转为vp
+          let srcH = px2vp(imageInfo.size.height); // 修改：原为px，现转为vp
+          let dstX = 0;
+          let dstY = 0;
+          let dstW = 300;
+          let dstH = 300;
+          this.context.drawImage(pixelmap, srcX, srcY, srcW, srcH, dstX, dstY, dstW, dstH);
+        })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+
+// "
+35,"drawImage(pixelmap, sx, sy, sw, sh, dx, dy, dw, dh)","
+// Before change
+@Entry
+@Component
+struct Scene2Before {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Flex({ direction: FlexDirection.Column, alignItems: ItemAlign.Center, justifyContent: FlexAlign.Center }) {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          let context = getContext(this);
+          let imageSourceApi = image.createImageSource(context.filesDir + ""/view.jpg"");
+          let pixelmap = imageSourceApi.createPixelMapSync();
+          // 开发者期望使用vp单位，这里数值100代表100vp
+          let srcX = 0;
+          let srcY = 0;
+          let srcW = 100;  // 100vp
+          let srcH = 100;  // 100vp
+          let dstX = 0;
+          let dstY = 0;
+          let dstW = 200;
+          let dstH = 200;
+          this.context.drawImage(pixelmap, srcX, srcY, srcW, srcH, dstX, dstY, dstW, dstH);
+        })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+
+","
+@Entry
+@Component
+struct Scene2After {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  build() {
+    Flex({ direction: FlexDirection.Column, alignItems: ItemAlign.Center, justifyContent: FlexAlign.Center }) {
+      Canvas(this.context)
+        .width('100%')
+        .height('100%')
+        .onReady(() => {
+          let context = getContext(this);
+          let imageSourceApi = image.createImageSource(context.filesDir + ""/view.jpg"");
+          let pixelmap = imageSourceApi.createPixelMapSync();
+          // 无需修改：因为开发者使用的数值原本就是vp单位，新版本正确解析
+          let srcX = 0;
+          let srcY = 0;
+          let srcW = 100;  // 100vp
+          let srcH = 100;  // 100vp
+          let dstX = 0;
+          let dstY = 0;
+          let dstW = 200;
+          let dstH = 200;
+          this.context.drawImage(pixelmap, srcX, srcY, srcW, srcH, dstX, dstY, dstW, dstH);
+        })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+36,blendMode,"
+@Entry
+@Component
+struct BlendModeOpacityAdapt {
+  build() {
+    Column() {
+      Stack() {
+        Text('Blend Mode Offscreen')
+          .fontSize(20)
+          .fontColor(Color.White)
+      }
+      .height('50%')
+      .width('50%')
+      .backgroundColor(0x0A59F7)
+      .blendMode(BlendMode.SRC_OVER, BlendApplyType.OFFSCREEN)
+    }
+    .height('100%')
+    .width('100%')
+    .backgroundColor(0xFFFFFF)
+    .opacity(0.5)
+  }
+}
+","
+@Entry
+@Component
+struct BlendModeOpacityAdapt {
+  build() {
+    Column() {
+      Stack() {
+        Text('Blend Mode Offscreen')
+          .fontSize(20)
+          .fontColor(Color.White)
+      }
+      .height('50%')
+      .width('50%')
+      .backgroundColor(0x0A59F7)
+      .blendMode(BlendMode.SRC_OVER, BlendApplyType.OFFSCREEN)
+      .opacity(0.5) // 修改：修复后需额外设置0.5的不透明度以保证实际透明度为 0.5 * 0.5
+    }
+    .height('100%')
+    .width('100%')
+    .backgroundColor(0xFFFFFF)
+    .opacity(0.5)
+  }
+}
+
+"
+37,blendMode,"
+
+// Before change
+@Entry
+@Component
+struct BlendModeNoOpacity {
+  build() {
+    Column() {
+      Stack() {
+        Text('No Opacity Setting')
+          .fontSize(20)
+          .fontColor(Color.White)
+      }
+      .height('50%')
+      .width('50%')
+      .backgroundColor(0x0A59F7)
+      .blendMode(BlendMode.SRC_OVER, BlendApplyType.OFFSCREEN)
+    }
+    .height('100%')
+    .width('100%')
+    .backgroundColor(0xFFFFFF)
+  }
+}
+","
+@Entry
+@Component
+struct BlendModeNoOpacity {
+  build() {
+    Column() {
+      Stack() {
+        Text('No Opacity Setting')
+          .fontSize(20)
+          .fontColor(Color.White)
+      }
+      .height('50%')
+      .width('50%')
+      .backgroundColor(0x0A59F7)
+      .blendMode(BlendMode.SRC_OVER, BlendApplyType.OFFSCREEN)
+      // 无需适配
+    }
+    .height('100%')
+    .width('100%')
+    .backgroundColor(0xFFFFFF)
+  }
+}
+"
+38,blendMode(BlendMode.XOR),"
+@Entry
+@Component
+struct Index {
+  build() {
+    Column() {
+      Stack() {
+        // 背景文本，用于观察混合模式效果
+        Text('Background')
+          .fontSize(30)
+          .fontColor(Color.Red)
+          .width(200)
+          .height(200)
+          .textAlign(TextAlign.Center)
+
+        XComponent({
+          id: 'textureComponent',
+          type: XComponentType.TEXTURE,
+          libraryname: 'nativerender'
+        })
+          .width(200)
+          .height(200)
+          .backgroundColor(Color.Transparent)
+          .blendMode(BlendMode.XOR)
+      }
+      .width(200)
+      .height(200)
+      .margin({ top: 50 })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Color.White)
+  }
+}
+","
+@Entry
+@Component
+struct Index {
+  build() {
+    Column() {
+      Stack() {
+        // 背景文本，用于观察混合模式效果
+        Text('Background')
+          .fontSize(30)
+          .fontColor(Color.Red)
+          .width(200)
+          .height(200)
+          .textAlign(TextAlign.Center)
+
+        XComponent({
+          id: 'textureComponent',
+          type: XComponentType.TEXTURE,
+          libraryname: 'nativerender'
+        })
+          .width(200)
+          .height(200)
+          .backgroundColor(Color.Transparent)
+          // 修改：为保持变更前blendMode不生效的行为，将BlendMode.XOR改为BlendMode.None
+          .blendMode(BlendMode.None)
+      }
+      .width(200)
+      .height(200)
+      .margin({ top: 50 })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Color.White)
+  }
+}
+"
+39,blendMode(BlendMode.XOR),"
+// Before change
+@Entry
+@Component
+struct Index {
+  build() {
+    Column() {
+      Stack() {
+        Text('Background')
+          .fontSize(30)
+          .fontColor(Color.Blue)
+          .width(200)
+          .height(200)
+          .textAlign(TextAlign.Center)
+
+        XComponent({
+          id: 'surfaceComponent',
+          type: XComponentType.SURFACE,
+          libraryname: 'nativerender'
+        })
+          .width(200)
+          .height(200)
+          .backgroundColor(Color.Transparent)
+          .blendMode(BlendMode.XOR)
+      }
+      .width(200)
+      .height(200)
+      .margin({ top: 50 })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Color.White)
+  }
+}
+","
+@Entry
+@Component
+struct Index {
+  build() {
+    Column() {
+      Stack() {
+        Text('Background')
+          .fontSize(30)
+          .fontColor(Color.Blue)
+          .width(200)
+          .height(200)
+          .textAlign(TextAlign.Center)
+
+        XComponent({
+          id: 'surfaceComponent',
+          type: XComponentType.SURFACE,
+          libraryname: 'nativerender'
+        })
+          .width(200)
+          .height(200)
+          .backgroundColor(Color.Transparent)
+          .blendMode(BlendMode.XOR)
+      }
+      .width(200)
+      .height(200)
+      .margin({ top: 50 })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Color.White)
+  }
+}
+"
+40,blendMode(BlendMode.NONE),"
+import { XComponent, XComponentType } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct BlendModeAdapt {
+  private controller: XComponentController = new XComponentController();
+
+  build() {
+    Column() {
+      // 背景文本，用于观察混合效果
+      Text('Background Content')
+        .fontSize(30)
+        .fontColor(Color.Red)
+        .position({ x: 100, y: 200 })
+        .zIndex(-1)
+
+      XComponent({
+        id: 'xcomponent_texture',
+        type: XComponentType.TEXTURE,
+        controller: this.controller,
+      })
+        .width('80%')
+        .height('60%')
+        .backgroundColor(Color.Gray)
+        .blendMode(BlendMode.SRC_OVER) // 变更前：使用非NONE混合模式，但实际未生效
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Color.White)
+  }
+}
+
+","
+import { XComponent, XComponentType } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct BlendModeAdapt {
+  private controller: XComponentController = new XComponentController();
+
+  build() {
+    Column() {
+      // 背景文本，用于观察混合效果
+      Text('Background Content')
+        .fontSize(30)
+        .fontColor(Color.Red)
+        .position({ x: 100, y: 200 })
+        .zIndex(-1)
+
+      XComponent({
+        id: 'xcomponent_texture',
+        type: XComponentType.TEXTURE,
+        controller: this.controller,
+      })
+        .width('80%')
+        .height('60%')
+        .backgroundColor(Color.Gray)
+        .blendMode(BlendMode.NONE) // 修改：修改原因——为保持变更前不生效的显示效果，显式设置为NONE
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Color.White)
+  }
+}
+
+"
+41,blendMode(BlendMode.NONE),"
+
+// Before change
+import { XComponent, XComponentType } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct BlendModeNoAdapt {
+  private controller: XComponentController = new XComponentController();
+
+  build() {
+    Column() {
+      Text('Background Content')
+        .fontSize(30)
+        .fontColor(Color.Blue)
+        .position({ x: 100, y: 200 })
+        .zIndex(-1)
+
+      XComponent({
+        id: 'xcomponent_texture_no_adapt',
+        type: XComponentType.TEXTURE,
+        controller: this.controller,
+      })
+        .width('80%')
+        .height('60%')
+        .backgroundColor(Color.LightGray)
+        .blendMode(BlendMode.NONE) // 显式使用NONE，变更前后行为一致
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Color.White)
+  }
+}
+
+","
+import { XComponent, XComponentType } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct BlendModeNoAdapt {
+  private controller: XComponentController = new XComponentController();
+
+  build() {
+    Column() {
+      Text('Background Content')
+        .fontSize(30)
+        .fontColor(Color.Blue)
+        .position({ x: 100, y: 200 })
+        .zIndex(-1)
+
+      XComponent({
+        id: 'xcomponent_texture_no_adapt',
+        type: XComponentType.TEXTURE,
+        controller: this.controller,
+      })
+        .width('80%')
+        .height('60%')
+        .backgroundColor(Color.LightGray)
+        .blendMode(BlendMode.NONE) // 无需修改：显式NONE保持原行为
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Color.White)
+  }
+}
+"
+42,"Window#setSpecificSystemBarEnabled(name: SpecificSystemBar, enable: boolean, enableAnimation?: boolean): Promise<void>","
+import window from '@ohos.window';
+import common from '@ohos.app.ability.common';
+
+@Entry
+@Component
+struct MainPage {
+  private win: window.Window | undefined = undefined;
+
+  async aboutToAppear(): Promise<void> {
+    const context = getContext(this) as common.UIAbilityContext;
+    try {
+      const win = await window.getLastWindow(context);
+      this.win = win;
+      // 应用启动时，在竖屏场景下设置状态栏显示
+      await win.setSpecificSystemBarEnabled('status', true, true);
+      console.info('Status bar is visible in portrait.');
+    } catch (err) {
+      console.error(`Failed to set status bar visible: ${JSON.stringify(err)}`);
+    }
+  }
+
+  async changeToLandscape(): Promise<void> {
+    try {
+      // 横屏时希望隐藏状态栏，但此处依赖系统默认行为，未重新设置状态栏隐藏
+      console.info('Change to landscape, system may keep status bar hidden.');
+    } catch (err) {
+      console.error(`Failed to switch landscape: ${JSON.stringify(err)}`);
+    }
+  }
+
+  build() {
+    Column() {
+      Text('状态栏行为适配示例')
+        .fontSize(20)
+        .margin({ top: 20 })
+      Button('切换到横屏')
+        .onClick(() => {
+          this.changeToLandscape();
+        })
+        .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+","
+import window from '@ohos.window';
+import common from '@ohos.app.ability.common';
+
+@Entry
+@Component
+struct MainPage {
+  private win: window.Window | undefined = undefined;
+
+  async aboutToAppear(): Promise<void> {
+    const context = getContext(this) as common.UIAbilityContext;
+    try {
+      const win = await window.getLastWindow(context);
+      this.win = win;
+      // 应用启动时，在竖屏场景下设置状态栏显示
+      await win.setSpecificSystemBarEnabled('status', true, true);
+      console.info('Status bar is visible in portrait.');
+    } catch (err) {
+      console.error(`Failed to set status bar visible: ${JSON.stringify(err)}`);
+    }
+  }
+
+  async changeToLandscape(): Promise<void> {
+    try {
+      const currentWin = this.win;
+      if (currentWin) {
+        // 修改：横屏时必须再次设置状态栏隐藏，否则应用启动后设置过的显示状态会继续生效
+        await currentWin.setSpecificSystemBarEnabled('status', false, true);
+      }
+      console.info('Change to landscape, status bar hidden.');
+    } catch (err) {
+      console.error(`Failed to hide status bar: ${JSON.stringify(err)}`);
+    }
+  }
+
+  build() {
+    Column() {
+      Text('状态栏行为适配示例')
+        .fontSize(20)
+        .margin({ top: 20 })
+      Button('切换到横屏')
+        .onClick(() => {
+          this.changeToLandscape();
+        })
+        .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+"
+43,"Window#setSpecificSystemBarEnabled(name: SpecificSystemBar, enable: boolean, enableAnimation?: boolean): Promise<void>","
+// Before change
+import windowModule from '@ohos.window';
+import commonModule from '@ohos.app.ability.common';
+
+@Entry
+@Component
+struct MainPageNoAdapt {
+  private win: windowModule.Window | undefined = undefined;
+
+  async aboutToAppear(): Promise<void> {
+    const context = getContext(this) as commonModule.UIAbilityContext;
+    try {
+      const win = await windowModule.getLastWindow(context);
+      this.win = win;
+      // 应用启动后直接设置状态栏隐藏，未设置过显示状态
+      await win.setSpecificSystemBarEnabled('status', false, true);
+      console.info('Status bar is hidden from app start.');
+    } catch (err) {
+      console.error(`Failed to set status bar hidden: ${JSON.stringify(err)}`);
+    }
+  }
+
+  async changeToLandscape(): Promise<void> {
+    try {
+      // 横屏时保持隐藏，无需调整，启动后最后一次设置就是隐藏
+      console.info('Change to landscape, status bar remains hidden.');
+    } catch (err) {
+      console.error(`Failed to switch landscape: ${JSON.stringify(err)}`);
+    }
+  }
+
+  build() {
+    Column() {
+      Text('状态栏无适配场景示例')
+        .fontSize(20)
+        .margin({ top: 20 })
+      Button('切换到横屏')
+        .onClick(() => {
+          this.changeToLandscape();
+        })
+        .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+","
+import windowModule from '@ohos.window';
+import commonModule from '@ohos.app.ability.common';
+
+@Entry
+@Component
+struct MainPageNoAdapt {
+  private win: windowModule.Window | undefined = undefined;
+
+  async aboutToAppear(): Promise<void> {
+    const context = getContext(this) as commonModule.UIAbilityContext;
+    try {
+      const win = await windowModule.getLastWindow(context);
+      this.win = win;
+      // 应用启动后直接设置状态栏隐藏，未设置过显示状态
+      await win.setSpecificSystemBarEnabled('status', false, true);
+      console.info('Status bar is hidden from app start.');
+    } catch (err) {
+      console.error(`Failed to set status bar hidden: ${JSON.stringify(err)}`);
+    }
+  }
+
+  async changeToLandscape(): Promise<void> {
+    try {
+      // 无需修改：启动后最后一次状态栏设置为隐藏，横屏时行为保持一致
+      console.info('Change to landscape, status bar remains hidden.');
+    } catch (err) {
+      console.error(`Failed to switch landscape: ${JSON.stringify(err)}`);
+    }
+  }
+
+  build() {
+    Column() {
+      Text('状态栏无适配场景示例')
+        .fontSize(20)
+        .margin({ top: 20 })
+      Button('切换到横屏')
+        .onClick(() => {
+          this.changeToLandscape();
+        })
+        .margin({ top: 20 })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+"
+44,backToTop,"// 场景一：需要适配（原来默认backToTop为false，新版本默认为true，需显式设为false保持原行为）
+// Before change
+@Entry
+@Component
+struct ListExample {
+  @State data: string[] = ['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5', 'Item 6', 'Item 7', 'Item 8', 'Item 9', 'Item 10', 'Item 11', 'Item 12'];
+
+  build() {
+    Column() {
+      Text('List Example')
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+        .margin({ top: 20, bottom: 10 })
+      List({ space: 10 }) {
+        ForEach(this.data, (item: string) => {
+          ListItem() {
+            Text(item)
+              .fontSize(20)
+              .width('100%')
+              .height(80)
+              .textAlign(TextAlign.Center)
+          }
+        }, (item: string) => item)
+      }
+      .width('100%')
+      .height('80%')
+      .backgroundColor(Color.Gray)
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+","
+@Entry
+@Component
+struct ListExample {
+  @State data: string[] = ['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5', 'Item 6', 'Item 7', 'Item 8', 'Item 9', 'Item 10', 'Item 11', 'Item 12'];
+
+  build() {
+    Column() {
+      Text('List Example')
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+        .margin({ top: 20, bottom: 10 })
+      List({ space: 10 }) {
+        ForEach(this.data, (item: string) => {
+          ListItem() {
+            Text(item)
+              .fontSize(20)
+              .width('100%')
+              .height(80)
+              .textAlign(TextAlign.Center)
+          }
+        }, (item: string) => item)
+      }
+      .width('100%')
+      .height('80%')
+      .backgroundColor(Color.Gray)
+      // 修改：显式设置backToTop为false，保持原来不支持点击状态栏回到顶部的行为
+      .backToTop(false)
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+45,backToTop,"
+// 场景二：不需要适配（显式设置backToTop为true，行为不变）
+// Before change
+@Entry
+@Component
+struct ListExample {
+  @State data: string[] = ['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5', 'Item 6', 'Item 7', 'Item 8', 'Item 9', 'Item 10', 'Item 11', 'Item 12'];
+
+  build() {
+    Column() {
+      Text('List Example')
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+        .margin({ top: 20, bottom: 10 })
+      List({ space: 10 }) {
+        ForEach(this.data, (item: string) => {
+          ListItem() {
+            Text(item)
+              .fontSize(20)
+              .width('100%')
+              .height(80)
+              .textAlign(TextAlign.Center)
+          }
+        }, (item: string) => item)
+      }
+      .width('100%')
+      .height('80%')
+      .backgroundColor(Color.Gray)
+      .backToTop(true)
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+","
+@Entry
+@Component
+struct ListExample {
+  @State data: string[] = ['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5', 'Item 6', 'Item 7', 'Item 8', 'Item 9', 'Item 10', 'Item 11', 'Item 12'];
+
+  build() {
+    Column() {
+      Text('List Example')
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+        .margin({ top: 20, bottom: 10 })
+      List({ space: 10 }) {
+        ForEach(this.data, (item: string) => {
+          ListItem() {
+            Text(item)
+              .fontSize(20)
+              .width('100%')
+              .height(80)
+              .textAlign(TextAlign.Center)
+          }
+        }, (item: string) => item)
+      }
+      .width('100%')
+      .height('80%')
+      .backgroundColor(Color.Gray)
+      .backToTop(true)
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+46,onDisappear,"
+// 场景一：需要适配 - 在aboutToDisappear中执行节点移除操作
+import { hilog } from '@kit.PerformanceAnalysisKit';
+
+let globalChildNodes: ChildComponent[] = [];
+
+@Component
+struct ChildComponent {
+  @Prop name: string = '';
+  aboutToDisappear(): void {
+    hilog.info(0x0000, 'Lifecycle', 'Child aboutToDisappear before change');
+    // 在页面退出动画结束后执行，这里直接移除节点会导致动画期间节点已不存在，造成卡顿
+    const index = globalChildNodes.findIndex((item) => item === this);
+    if (index !== -1) {
+      globalChildNodes.splice(index, 1); // 修改前：在aboutToDisappear中移除节点
+    }
+  }
+  onDisappear(): void {
+    hilog.info(0x0000, 'Lifecycle', 'Child onDisappear before change');
+  }
+
+  build() {
+    Column() {
+      Text(this.name)
+        .fontSize(20)
+        .padding(10)
+    }
+  }
+}
+
+@Entry
+@Component
+struct ParentPage {
+  @State childList: string[] = ['Child1', 'Child2', 'Child3'];
+
+  build() {
+    Column({ space: 10 }) {
+      ForEach(this.childList, (item: string) => {
+        ChildComponent({ name: item })
+      }, (item: string) => item)
+      Button('退出页面')
+        .onClick(() => {
+          // 模拟页面退出
+          (this.getUIContext().getRouter() as Router).back();
+        })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+
+","
+// 场景一：适配后 - 将节点移除操作移动到onDetach生命周期，aboutToDisappear中仅保留非节点操作
+import { hilog } from '@kit.PerformanceAnalysisKit';
+
+let globalChildNodesAfter: ChildComponentAfter[] = [];
+
+@Component
+struct ChildComponentAfter {
+  @Prop name: string = '';
+  aboutToDisappear(): void {
+    hilog.info(0x0000, 'Lifecycle', 'Child aboutToDisappear after change');
+    // 修改后：aboutToDisappear在动画过程中执行，这里不再移除节点，避免影响动画
+    // 只保留轻量操作，如打印日志或保存状态
+  }
+  onDisappear(): void {
+    hilog.info(0x0000, 'Lifecycle', 'Child onDisappear after change');
+  }
+  onDetach(): void {
+    hilog.info(0x0000, 'Lifecycle', 'Child onDetach after change');
+    // 修改：修改原因 - 将节点移除操作从aboutToDisappear移到onDetach，
+    // 确保在页面退出动画完全结束后再移除节点，避免动画期间组件被提前释放导致卡顿
+    const index = globalChildNodesAfter.findIndex((item) => item === this);
+    if (index !== -1) {
+      globalChildNodesAfter.splice(index, 1);
+    }
+  }
+
+  build() {
+    Column() {
+      Text(this.name)
+        .fontSize(20)
+        .padding(10)
+    }
+  }
+}
+
+@Entry
+@Component
+struct ParentPageAfter {
+  @State childList: string[] = ['Child1', 'Child2', 'Child3'];
+
+  build() {
+    Column({ space: 10 }) {
+      ForEach(this.childList, (item: string) => {
+        ChildComponentAfter({ name: item })
+      }, (item: string) => item)
+      Button('退出页面')
+        .onClick(() => {
+          (this.getUIContext().getRouter() as Router).back();
+        })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+47,onDisappear,"
+
+// Before change
+// 场景二：不需要适配 - onDisappear中仅执行日志记录，不涉及节点移除
+import { hilog } from '@kit.PerformanceAnalysisKit';
+
+@Component
+struct NormalChildComponent {
+  @Prop name: string = '';
+  aboutToDisappear(): void {
+    hilog.info(0x0000, 'Lifecycle', 'Normal child aboutToDisappear');
+  }
+  onDisappear(): void {
+    hilog.info(0x0000, 'Lifecycle', 'Normal child onDisappear - 仅日志，无需适配');
+    // 此处执行清理操作，不涉及任何节点移除或UI修改，时序变化不影响功能
+  }
+
+  build() {
+    Column() {
+      Text(this.name)
+        .fontSize(20)
+        .padding(10)
+    }
+  }
+}
+
+@Entry
+@Component
+struct NormalParentPage {
+  @State childList: string[] = ['Child1', 'Child2'];
+
+  build() {
+    Column({ space: 10 }) {
+      ForEach(this.childList, (item: string) => {
+        NormalChildComponent({ name: item })
+      }, (item: string) => item)
+      Button('退出页面')
+        .onClick(() => {
+          (this.getUIContext().getRouter() as Router).back();
+        })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+
+","
+// 场景二：不需要适配 - 代码保持完全一致，因为onDisappear仅做日志，不受生命周期时序变化影响
+import { hilog } from '@kit.PerformanceAnalysisKit';
+
+@Component
+struct NormalChildComponentAfter {
+  @Prop name: string = '';
+  aboutToDisappear(): void {
+    hilog.info(0x0000, 'Lifecycle', 'Normal child aboutToDisappear');
+  }
+  onDisappear(): void {
+    hilog.info(0x0000, 'Lifecycle', 'Normal child onDisappear - 仅日志，无需适配');
+    // 时序变化不影响，因此无需任何修改
+  }
+
+  build() {
+    Column() {
+      Text(this.name)
+        .fontSize(20)
+        .padding(10)
+    }
+  }
+}
+
+@Entry
+@Component
+struct NormalParentPageAfter {
+  @State childList: string[] = ['Child1', 'Child2'];
+
+  build() {
+    Column({ space: 10 }) {
+      ForEach(this.childList, (item: string) => {
+        NormalChildComponentAfter({ name: item })
+      }, (item: string) => item)
+      Button('退出页面')
+        .onClick(() => {
+          (this.getUIContext().getRouter() as Router).back();
+        })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+"
+48,freezeWhenInactive,"// Scenario 1: 需要适配场景 - Repeat VirtualScroll 复用场景
+// Before change
+@Entry
+@ComponentV2
+struct RepeatFreezeBefore {
+  @Local items: string[] = ['Item A', 'Item B', 'Item C', 'Item D'];
+  @Local colorFlag: boolean = false;
+  private timerId: number = -1;
+
+  aboutToAppear(): void {
+    this.timerId = setInterval(() => {
+      this.colorFlag = !this.colorFlag;
+    }, 2000);
+  }
+
+  aboutToDisappear(): void {
+    clearInterval(this.timerId);
+  }
+
+  build() {
+    Column() {
+      Text('Repeat Freeze Scenario Before')
+        .fontSize(20)
+        .margin(10)
+      List() {
+        Repeat(this.items)
+          .each((item: string) => {
+            FreezeChildBefore({
+              message: item,
+              bgColor: this.colorFlag ? Color.Red : Color.Green
+            })
+          })
+      }
+      .height('80%')
+    }
+  }
+}
+
+@ComponentV2({ freezeWhenInactive: true })
+struct FreezeChildBefore {
+  @Param @Require message: string;
+  @Param @Require bgColor: Color;
+  @Local cacheColor: Color = Color.Gray;
+
+  aboutToAppear(): void {
+    this.cacheColor = this.bgColor;
+  }
+
+  @Monitor('bgColor')
+  onBgColorChange() {
+    this.cacheColor = this.bgColor;
+    console.log(`Before change: child ${this.message} refreshed`);
+  }
+
+  build() {
+    Text(`[a]: ${this.message}`)
+      .fontSize(50)
+      .backgroundColor(this.cacheColor)
+  }
+}
+
+","
+@Entry
+@ComponentV2
+struct RepeatFreezeAfter {
+  @Local items: string[] = ['Item A', 'Item B', 'Item C', 'Item D'];
+  @Local colorFlag: boolean = false;
+  private timerId: number = -1;
+
+  aboutToAppear(): void {
+    this.timerId = setInterval(() => {
+      this.colorFlag = !this.colorFlag;
+    }, 2000);
+  }
+
+  aboutToDisappear(): void {
+    clearInterval(this.timerId);
+  }
+
+  build() {
+    Column() {
+      Text('Repeat Freeze Scenario After')
+        .fontSize(20)
+        .margin(10)
+      List() {
+        Repeat(this.items)
+          .each((item: string) => {
+            FreezeChildAfter({
+              message: item,
+              bgColor: this.colorFlag ? Color.Red : Color.Green
+            })
+          })
+      }
+      .height('80%')
+    }
+  }
+}
+
+// 修改：关闭组件冻结，因为组件冻结能力增强后，Repeat VirtualScroll复用场景下@Monitor不再执行，需要刷新缓存数据
+@ComponentV2({ freezeWhenInactive: false })
+struct FreezeChildAfter {
+  @Param @Require message: string;
+  @Param @Require bgColor: Color;
+  @Local cacheColor: Color = Color.Gray;
+
+  aboutToAppear(): void {
+    this.cacheColor = this.bgColor;
+  }
+
+  @Monitor('bgColor')
+  onBgColorChange() {
+    this.cacheColor = this.bgColor;
+    console.log(`After change: child ${this.message} refreshed`);
+  }
+
+  build() {
+    Text(`[a]: ${this.message}`)
+      .fontSize(50)
+      .backgroundColor(this.cacheColor)
+  }
+}
+
+"
+49,freezeWhenInactive,"
+
+// Scenario 2: 不需要适配场景 - 静态组件冻结场景
+// Before change
+@Entry
+@ComponentV2
+struct StaticFreezeBefore {
+  @Local items: string[] = ['Static Item 1', 'Static Item 2', 'Static Item 3', 'Static Item 4'];
+
+  build() {
+    Column() {
+      Text('Static Freeze Scenario Before')
+        .fontSize(20)
+        .margin(10)
+      List() {
+        Repeat(this.items)
+          .each((item: string) => {
+            StaticFreezeChild({ message: item })
+          })
+      }
+      .height('80%')
+    }
+  }
+}
+
+@ComponentV2({ freezeWhenInactive: true })
+struct StaticFreezeChild {
+  @Param @Require message: string;
+
+  build() {
+    Text(`Static: ${this.message}`)
+      .fontSize(30)
+      .backgroundColor(Color.Gray)
+  }
+}
+
+","
+@Entry
+@ComponentV2
+struct StaticFreezeAfter {
+  @Local items: string[] = ['Static Item 1', 'Static Item 2', 'Static Item 3', 'Static Item 4'];
+
+  build() {
+    Column() {
+      Text('Static Freeze Scenario After')
+        .fontSize(20)
+        .margin(10)
+      List() {
+        Repeat(this.items)
+          .each((item: string) => {
+            StaticFreezeChildAfter({ message: item })
+          })
+      }
+      .height('80%')
+    }
+  }
+}
+
+@ComponentV2({ freezeWhenInactive: true })
+struct StaticFreezeChildAfter {
+  @Param @Require message: string;
+
+  build() {
+    Text(`Static: ${this.message}`)
+      .fontSize(30)
+      .backgroundColor(Color.Gray)
+  }
+}
+"
+50,LongPressGesture,"
+@Entry
+@Component
+struct LongPressExample {
+  @State message: string = '';
+
+  build() {
+    Column({ space: 20 }) {
+      Text(this.message)
+        .fontSize(20)
+        .width('100%')
+        .textAlign(TextAlign.Center)
+      Text('请使用双指长按此区域')
+        .fontSize(18)
+        .width('100%')
+        .height(200)
+        .textAlign(TextAlign.Center)
+        .backgroundColor('#CCCCCC')
+        .gesture(
+          LongPressGesture({ fingers: 2 })
+            .onAction((event: GestureEvent) => {
+              this.message = '双指长按触发';
+            })
+        )
+    }
+    .width('100%')
+    .height('100%')
+    .padding(20)
+  }
+}
+","
+@Entry
+@Component
+struct LongPressExample {
+  @State message: string = '';
+
+  build() {
+    Column({ space: 20 }) {
+      Text(this.message)
+        .fontSize(20)
+        .width('100%')
+        .textAlign(TextAlign.Center)
+      Text('请使用单指长按此区域')
+        .fontSize(18)
+        .width('100%')
+        .height(200)
+        .textAlign(TextAlign.Center)
+        .backgroundColor('#CCCCCC')
+        .gesture(
+          // 修改：系统优先响应双指操作，应用内双指长按默认禁用，改为单指长按触发。
+          LongPressGesture({ fingers: 1 })
+            .onAction((event: GestureEvent) => {
+              this.message = '单指长按触发';
+            })
+        )
+    }
+    .width('100%')
+    .height('100%')
+    .padding(20)
+  }
+}
+"
+51,LongPressGesture,"
+// Before change
+@Entry
+@Component
+struct LongPressExample {
+  @State message: string = '';
+
+  build() {
+    Column({ space: 20 }) {
+      Text(this.message)
+        .fontSize(20)
+        .width('100%')
+        .textAlign(TextAlign.Center)
+      Text('请长按此区域')
+        .fontSize(18)
+        .width('100%')
+        .height(200)
+        .textAlign(TextAlign.Center)
+        .backgroundColor('#CCCCCC')
+        .gesture(
+          LongPressGesture()
+            .onAction((event: GestureEvent) => {
+              this.message = '长按触发';
+            })
+        )
+    }
+    .width('100%')
+    .height('100%')
+    .padding(20)
+  }
+}
+","
+@Entry
+@Component
+struct LongPressExample {
+  @State message: string = '';
+
+  build() {
+    Column({ space: 20 }) {
+      Text(this.message)
+        .fontSize(20)
+        .width('100%')
+        .textAlign(TextAlign.Center)
+      Text('请长按此区域')
+        .fontSize(18)
+        .width('100%')
+        .height(200)
+        .textAlign(TextAlign.Center)
+        .backgroundColor('#CCCCCC')
+        .gesture(
+          // 无需修改：单指长按行为未受影响，保持原实现。
+          LongPressGesture()
+            .onAction((event: GestureEvent) => {
+              this.message = '长按触发';
+            })
+        )
+    }
+    .width('100%')
+    .height('100%')
+    .padding(20)
+  }
+}
+"
+52,DeviceType.USB_HEADSET,"
+import audio from '@ohos.multimedia.audio';
+
+class UsbAudioProcessor {
+  // 特殊处理USB音频设备
+  process(deviceType: audio.DeviceType): void {
+    console.info(`Processing device type: ${deviceType}`);
+    if (deviceType == audio.DeviceType.USB_HEADSET) {
+      console.info('USB headset detected, applying headset specific effects.');
+      this.applyHeadsetEffects();
+    } else {
+      console.info('Not a USB headset, no special processing required.');
+    }
+  }
+
+  private applyHeadsetEffects(): void {
+    console.info('Applying headset equalizer and volume boost.');
+    // 具体音效处理逻辑
+    // ...
+  }
+}
+
+const processor = new UsbAudioProcessor();
+processor.process(audio.DeviceType.USB_HEADSET);
+","
+import audio from '@ohos.multimedia.audio';
+
+class UsbAudioProcessor {
+  // 特殊处理USB音频设备
+  process(deviceType: audio.DeviceType): void {
+    console.info(`Processing device type: ${deviceType}`);
+    // 修改：修改原因：系统侧区分USB耳机和普通USB音频设备，需要同时处理USB_HEADSET和USB_DEVICE
+    if (deviceType == audio.DeviceType.USB_HEADSET || deviceType == audio.DeviceType.USB_DEVICE) {
+      console.info('USB audio device detected, applying corresponding effects.');
+      if (deviceType == audio.DeviceType.USB_HEADSET) {
+        this.applyHeadsetEffects();
+      } else {
+        this.applyGeneralUsbDeviceEffects();
+      }
+    } else {
+      console.info('Not a USB audio device, no special processing required.');
+    }
+  }
+
+  private applyHeadsetEffects(): void {
+    console.info('Applying headset equalizer and volume boost.');
+    // ...
+  }
+
+  private applyGeneralUsbDeviceEffects(): void {
+    console.info('Applying general USB audio device processing.');
+    // ...
+  }
+}
+
+const processor = new UsbAudioProcessor();
+processor.process(audio.DeviceType.USB_HEADSET);
+processor.process(audio.DeviceType.USB_DEVICE);
+"
+53,DeviceType.USB_HEADSET,"
+// Before change
+import audio from '@ohos.multimedia.audio';
+
+class BuiltInAudioProcessor {
+  process(deviceType: audio.DeviceType): void {
+    console.info(`Processing built-in device type: ${deviceType}`);
+    if (deviceType == audio.DeviceType.SPEAKER || deviceType == audio.DeviceType.EARPIECE) {
+      console.info('Built-in speaker or earpiece detected, applying internal audio tuning.');
+      this.applyInternalTuning();
+    } else {
+      console.info('Not a built-in device, skip internal tuning.');
+    }
+  }
+
+  private applyInternalTuning(): void {
+    console.info('Applying internal speaker tuning parameters.');
+    // ...
+  }
+}
+
+const builtInProcessor = new BuiltInAudioProcessor();
+builtInProcessor.process(audio.DeviceType.SPEAKER);
+builtInProcessor.process(audio.DeviceType.WIRED_HEADSET);
+","
+import audio from '@ohos.multimedia.audio';
+
+class BuiltInAudioProcessor {
+  process(deviceType: audio.DeviceType): void {
+    console.info(`Processing built-in device type: ${deviceType}`);
+    if (deviceType == audio.DeviceType.SPEAKER || deviceType == audio.DeviceType.EARPIECE) {
+      console.info('Built-in speaker or earpiece detected, applying internal audio tuning.');
+      this.applyInternalTuning();
+    } else {
+      console.info('Not a built-in device, skip internal tuning.');
+    }
+  }
+
+  private applyInternalTuning(): void {
+    console.info('Applying internal speaker tuning parameters.');
+    // ...
+  }
+}
+
+const builtInProcessor = new BuiltInAudioProcessor();
+builtInProcessor.process(audio.DeviceType.SPEAKER);
+builtInProcessor.process(audio.DeviceType.WIRED_HEADSET);
+"
+54,OH_AudioDevice_Type.AUDIO_DEVICE_USB_HEADSET,"
+#include <iostream>
+
+enum class OH_AudioDevice_Type {
+    AUDIO_DEVICE_UNKNOWN = 0,
+    AUDIO_DEVICE_USB_HEADSET = 1,
+    AUDIO_DEVICE_USB_DEVICE = 2,
+};
+
+void handleUsbAudioDevice(OH_AudioDevice_Type devicetype) {
+    // 针对USB音频设备做特殊处理
+    if (devicetype == OH_AudioDevice_Type::AUDIO_DEVICE_USB_HEADSET) {
+        std::cout << ""处理USB音频设备"" << std::endl;
+    }
+}
+
+int main() {
+    OH_AudioDevice_Type type1 = OH_AudioDevice_Type::AUDIO_DEVICE_USB_HEADSET;
+    OH_AudioDevice_Type type2 = OH_AudioDevice_Type::AUDIO_DEVICE_USB_DEVICE;
+    handleUsbAudioDevice(type1);
+    handleUsbAudioDevice(type2);
+    return 0;
+}
+
+","
+#include <iostream>
+
+enum class OH_AudioDevice_Type {
+    AUDIO_DEVICE_UNKNOWN = 0,
+    AUDIO_DEVICE_USB_HEADSET = 1,
+    AUDIO_DEVICE_USB_DEVICE = 2,
+};
+
+void handleUsbAudioDevice(OH_AudioDevice_Type devicetype) {
+    // 修改：由于USB音箱等普通设备现也识别为AUDIO_DEVICE_USB_DEVICE，需一并纳入处理
+    if (devicetype == OH_AudioDevice_Type::AUDIO_DEVICE_USB_HEADSET || devicetype == OH_AudioDevice_Type::AUDIO_DEVICE_USB_DEVICE) {
+        std::cout << ""处理USB音频设备"" << std::endl;
+    }
+}
+
+int main() {
+    OH_AudioDevice_Type type1 = OH_AudioDevice_Type::AUDIO_DEVICE_USB_HEADSET;
+    OH_AudioDevice_Type type2 = OH_AudioDevice_Type::AUDIO_DEVICE_USB_DEVICE;
+    handleUsbAudioDevice(type1);
+    handleUsbAudioDevice(type2);
+    return 0;
+}
+
+"
+55,OH_AudioDevice_Type.AUDIO_DEVICE_USB_HEADSET,"
+
+// Before change
+#include <iostream>
+
+enum class OH_AudioDevice_Type {
+    AUDIO_DEVICE_UNKNOWN = 0,
+    AUDIO_DEVICE_USB_HEADSET = 1,
+    AUDIO_DEVICE_USB_DEVICE = 2,
+};
+
+void handleUsbHeadset(OH_AudioDevice_Type devicetype) {
+    // 仅处理作为耳机的设备（假设这些设备始终是USB_HEADSET类型）
+    if (devicetype == OH_AudioDevice_Type::AUDIO_DEVICE_USB_HEADSET) {
+        std::cout << ""处理USB耳机（组合设备）"" << std::endl;
+    }
+}
+
+int main() {
+    OH_AudioDevice_Type type1 = OH_AudioDevice_Type::AUDIO_DEVICE_USB_HEADSET;
+    handleUsbHeadset(type1);
+    return 0;
+}
+
+","
+#include <iostream>
+
+enum class OH_AudioDevice_Type {
+    AUDIO_DEVICE_UNKNOWN = 0,
+    AUDIO_DEVICE_USB_HEADSET = 1,
+    AUDIO_DEVICE_USB_DEVICE = 2,
+};
+
+void handleUsbHeadset(OH_AudioDevice_Type devicetype) {
+    // 仅处理作为耳机的设备（假设这些设备始终是USB_HEADSET类型）
+    if (devicetype == OH_AudioDevice_Type::AUDIO_DEVICE_USB_HEADSET) {
+        std::cout << ""处理USB耳机（组合设备）"" << std::endl;
+    }
+}
+
+int main() {
+    OH_AudioDevice_Type type1 = OH_AudioDevice_Type::AUDIO_DEVICE_USB_HEADSET;
+    handleUsbHeadset(type1);
+    return 0;
+}
+"
+56,getOsAccountDistributedInfo(callback: AsyncCallback<DistributedInfo>): <void>,"
+import distributedAccount from '@ohos.account.distributedAccount';
+import hilog from '@ohos.hilog';
+
+@Entry
+@Component
+struct Index {
+  @State message: string = 'Hello World';
+
+  aboutToAppear(): void {
+    this.getDistributedInfo();
+  }
+
+  getDistributedInfo(): void {
+    let accountAbility = distributedAccount.getDistributedAccountAbility();
+    accountAbility.getOsAccountDistributedInfo((err, info) => {
+      if (err) {
+        hilog.error(0x0000, 'testTag', 'Failed to get distributed info: %{public}s', JSON.stringify(err));
+        return;
+      }
+      // 假设scalableData总是存在，直接访问其data属性
+      this.message = info.scalableData.data;
+    });
+  }
+
+  build() {
+    Row() {
+      Column() {
+        Text(this.message)
+          .fontSize(50)
+          .fontWeight(FontWeight.Bold)
+      }
+      .width('100%')
+    }
+    .height('100%')
+  }
+}
+","
+import distributedAccount from '@ohos.account.distributedAccount';
+import hilog from '@ohos.hilog';
+
+@Entry
+@Component
+struct Index {
+  @State message: string = 'Hello World';
+
+  aboutToAppear(): void {
+    this.getDistributedInfo();
+  }
+
+  getDistributedInfo(): void {
+    let accountAbility = distributedAccount.getDistributedAccountAbility();
+    accountAbility.getOsAccountDistributedInfo((err, info) => {
+      if (err) {
+        hilog.error(0x0000, 'testTag', 'Failed to get distributed info: %{public}s', JSON.stringify(err));
+        return;
+      }
+      // 修改：变更后scalableData可能为空，增加空值判断，避免访问undefined
+      if (info.scalableData) {
+        this.message = info.scalableData.data;
+      } else {
+        this.message = 'No scalable data';
+      }
+    });
+  }
+
+  build() {
+    Row() {
+      Column() {
+        Text(this.message)
+          .fontSize(50)
+          .fontWeight(FontWeight.Bold)
+      }
+      .width('100%')
+    }
+    .height('100%')
+  }
+}
+"
+57,getOsAccountDistributedInfo(callback: AsyncCallback<DistributedInfo>): <void>,"
+// Before change
+import distributedAccount from '@ohos.account.distributedAccount';
+import hilog from '@ohos.hilog';
+
+@Entry
+@Component
+struct Index {
+  @State message: string = 'Hello World';
+
+  aboutToAppear(): void {
+    this.getDistributedInfo();
+  }
+
+  getDistributedInfo(): void {
+    let accountAbility = distributedAccount.getDistributedAccountAbility();
+    accountAbility.getOsAccountDistributedInfo((err, info) => {
+      if (err) {
+        hilog.error(0x0000, 'testTag', 'Failed to get distributed info: %{public}s', JSON.stringify(err));
+        return;
+      }
+      this.message = JSON.stringify(info);
+    });
+  }
+
+  build() {
+    Row() {
+      Column() {
+        Text(this.message)
+          .fontSize(50)
+          .fontWeight(FontWeight.Bold)
+      }
+      .width('100%')
+    }
+    .height('100%')
+  }
+}
+","
+import distributedAccount from '@ohos.account.distributedAccount';
+import hilog from '@ohos.hilog';
+
+@Entry
+@Component
+struct Index {
+  @State message: string = 'Hello World';
+
+  aboutToAppear(): void {
+    this.getDistributedInfo();
+  }
+
+  getDistributedInfo(): void {
+    let accountAbility = distributedAccount.getDistributedAccountAbility();
+    accountAbility.getOsAccountDistributedInfo((err, info) => {
+      if (err) {
+        hilog.error(0x0000, 'testTag', 'Failed to get distributed info: %{public}s', JSON.stringify(err));
+        return;
+      }
+      this.message = JSON.stringify(info);
+    });
+  }
+
+  build() {
+    Row() {
+      Column() {
+        Text(this.message)
+          .fontSize(50)
+          .fontWeight(FontWeight.Bold)
+      }
+      .width('100%')
+    }
+    .height('100%')
+  }
+}
+"
+58,getOsAccountDistributedInfo(): Promise<DistributedInfo>,"
+import { distributedAccount } from '@kit.BasicServicesKit';
+import hilog from '@ohos.hilog';
+
+export default class EntryAbility {
+  onCreate() {
+    let ability = distributedAccount.getDistributedAccountAbility();
+    ability.getOsAccountDistributedInfo().then((info) => {
+      // 假设旧规则中 id 字段以 ""old_"" 前缀开头
+      if (info.id.startsWith(""old_"")) {
+        hilog.info(0x0000, 'testTag', 'This is a local account, id: %{public}s', info.id);
+      } else {
+        hilog.info(0x0000, 'testTag', 'This is a remote account, id: %{public}s', info.id);
+      }
+    }).catch((err) => {
+      hilog.error(0x0000, 'testTag', 'Failed to get distributed info: %{public}s', JSON.stringify(err));
+    });
+  }
+}
+
+","
+import { distributedAccount } from '@kit.BasicServicesKit';
+import hilog from '@ohos.hilog';
+
+export default class EntryAbility {
+  onCreate() {
+    let ability = distributedAccount.getDistributedAccountAbility();
+    ability.getOsAccountDistributedInfo().then((info) => {
+      // 修改：新规则不再使用 ""old_"" 前缀，改为根据 scalableData 字段判断
+      if (info.scalableData === 'local') {
+        hilog.info(0x0000, 'testTag', 'This is a local account, id: %{public}s', info.id);
+      } else {
+        hilog.info(0x0000, 'testTag', 'This is a remote account, id: %{public}s', info.id);
+      }
+    }).catch((err) => {
+      hilog.error(0x0000, 'testTag', 'Failed to get distributed info: %{public}s', JSON.stringify(err));
+    });
+  }
+}
+"
+59,getOsAccountDistributedInfo(): Promise<DistributedInfo>,"
+
+// Before change
+import { distributedAccount } from '@kit.BasicServicesKit';
+import hilog from '@ohos.hilog';
+
+export default class EntryAbility {
+  onCreate() {
+    let ability = distributedAccount.getDistributedAccountAbility();
+    ability.getOsAccountDistributedInfo().then((info) => {
+      hilog.info(0x0000, 'testTag', 'Distributed info: name=%{public}s, id=%{public}s, nickname=%{public}s, avatar=%{public}s, scalableData=%{public}s',
+        info.name, info.id, info.nickname, info.avatar, info.scalableData);
+    }).catch((err) => {
+      hilog.error(0x0000, 'testTag', 'Failed to get distributed info: %{public}s', JSON.stringify(err));
+    });
+  }
+}
+
+","
+import { distributedAccount } from '@kit.BasicServicesKit';
+import hilog from '@ohos.hilog';
+
+export default class EntryAbility {
+  onCreate() {
+    let ability = distributedAccount.getDistributedAccountAbility();
+    ability.getOsAccountDistributedInfo().then((info) => {
+      hilog.info(0x0000, 'testTag', 'Distributed info: name=%{public}s, id=%{public}s, nickname=%{public}s, avatar=%{public}s, scalableData=%{public}s',
+        info.name, info.id, info.nickname, info.avatar, info.scalableData);
+    }).catch((err) => {
+      hilog.error(0x0000, 'testTag', 'Failed to get distributed info: %{public}s', JSON.stringify(err));
+    });
+  }
+}
+"
+60,checkUrlThreat,"
+import { safetyDetect } from '@kit.DeviceSecurityKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+
+const TAG: string = 'SafetyDetectTest';
+const DOMAIN: number = 0x0000;
+
+async function checkUrl(url: string): Promise<void> {
+  try {
+    await safetyDetect.checkUrlThreat(url);
+    hilog.info(DOMAIN, TAG, 'URL check completed successfully.');
+  } catch (err) {
+    let e: BusinessError = err as BusinessError;
+    hilog.error(DOMAIN, TAG, 'checkUrlThreat failed: %{public}d %{public}s', e.code, e.message);
+    if (e.code === 201) {
+      hilog.error(DOMAIN, TAG, 'Permission denied. Please check permission.');
+    } else if (e.code === 401) {
+      hilog.error(DOMAIN, TAG, 'Invalid parameter. Please check URL parameter.');
+    } else if (e.code === 1010800001) {
+      hilog.error(DOMAIN, TAG, 'Internal system error occurred.');
+    } else if (e.code === 1010800002) {
+      hilog.error(DOMAIN, TAG, 'Device network error occurred.');
+    } else if (e.code === 1010800003) {
+      hilog.error(DOMAIN, TAG, 'Cloud server access error occurred.');
+    } else {
+      hilog.error(DOMAIN, TAG, 'Unknown error occurred.');
+    }
+  }
+}
+
+@Entry
+@Component
+struct Index {
+  build() {
+    Column() {
+      Button('Check URL Threat')
+        .onClick(() => {
+          checkUrl('https://www.example.com');
+        })
+    }
+  }
+}
+","
+import { safetyDetect } from '@kit.DeviceSecurityKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+
+const TAG: string = 'SafetyDetectTest';
+const DOMAIN: number = 0x0000;
+
+async function checkUrl(url: string): Promise<void> {
+  try {
+    await safetyDetect.checkUrlThreat(url);
+    hilog.info(DOMAIN, TAG, 'URL check completed successfully.');
+  } catch (err) {
+    let e: BusinessError = err as BusinessError;
+    hilog.error(DOMAIN, TAG, 'checkUrlThreat failed: %{public}d %{public}s', e.code, e.message);
+    if (e.code === 201) {
+      hilog.error(DOMAIN, TAG, 'Permission denied. Please check permission.');
+    } else if (e.code === 401) {
+      hilog.error(DOMAIN, TAG, 'Invalid parameter. Please check URL parameter.');
+    } else if (e.code === 1010800001) {
+      hilog.error(DOMAIN, TAG, 'Internal system error occurred.');
+    } else if (e.code === 1010800002) {
+      hilog.error(DOMAIN, TAG, 'Device network error occurred.');
+    } else if (e.code === 1010800003) {
+      hilog.error(DOMAIN, TAG, 'Cloud server access error occurred.');
+    // 修改：新增801错误码处理，设备不支持当前API，不应再次调用该接口
+    } else if (e.code === 801) {
+      hilog.error(DOMAIN, TAG, 'Device does not support this API. Do not call again.');
+    // 修改：新增1010800005错误码处理，当前请求超出请求次数，过一天可恢复，不应重试
+    } else if (e.code === 1010800005) {
+      hilog.error(DOMAIN, TAG, 'Request count exceeds threshold. Do not retry.');
+    // 修改：新增1010800006错误码处理，调用频率超过阈值，延迟1秒后重试
+    } else if (e.code === 1010800006) {
+      hilog.error(DOMAIN, TAG, 'Call frequency exceeds threshold. Retry after 1 second.');
+      setTimeout(() => {
+        void checkUrl(url);
+      }, 1000);
+    // 修改：新增1010800007错误码处理，操作超时，可重试处理
+    } else if (e.code === 1010800007) {
+      hilog.error(DOMAIN, TAG, 'Operation timeout. Retry now.');
+      void checkUrl(url);
+    // 修改：新增1010800008错误码处理，云服务流量超过阈值，延迟5秒重试
+    } else if (e.code === 1010800008) {
+      hilog.error(DOMAIN, TAG, 'Cloud service traffic exceeds threshold. Retry after 5 seconds.');
+      setTimeout(() => {
+        void checkUrl(url);
+      }, 5000);
+    } else {
+      hilog.error(DOMAIN, TAG, 'Unknown error occurred.');
+    }
+  }
+}
+
+@Entry
+@Component
+struct Index {
+  build() {
+    Column() {
+      Button('Check URL Threat')
+        .onClick(() => {
+          checkUrl('https://www.example.com');
+        })
+    }
+  }
+}
+"
+61,checkUrlThreat,"
+// Before change
+import { safetyDetect } from '@kit.DeviceSecurityKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+
+const TAG: string = 'SafetyDetectNoAdaptTest';
+const DOMAIN: number = 0x0000;
+
+async function checkUrlWithGenericError(url: string): Promise<void> {
+  try {
+    await safetyDetect.checkUrlThreat(url);
+    hilog.info(DOMAIN, TAG, 'URL check completed successfully.');
+  } catch (err) {
+    let e: BusinessError = err as BusinessError;
+    hilog.error(DOMAIN, TAG, 'checkUrlThreat failed: code=%{public}d, message=%{public}s', e.code, e.message);
+    // 本场景仅统一上报错误码和错误信息，不针对具体错误码做分支处理
+    // 因此新增801、1010800005~1010800008错误码会自动通过日志上报，无需适配
+  }
+}
+
+@Entry
+@Component
+struct Index {
+  build() {
+    Column() {
+      Button('Check URL Threat Generic')
+        .onClick(() => {
+          checkUrlWithGenericError('https://www.example.com');
+        })
+    }
+  }
+}
+","
+import { safetyDetect } from '@kit.DeviceSecurityKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+
+const TAG: string = 'SafetyDetectNoAdaptTest';
+const DOMAIN: number = 0x0000;
+
+async function checkUrlWithGenericError(url: string): Promise<void> {
+  try {
+    await safetyDetect.checkUrlThreat(url);
+    hilog.info(DOMAIN, TAG, 'URL check completed successfully.');
+  } catch (err) {
+    let e: BusinessError = err as BusinessError;
+    hilog.error(DOMAIN, TAG, 'checkUrlThreat failed: code=%{public}d, message=%{public}s', e.code, e.message);
+    // 本场景仅统一上报错误码和错误信息，不针对具体错误码做分支处理
+    // 因此新增801、1010800005~1010800008错误码会自动通过日志上报，无需适配
+  }
+}
+
+@Entry
+@Component
+struct Index {
+  build() {
+    Column() {
+      Button('Check URL Threat Generic')
+        .onClick(() => {
+          checkUrlWithGenericError('https://www.example.com');
+        })
+    }
+  }
+}
+"
+62,checkSysIntegrity,"
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { safetyDetect } from '@kit.DeviceSecurityKit';
+
+const TAG = ""SafetyDetectTest"";
+
+async function checkIntegrity() {
+  try {
+    const result = await safetyDetect.checkSysIntegrity();
+    hilog.info(0x0000, TAG, 'CheckSysIntegrity success: %{public}s', JSON.stringify(result));
+  } catch (err) {
+    let e = err as BusinessError;
+    hilog.error(0x0000, TAG, 'CheckSysIntegrity failed: %{public}d %{public}s', e.code, e.message);
+  }
+}
+","
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { safetyDetect } from '@kit.DeviceSecurityKit';
+
+const TAG = ""SafetyDetectTest"";
+
+async function checkIntegrityWithRetry() {
+  try {
+    const result = await safetyDetect.checkSysIntegrity();
+    hilog.info(0x0000, TAG, 'CheckSysIntegrity success: %{public}s', JSON.stringify(result));
+  } catch (err) {
+    let e = err as BusinessError;
+    hilog.error(0x0000, TAG, 'CheckSysIntegrity failed: %{public}d %{public}s', e.code, e.message);
+    // 修改：增加对新增错误码的针对性处理
+    switch (e.code) {
+      case 801:
+        hilog.error(0x0000, TAG, 'API not supported, do not call again');
+        break;
+      case 401:
+        hilog.error(0x0000, TAG, 'Parameter error, check parameters');
+        break;
+      case 1010800005:
+        hilog.error(0x0000, TAG, 'Parallel threshold exceeded, retry after one day');
+        break;
+      case 1010800006:
+        hilog.error(0x0000, TAG, 'Frequency threshold exceeded, retry after 1 second');
+        await delay(1000);
+        break;
+      case 1010800007:
+        hilog.error(0x0000, TAG, 'Operation timeout, retry');
+        break;
+      case 1010800008:
+        hilog.error(0x0000, TAG, 'Cloud traffic threshold exceeded, retry after 5 seconds');
+        await delay(5000);
+        break;
+      default:
+        hilog.error(0x0000, TAG, 'Other error, handle appropriately');
+        break;
+    }
+  }
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+"
+63,checkSysIntegrity,"
+// Before change
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { safetyDetect } from '@kit.DeviceSecurityKit';
+
+const TAG = ""SafetyDetectTest"";
+
+async function checkIntegrityWithFullErrorHandling() {
+  try {
+    const result = await safetyDetect.checkSysIntegrity();
+    hilog.info(0x0000, TAG, 'CheckSysIntegrity success: %{public}s', JSON.stringify(result));
+  } catch (err) {
+    let e = err as BusinessError;
+    hilog.error(0x0000, TAG, 'CheckSysIntegrity failed: %{public}d %{public}s', e.code, e.message);
+    switch (e.code) {
+      case 801:
+        hilog.error(0x0000, TAG, 'API not supported');
+        break;
+      case 401:
+        hilog.error(0x0000, TAG, 'Parameter error');
+        break;
+      case 1010800005:
+        hilog.error(0x0000, TAG, 'Parallel threshold exceeded');
+        break;
+      case 1010800006:
+        hilog.error(0x0000, TAG, 'Frequency threshold exceeded');
+        break;
+      case 1010800007:
+        hilog.error(0x0000, TAG, 'Operation timeout');
+        break;
+      case 1010800008:
+        hilog.error(0x0000, TAG, 'Cloud traffic threshold exceeded');
+        break;
+      default:
+        hilog.error(0x0000, TAG, 'Other error');
+        break;
+    }
+  }
+}
+","
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { safetyDetect } from '@kit.DeviceSecurityKit';
+
+const TAG = ""SafetyDetectTest"";
+
+async function checkIntegrityWithFullErrorHandling() {
+  try {
+    const result = await safetyDetect.checkSysIntegrity();
+    hilog.info(0x0000, TAG, 'CheckSysIntegrity success: %{public}s', JSON.stringify(result));
+  } catch (err) {
+    let e = err as BusinessError;
+    hilog.error(0x0000, TAG, 'CheckSysIntegrity failed: %{public}d %{public}s', e.code, e.message);
+    switch (e.code) {
+      case 801:
+        hilog.error(0x0000, TAG, 'API not supported');
+        break;
+      case 401:
+        hilog.error(0x0000, TAG, 'Parameter error');
+        break;
+      case 1010800005:
+        hilog.error(0x0000, TAG, 'Parallel threshold exceeded');
+        break;
+      case 1010800006:
+        hilog.error(0x0000, TAG, 'Frequency threshold exceeded');
+        break;
+      case 1010800007:
+        hilog.error(0x0000, TAG, 'Operation timeout');
+        break;
+      case 1010800008:
+        hilog.error(0x0000, TAG, 'Cloud traffic threshold exceeded');
+        break;
+      default:
+        hilog.error(0x0000, TAG, 'Other error');
+        break;
+    }
+  }
+}
+"
+64,OH_HiTrace_StartAsyncTrace,"
+#include <iostream>
+#include <string>
+#include <vector>
+#include <sstream>
+
+// 模拟实现，实际应链接HiTrace库
+void OH_HiTrace_StartAsyncTrace(int traceId, const std::string& name, int taskId) {
+    (void)traceId; (void)name; (void)taskId;
+}
+void OH_HiTrace_FinishAsyncTrace(int traceId, const std::string& name, int taskId) {
+    (void)traceId; (void)name; (void)taskId;
+}
+
+// 解析trace日志的函数（旧格式：空格分隔）
+void ParseTraceLogOld(const std::string& log) {
+    std::istringstream iss(log);
+    std::string token;
+    std::vector<std::string> tokens;
+    while (iss >> token) {
+        tokens.push_back(token);
+    }
+    // 假设格式: S|PID|H:name taskId
+    if (tokens.size() >= 4) {
+        std::string namePart = tokens[2]; // ""H:name""
+        std::string taskId = tokens[3];   // taskId
+        std::cout << ""Parsed name: "" << namePart << "", taskId: "" << taskId << std::endl;
+    }
+}
+
+int main() {
+    int traceId = 123;
+    std::string name = ""MyAsyncTask"";
+    int taskId = 456;
+    OH_HiTrace_StartAsyncTrace(traceId, name, taskId);
+    // 模拟获取trace日志
+    std::string traceLog = ""S|123|H:MyAsyncTask 456"";
+    ParseTraceLogOld(traceLog);
+    OH_HiTrace_FinishAsyncTrace(traceId, name, taskId);
+    return 0;
+}
+
+","
+#include <iostream>
+#include <string>
+#include <vector>
+#include <sstream>
+
+// 模拟实现，实际应链接HiTrace库
+void OH_HiTrace_StartAsyncTrace(int traceId, const std::string& name, int taskId) {
+    (void)traceId; (void)name; (void)taskId;
+}
+void OH_HiTrace_FinishAsyncTrace(int traceId, const std::string& name, int taskId) {
+    (void)traceId; (void)name; (void)taskId;
+}
+
+// 解析trace日志的函数（新格式：竖线分隔）
+void ParseTraceLogNew(const std::string& log) {
+    std::istringstream iss(log);
+    std::string token;
+    std::vector<std::string> tokens;
+    // 修改：修改原因：用户态trace打点格式变更，字段分隔符从空格改为竖线，因此解析逻辑需要相应调整。
+    while (std::getline(iss, token, '|')) {
+        tokens.push_back(token);
+    }
+    // 假设格式: S|PID|H:name|taskId
+    if (tokens.size() >= 4) {
+        std::string namePart = tokens[2]; // ""H:name""
+        std::string taskId = tokens[3];   // taskId
+        std::cout << ""Parsed name: "" << namePart << "", taskId: "" << taskId << std::endl;
+    }
+}
+
+int main() {
+    int traceId = 123;
+    std::string name = ""MyAsyncTask"";
+    int taskId = 456;
+    OH_HiTrace_StartAsyncTrace(traceId, name, taskId);
+    // 模拟获取trace日志（新格式）
+    std::string traceLog = ""S|123|H:MyAsyncTask|456"";
+    ParseTraceLogNew(traceLog);
+    OH_HiTrace_FinishAsyncTrace(traceId, name, taskId);
+    return 0;
+}
+
+"
+65,OH_HiTrace_StartAsyncTrace,"
+
+// Before change
+#include <iostream>
+#include <string>
+
+// 模拟实现，实际应链接HiTrace库
+void OH_HiTrace_StartAsyncTrace(int traceId, const std::string& name, int taskId) {
+    (void)traceId; (void)name; (void)taskId;
+}
+void OH_HiTrace_FinishAsyncTrace(int traceId, const std::string& name, int taskId) {
+    (void)traceId; (void)name; (void)taskId;
+}
+
+int main() {
+    int traceId = 100;
+    std::string name = ""SimpleTask"";
+    int taskId = 200;
+    // 开启异步trace
+    OH_HiTrace_StartAsyncTrace(traceId, name, taskId);
+    // 执行一些任务...
+    std::cout << ""Task running..."" << std::endl;
+    // 结束trace
+    OH_HiTrace_FinishAsyncTrace(traceId, name, taskId);
+    return 0;
+}
+
+","
+#include <iostream>
+#include <string>
+
+// 模拟实现，实际应链接HiTrace库
+void OH_HiTrace_StartAsyncTrace(int traceId, const std::string& name, int taskId) {
+    (void)traceId; (void)name; (void)taskId;
+}
+void OH_HiTrace_FinishAsyncTrace(int traceId, const std::string& name, int taskId) {
+    (void)traceId; (void)name; (void)taskId;
+}
+
+int main() {
+    int traceId = 100;
+    std::string name = ""SimpleTask"";
+    int taskId = 200;
+    // 开启异步trace
+    OH_HiTrace_StartAsyncTrace(traceId, name, taskId);
+    // 执行一些任务...
+    std::cout << ""Task running..."" << std::endl;
+    // 结束trace
+    OH_HiTrace_FinishAsyncTrace(traceId, name, taskId);
+    return 0;
+}
+"
+66,OH_HiTrace_FinshAsyncTrace,"
+#include <hitrace/trace.h>
+#include <iostream>
+#include <sstream>
+#include <vector>
+#include <string>
+
+// 自定义Trace解析函数，用于解析结束异步Trace输出
+void ParseTraceOutput(const std::string& traceLine) {
+    std::stringstream ss(traceLine);
+    std::string token;
+    std::vector<std::string> fields;
+    // 旧格式使用空格作为分隔符
+    while (std::getline(ss, token, ' ')) {
+        fields.push_back(token);
+    }
+    std::cout << ""Parsed fields count: "" << fields.size() << std::endl;
+    for (const auto& f : fields) {
+        std::cout << f << std::endl;
+    }
+}
+
+int main() {
+    // 模拟异步跟踪ID
+    uint64_t traceId = 123456;
+    // 调用结束异步Trace API，旧格式输出为 F|PID|H:name taskId
+    OH_HiTrace_FinishAsyncTrace(traceId);
+    
+    // 假设从trace文件中读取到一行结束异步Trace输出
+    std::string traceOutput = ""F|1234|H:MyAsyncTask 123456"";
+    ParseTraceOutput(traceOutput);
+    
+    // 额外调用以展示使用场景
+    for (int i = 0; i < 3; ++i) {
+        uint64_t id = 1000 + i;
+        OH_HiTrace_FinishAsyncTrace(id);
+    }
+    return 0;
+}
+","
+#include <hitrace/trace.h>
+#include <iostream>
+#include <sstream>
+#include <vector>
+#include <string>
+
+// 自定义Trace解析函数，用于解析结束异步Trace输出
+void ParseTraceOutput(const std::string& traceLine) {
+    std::stringstream ss(traceLine);
+    std::string token;
+    std::vector<std::string> fields;
+    // 修改：字段分隔符从空格改为竖线，适配新格式
+    while (std::getline(ss, token, '|')) {
+        fields.push_back(token);
+    }
+    std::cout << ""Parsed fields count: "" << fields.size() << std::endl;
+    for (const auto& f : fields) {
+        std::cout << f << std::endl;
+    }
+}
+
+int main() {
+    // 模拟异步跟踪ID
+    uint64_t traceId = 123456;
+    // 调用结束异步Trace API，新格式输出为 F|PID|H:name|taskId
+    OH_HiTrace_FinishAsyncTrace(traceId);
+    
+    // 假设从trace文件中读取到一行结束异步Trace输出
+    std::string traceOutput = ""F|1234|H:MyAsyncTask|123456"";
+    ParseTraceOutput(traceOutput);
+    
+    // 额外调用以展示使用场景
+    for (int i = 0; i < 3; ++i) {
+        uint64_t id = 1000 + i;
+        OH_HiTrace_FinishAsyncTrace(id);
+    }
+    return 0;
+}
+"
+67,OH_HiTrace_FinshAsyncTrace,"
+// Before change
+#include <hitrace/trace.h>
+#include <iostream>
+#include <vector>
+
+// 辅助函数：批量结束异步跟踪
+void FinishMultipleAsyncTraces(const std::vector<uint64_t>& traceIds) {
+    for (uint64_t id : traceIds) {
+        OH_HiTrace_FinishAsyncTrace(id);
+        std::cout << ""Finished async trace: "" << id << std::endl;
+    }
+}
+
+int main() {
+    std::vector<uint64_t> traceIds;
+    for (uint64_t i = 1; i <= 5; ++i) {
+        traceIds.push_back(i * 1000);
+    }
+    
+    // 调用结束异步Trace API，仅记录跟踪完成点
+    // 不解析输出格式，因此输出格式变更不影响本场景
+    FinishMultipleAsyncTraces(traceIds);
+    
+    // 单独结束一个跟踪
+    uint64_t singleId = 9999;
+    OH_HiTrace_FinishAsyncTrace(singleId);
+    std::cout << ""Finished single trace: "" << singleId << std::endl;
+    
+    return 0;
+}
+","
+#include <hitrace/trace.h>
+#include <iostream>
+#include <vector>
+
+// 辅助函数：批量结束异步跟踪
+void FinishMultipleAsyncTraces(const std::vector<uint64_t>& traceIds) {
+    for (uint64_t id : traceIds) {
+        OH_HiTrace_FinishAsyncTrace(id);
+        std::cout << ""Finished async trace: "" << id << std::endl;
+    }
+}
+
+int main() {
+    std::vector<uint64_t> traceIds;
+    for (uint64_t i = 1; i <= 5; ++i) {
+        traceIds.push_back(i * 1000);
+    }
+    
+    // 调用结束异步Trace API，仅记录跟踪完成点
+    // 默认行为变更，输出格式调整为竖线分隔，但本场景不解析输出，无需适配
+    FinishMultipleAsyncTraces(traceIds);
+    
+    // 单独结束一个跟踪
+    uint64_t singleId = 9999;
+    OH_HiTrace_FinishAsyncTrace(singleId);
+    std::cout << ""Finished single trace: "" << singleId << std::endl;
+    
+    return 0;
+}
+"
+68,OH_HiTrace_CountTrace,"
+#include <iostream>
+#include <string>
+#include <hitrace/trace.h>
+
+using namespace std;
+
+// 解析旧格式 trace 行：C|PID|H:name count
+bool ParseTraceLine(const string& line, string& name, int64_t& count) {
+    size_t hPos = line.find(""H:"");
+    if (hPos == string::npos) return false;
+    size_t nameStart = hPos + 2;
+    size_t spacePos = line.find(' ', nameStart); // 旧分隔符为空格
+    if (spacePos == string::npos) return false;
+    name = line.substr(nameStart, spacePos - nameStart);
+    count = stoll(line.substr(spacePos + 1));
+    return true;
+}
+
+int main() {
+    // 记录一次整数 Trace
+    OH_HiTrace_CountTrace(""TestCounter"", 10);
+    // 模拟一条旧格式 trace 行
+    string traceLine = ""C|1234|H:TestCounter 10"";
+    string name;
+    int64_t count;
+    if (ParseTraceLine(traceLine, name, count)) {
+        cout << ""name="" << name << "", count="" << count << endl;
+    } else {
+        cout << ""parse failed"" << endl;
+    }
+    return 0;
+}
+","
+#include <iostream>
+#include <string>
+#include <hitrace/trace.h>
+
+using namespace std;
+
+// 解析新格式 trace 行：C|PID|H:name|count
+bool ParseTraceLine(const string& line, string& name, int64_t& count) {
+    size_t hPos = line.find(""H:"");
+    if (hPos == string::npos) return false;
+    size_t nameStart = hPos + 2;
+    size_t pipePos = line.find('|', nameStart); // 修改：修改原因 - 分隔符从空格统一改为竖线
+    if (pipePos == string::npos) return false;
+    name = line.substr(nameStart, pipePos - nameStart);
+    count = stoll(line.substr(pipePos + 1));
+    return true;
+}
+
+int main() {
+    // 记录一次整数 Trace
+    OH_HiTrace_CountTrace(""TestCounter"", 10);
+    // 模拟一条新格式 trace 行
+    string traceLine = ""C|1234|H:TestCounter|10"";
+    string name;
+    int64_t count;
+    if (ParseTraceLine(traceLine, name, count)) {
+        cout << ""name="" << name << "", count="" << count << endl;
+    } else {
+        cout << ""parse failed"" << endl;
+    }
+    return 0;
+}
+"
+69,OH_HiTrace_CountTrace,"
+// Before change
+#include <hitrace/trace.h>
+#include <iostream>
+
+int main() {
+    std::cout << ""Recording trace..."" << std::endl;
+    // 记录多个整数 Trace 计数，无需关心底层格式
+    OH_HiTrace_CountTrace(""ClickEvent"", 1);
+    OH_HiTrace_CountTrace(""ClickEvent"", 2);
+    OH_HiTrace_CountTrace(""RenderFrame"", 3);
+    OH_HiTrace_CountTrace(""RenderFrame"", 4);
+    std::cout << ""Trace recorded."" << std::endl;
+    return 0;
+}
+","
+#include <hitrace/trace.h>
+#include <iostream>
+
+int main() {
+    std::cout << ""Recording trace..."" << std::endl;
+    // 记录多个整数 Trace 计数，无需关心底层格式
+    OH_HiTrace_CountTrace(""ClickEvent"", 1);
+    OH_HiTrace_CountTrace(""ClickEvent"", 2);
+    OH_HiTrace_CountTrace(""RenderFrame"", 3);
+    OH_HiTrace_CountTrace(""RenderFrame"", 4);
+    std::cout << ""Trace recorded."" << std::endl;
+    return 0;
+}
+"
+70,startTrace,"
+import hiTraceMeter from '@ohos.hiTraceMeter';
+
+class TraceHelper {
+  static parseTaskIdFromTraceLine(traceLine: string): number {
+    // 旧格式使用空格分隔，例如: S|1234|H:myTrace 5678
+    const parts = traceLine.split(' ');
+    const taskIdString = parts[parts.length - 1];
+    return parseInt(taskIdString, 10);
+  }
+
+  static startAndParseTrace(traceName: string, taskId: number): number {
+    hiTraceMeter.startTrace(traceName, taskId);
+    // 模拟从系统获取trace行（旧格式）
+    const fakeTraceLine = `S|1234|H:${traceName} ${taskId}`;
+    return TraceHelper.parseTaskIdFromTraceLine(fakeTraceLine);
+  }
+}
+
+function test() {
+  const taskId = TraceHelper.startAndParseTrace('testTrace', 1000);
+  console.info(`Parsed taskId: ${taskId}`);
+}
+test();
+
+","
+import hiTraceMeter from '@ohos.hiTraceMeter';
+
+class TraceHelper {
+  static parseTaskIdFromTraceLine(traceLine: string): number {
+    // 修改：字段分隔符由空格改为竖线，解析逻辑需适配
+    const parts = traceLine.split('|');
+    const taskIdString = parts[parts.length - 1];
+    return parseInt(taskIdString, 10);
+  }
+
+  static startAndParseTrace(traceName: string, taskId: number): number {
+    hiTraceMeter.startTrace(traceName, taskId);
+    // 模拟从系统获取trace行（新格式）
+    const fakeTraceLine = `S|1234|H:${traceName}|${taskId}`;
+    return TraceHelper.parseTaskIdFromTraceLine(fakeTraceLine);
+  }
+}
+
+function test() {
+  const taskId = TraceHelper.startAndParseTrace('testTrace', 1000);
+  console.info(`Parsed taskId: ${taskId}`);
+}
+test();
+
+"
+71,startTrace,"
+
+// Before change
+import hiTraceMeter from '@ohos.hiTraceMeter';
+
+function startSimpleTrace() {
+  const traceName = 'simpleTrace';
+  const taskId = 1001;
+  try {
+    hiTraceMeter.startTrace(traceName, taskId);
+    console.info(`Trace started: ${traceName} with taskId ${taskId}`);
+  } catch (error) {
+    console.error('Failed to start trace: ' + error);
+  }
+}
+
+function test() {
+  startSimpleTrace();
+}
+test();
+
+","
+import hiTraceMeter from '@ohos.hiTraceMeter';
+
+function startSimpleTrace() {
+  const traceName = 'simpleTrace';
+  const taskId = 1001;
+  try {
+    hiTraceMeter.startTrace(traceName, taskId);
+    console.info(`Trace started: ${traceName} with taskId ${taskId}`);
+  } catch (error) {
+    console.error('Failed to start trace: ' + error);
+  }
+}
+
+function test() {
+  startSimpleTrace();
+}
+test();
+"
+72,finishTrace,"
+import hiTraceMeter from '@ohos.hiTraceMeter';
+
+// 旧版解析结束异步Trace打点，分隔符为空格
+function parseFinishTraceLegacy(line: string): number {
+  const parts = line.trim().split(' ');
+  return Number(parts[parts.length - 1]);
+}
+
+@Entry
+@Component
+struct LegacyTraceParser {
+  aboutToAppear(): void {
+    hiTraceMeter.startTrace('MyTrace', 1001);
+    hiTraceMeter.finishTrace('MyTrace', 1001);
+    const legacyLine = 'F|123|H:MyTrace 1001';
+    const taskId = parseFinishTraceLegacy(legacyLine);
+    console.info(`Legacy taskId: ${taskId}`);
+  }
+
+  build() {
+    Column() {
+      Text('Legacy Trace Parser')
+    }
+  }
+}
+","
+import hiTraceMeter from '@ohos.hiTraceMeter';
+
+function parseFinishTrace(line: string): number {
+  // 修改：修改原因 - 适配用户态trace打点格式变更，分隔符从空格统一改为竖线
+  const parts = line.trim().split('|');
+  return Number(parts[parts.length - 1]);
+}
+
+@Entry
+@Component
+struct TraceParserAdapter {
+  aboutToAppear(): void {
+    hiTraceMeter.startTrace('MyTrace', 1001);
+    hiTraceMeter.finishTrace('MyTrace', 1001);
+    const newLine = 'F|123|H:MyTrace|1001';
+    const taskId = parseFinishTrace(newLine);
+    console.info(`Adapted taskId: ${taskId}`);
+  }
+
+  build() {
+    Column() {
+      Text('Adapted Trace Parser')
+    }
+  }
+}
+"
+73,finishTrace,"
+// Before change
+import hiTraceMeter from '@ohos.hiTraceMeter';
+
+@Entry
+@Component
+struct SimpleTraceUsage {
+  private traceName: string = 'PerformanceTest';
+  private taskId: number = 2002;
+
+  aboutToAppear(): void {
+    this.startTraceSession();
+  }
+
+  startTraceSession(): void {
+    hiTraceMeter.startTrace(this.traceName, this.taskId);
+    hiTraceMeter.finishTrace(this.traceName, this.taskId);
+    console.info(`Finished trace: ${this.traceName}`);
+  }
+
+  printTracePolicy(): void {
+    console.info('Trace policy does not depend on internal format');
+  }
+
+  build() {
+    Column() {
+      Text('Simple Trace Usage')
+      Button('Print Policy')
+        .onClick(() => {
+          this.printTracePolicy();
+        })
+    }
+  }
+}
+","
+import hiTraceMeter from '@ohos.hiTraceMeter';
+
+@Entry
+@Component
+struct SimpleTraceUsage {
+  private traceName: string = 'PerformanceTest';
+  private taskId: number = 2002;
+
+  aboutToAppear(): void {
+    this.startTraceSession();
+  }
+
+  startTraceSession(): void {
+    hiTraceMeter.startTrace(this.traceName, this.taskId);
+    hiTraceMeter.finishTrace(this.traceName, this.taskId);
+    console.info(`Finished trace: ${this.traceName}`);
+  }
+
+  printTracePolicy(): void {
+    console.info('Trace policy does not depend on internal format');
+  }
+
+  build() {
+    Column() {
+      Text('Simple Trace Usage')
+      Button('Print Policy')
+        .onClick(() => {
+          this.printTracePolicy();
+        })
+    }
+  }
+}
+"
+74,traceByValue,"
+import { traceByValue } from '@kit.PerformanceAnalysisKit';
+
+class TraceComponent {
+  @traceByValue
+  userName: string = 'Alice';
+
+  // 模拟解析用户态trace打点字符串，旧格式使用空格分隔
+  parseTrace(traceLine: string): number {
+    // 旧格式示例: ""C|1234|H:myTrace 5""
+    const nameAndCount = traceLine.split('|')[2]; // 获取 ""H:myTrace 5""
+    const parts = nameAndCount.split(' ');        // 按空格分隔
+    return parseInt(parts[1], 10);                // 返回 count
+  }
+
+  updateName(newName: string) {
+    this.userName = newName;
+    const traceLine = ""C|1234|H:myTrace 5"";
+    const count = this.parseTrace(traceLine);
+    console.log(`trace count: ${count}`);
+  }
+}
+
+","
+import { traceByValue } from '@kit.PerformanceAnalysisKit';
+
+class TraceComponent {
+  @traceByValue
+  userName: string = 'Alice';
+
+  // 模拟解析用户态trace打点字符串，新格式使用竖线分隔
+  parseTrace(traceLine: string): number {
+    // 修改：修改原因：用户态trace打点格式变更，字段分隔符从空格改为竖线，需按竖线解析
+    const parts = traceLine.split('|');           // 直接按竖线分隔
+    return parseInt(parts[3], 10);                // parts[3] 为 count 字段
+  }
+
+  updateName(newName: string) {
+    this.userName = newName;
+    const traceLine = ""C|1234|H:myTrace|5"";
+    const count = this.parseTrace(traceLine);
+    console.log(`trace count: ${count}`);
+  }
+}
+"
+75,traceByValue,"
+// Before change
+import { traceByValue } from '@kit.PerformanceAnalysisKit';
+
+@Entry
+@Component
+struct TraceDemo {
+  @traceByValue
+  message: string = 'Hello HarmonyOS';
+
+  build() {
+    Column() {
+      Text(this.message)
+        .fontSize(20)
+        .margin(10)
+      Button('Change Message')
+        .onClick(() => {
+          this.message = 'Updated message';
+        })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+
+","
+// 无需适配：仅使用traceByValue装饰器，不涉及自定义trace解析，默认行为变更不影响业务逻辑
+import { traceByValue } from '@kit.PerformanceAnalysisKit';
+
+@Entry
+@Component
+struct TraceDemo {
+  @traceByValue
+  message: string = 'Hello HarmonyOS';
+
+  build() {
+    Column() {
+      Text(this.message)
+        .fontSize(20)
+        .margin(10)
+      Button('Change Message')
+        .onClick(() => {
+          this.message = 'Updated message';
+        })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}
+"
+76,fetch,"
+import { rcp } from '@kit.RemoteCommunicationKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+async function fetchCellularBefore(): Promise<void> {
+  const session = rcp.createSession();
+  let request = new rcp.Request(""http://example.com/fetch"");
+  request.configuration = {
+    transfer: {
+      pathPreference: 'cellular'
+    }
+  };
+  try {
+    let response = await session.fetch(request);
+    console.info(`Response status: ${response.statusCode}`);
+    session.close();
+  } catch (err) {
+    let e: BusinessError = err as BusinessError;
+    console.error(`Fetch failed: ${JSON.stringify(e)}`);
+    session.close();
+  }
+}
+
+","
+import { rcp } from '@kit.RemoteCommunicationKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+async function fetchCellularAfter(): Promise<void> {
+  const session = rcp.createSession();
+  let request = new rcp.Request(""http://example.com/fetch"");
+  request.configuration = {
+    transfer: {
+      pathPreference: 'cellular'
+    }
+  };
+  try {
+    let response = await session.fetch(request);
+    console.info(`Response status: ${response.statusCode}`);
+    session.close();
+  } catch (err) {
+    let e: BusinessError = err as BusinessError;
+    console.error(`Fetch failed: ${JSON.stringify(e)}`);
+    // 修改：针对新增的1007900986错误码，判断并提示用户检查蜂窝网络配置
+    if (e.code === 1007900986) {
+      console.error('当前不满足拉起蜂窝网络条件，请检查飞行模式、SIM卡等');
+    } else if (e.code === 201) {
+      console.error('缺少ohos.permission.GET_NETWORK_INFO权限');
+    }
+    session.close();
+  }
+}
+
+"
+77,fetch,"
+// Before change
+import { rcp } from '@kit.RemoteCommunicationKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+async function fetchDefaultBefore(): Promise<void> {
+  const session = rcp.createSession();
+  let request = new rcp.Request(""http://example.com/fetch"");
+  // 不设置pathPreference，使用默认网络，不会触发蜂窝网络条件
+  try {
+    let response = await session.fetch(request);
+    console.info(`Response status: ${response.statusCode}`);
+    session.close();
+  } catch (err) {
+    let e: BusinessError = err as BusinessError;
+    console.error(`Fetch failed: ${JSON.stringify(e)}`);
+    session.close();
+  }
+}
+
+","
+import { rcp } from '@kit.RemoteCommunicationKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+async function fetchDefaultAfter(): Promise<void> {
+  const session = rcp.createSession();
+  let request = new rcp.Request(""http://example.com/fetch"");
+  // 不设置pathPreference，使用默认网络，不会触发蜂窝网络条件
+  try {
+    let response = await session.fetch(request);
+    console.info(`Response status: ${response.statusCode}`);
+    session.close();
+  } catch (err) {
+    let e: BusinessError = err as BusinessError;
+    console.error(`Fetch failed: ${JSON.stringify(e)}`);
+    session.close();
+  }
+}
+"
+78,OH_JSVM_CompileWasmModule,"
+#include <cstdio>
+#include <cstdint>
+#include <cstdlib>
+#include ""jsvm.h""
+
+#ifndef OH_JSVM_JIT_MODE_EXPECTED
+#define OH_JSVM_JIT_MODE_EXPECTED (OH_JSVM_STATUS)0x80000001
+#endif
+
+int main() {
+    // 初始化JSVM环境
+    OH_JSVM_InitOptions init_options = {};
+    OH_JSVM_VM* vm = nullptr;
+    OH_JSVM_Env* env = nullptr;
+
+    if (OH_JSVM_Init(&init_options, &vm) != OH_JSVM_OK) {
+        printf(""Failed to init JSVM\n"");
+        return -1;
+    }
+    if (OH_JSVM_CreateEnv(vm, &env) != OH_JSVM_OK) {
+        printf(""Failed to create env\n"");
+        OH_JSVM_DestroyVM(vm);
+        return -1;
+    }
+
+    // 简单的WASM二进制数据（仅示意，非有效模块）
+    uint8_t wasmData[] = {0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00};
+    size_t wasmSize = sizeof(wasmData) / sizeof(wasmData[0]);
+    OH_JSVM_WasmModule* wasmModule = nullptr;
+
+    // 调用编译API，未检查返回值
+    OH_JSVM_CompileWasmModule(wasmData, wasmSize, &wasmModule);
+
+    // 假设编译成功，直接使用模块
+    if (wasmModule != nullptr) {
+        printf(""Wasm module compiled successfully\n"");
+        OH_JSVM_ReleaseWasmModule(env, wasmModule);
+    } else {
+        printf(""Compilation returned null module\n"");
+    }
+
+    OH_JSVM_DestroyEnv(env);
+    OH_JSVM_DestroyVM(vm);
+    return 0;
+}
+
+","
+#include <cstdio>
+#include <cstdint>
+#include <cstdlib>
+#include ""jsvm.h""
+
+#ifndef OH_JSVM_JIT_MODE_EXPECTED
+#define OH_JSVM_JIT_MODE_EXPECTED (OH_JSVM_STATUS)0x80000001
+#endif
+
+int main() {
+    // 初始化JSVM环境
+    OH_JSVM_InitOptions init_options = {};
+    OH_JSVM_VM* vm = nullptr;
+    OH_JSVM_Env* env = nullptr;
+
+    if (OH_JSVM_Init(&init_options, &vm) != OH_JSVM_OK) {
+        printf(""Failed to init JSVM\n"");
+        return -1;
+    }
+    if (OH_JSVM_CreateEnv(vm, &env) != OH_JSVM_OK) {
+        printf(""Failed to create env\n"");
+        OH_JSVM_DestroyVM(vm);
+        return -1;
+    }
+
+    uint8_t wasmData[] = {0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00};
+    size_t wasmSize = sizeof(wasmData) / sizeof(wasmData[0]);
+    OH_JSVM_WasmModule* wasmModule = nullptr;
+
+    OH_JSVM_STATUS status = OH_JSVM_CompileWasmModule(wasmData, wasmSize, &wasmModule);
+
+    // 修改：增加返回状态检查，特别是处理JIT权限缺失的情况
+    if (status == OH_JSVM_JIT_MODE_EXPECTED) {
+        printf(""Error: JIT mode expected, but JIT permission not granted. Please apply for ohos.permission.kernel.ALLOW_EXECUTABLE_FORT_MEMORY.\n"");
+        OH_JSVM_DestroyEnv(env);
+        OH_JSVM_DestroyVM(vm);
+        return -1;
+    } else if (status != OH_JSVM_OK) {
+        printf(""Error: CompileWasmModule failed with status %d\n"", status);
+        OH_JSVM_DestroyEnv(env);
+        OH_JSVM_DestroyVM(vm);
+        return -1;
+    }
+
+    if (wasmModule != nullptr) {
+        printf(""Wasm module compiled successfully with JIT\n"");
+        OH_JSVM_ReleaseWasmModule(env, wasmModule);
+    } else {
+        printf(""Compilation returned null module\n"");
+    }
+
+    OH_JSVM_DestroyEnv(env);
+    OH_JSVM_DestroyVM(vm);
+    return 0;
+}
+"
+79,OH_JSVM_CompileWasmModule,"
+// Before change
+#include <cstdio>
+#include <cstdint>
+#include <cstdlib>
+#include ""jsvm.h""
+
+#ifndef OH_JSVM_JIT_MODE_EXPECTED
+#define OH_JSVM_JIT_MODE_EXPECTED (OH_JSVM_STATUS)0x80000001
+#endif
+
+int main() {
+    OH_JSVM_InitOptions init_options = {};
+    OH_JSVM_VM* vm = nullptr;
+    OH_JSVM_Env* env = nullptr;
+
+    if (OH_JSVM_Init(&init_options, &vm) != OH_JSVM_OK) {
+        printf(""Init failed\n"");
+        return -1;
+    }
+    if (OH_JSVM_CreateEnv(vm, &env) != OH_JSVM_OK) {
+        printf(""Create env failed\n"");
+        OH_JSVM_DestroyVM(vm);
+        return -1;
+    }
+
+    uint8_t wasmData[] = {0x00, 0x61, 0x73, 0x6d};
+    size_t wasmSize = sizeof(wasmData);
+    OH_JSVM_WasmModule* wasmModule = nullptr;
+
+    OH_JSVM_STATUS status = OH_JSVM_CompileWasmModule(wasmData, wasmSize, &wasmModule);
+    if (status != OH_JSVM_OK) {
+        // 任何错误，包括JIT权限问题，都直接报错返回，业务逻辑不依赖JIT
+        printf(""Compile failed, status: %d\n"", status);
+        OH_JSVM_DestroyEnv(env);
+        OH_JSVM_DestroyVM(vm);
+        return -1;
+    }
+
+    printf(""Compile success\n"");
+    OH_JSVM_ReleaseWasmModule(env, wasmModule);
+    OH_JSVM_DestroyEnv(env);
+    OH_JSVM_DestroyVM(vm);
+    return 0;
+}
+
+","
+#include <cstdio>
+#include <cstdint>
+#include <cstdlib>
+#include ""jsvm.h""
+
+#ifndef OH_JSVM_JIT_MODE_EXPECTED
+#define OH_JSVM_JIT_MODE_EXPECTED (OH_JSVM_STATUS)0x80000001
+#endif
+
+int main() {
+    OH_JSVM_InitOptions init_options = {};
+    OH_JSVM_VM* vm = nullptr;
+    OH_JSVM_Env* env = nullptr;
+
+    if (OH_JSVM_Init(&init_options, &vm) != OH_JSVM_OK) {
+        printf(""Init failed\n"");
+        return -1;
+    }
+    if (OH_JSVM_CreateEnv(vm, &env) != OH_JSVM_OK) {
+        printf(""Create env failed\n"");
+        OH_JSVM_DestroyVM(vm);
+        return -1;
+    }
+
+    uint8_t wasmData[] = {0x00, 0x61, 0x73, 0x6d};
+    size_t wasmSize = sizeof(wasmData);
+    OH_JSVM_WasmModule* wasmModule = nullptr;
+
+    OH_JSVM_STATUS status = OH_JSVM_CompileWasmModule(wasmData, wasmSize, &wasmModule);
+    if (status != OH_JSVM_OK) {
+        // 任何错误，包括JIT权限问题，都直接报错返回，业务逻辑不依赖JIT
+        printf(""Compile failed, status: %d\n"", status);
+        OH_JSVM_DestroyEnv(env);
+        OH_JSVM_DestroyVM(vm);
+        return -1;
+    }
+
+    printf(""Compile success\n"");
+    OH_JSVM_ReleaseWasmModule(env, wasmModule);
+    OH_JSVM_DestroyEnv(env);
+    OH_JSVM_DestroyVM(vm);
+    return 0;
+}
+"
+80,OH_JSVM_CompileWasmFunction,"
+#include <iostream>
+#include ""jsvm/jsvm.h""
+
+using namespace std;
+
+int main() {
+    // 初始化JSVM
+    JSVM_VM vm = nullptr;
+    JSVM_CreateVMOptions vmOptions = {};
+    JSVM_Status status = JSVM_CreateVM(&vmOptions, &vm);
+    if (status != JSVM_OK) {
+        cerr << ""Failed to create VM"" << endl;
+        return -1;
+    }
+    JSVM_Env env = nullptr;
+    status = JSVM_CreateEnv(vm, &env);
+    if (status != JSVM_OK) {
+        JSVM_DestroyVM(vm);
+        return -1;
+    }
+
+    // 准备Wasm字节码（模拟一个简单的add函数）
+    uint8_t wasmCode[] = {0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00}; // 占位
+    size_t wasmSize = sizeof(wasmCode);
+    const char* funcName = ""add"";
+    JSVM_Value result;
+    status = OH_JSVM_CompileWasmFunction(env, wasmCode, wasmSize, funcName, &result);
+    if (status != JSVM_OK) {
+        cerr << ""Compile failed: "" << status << endl;
+    } else {
+        cout << ""Compile succeeded, result: "" << result << endl;
+    }
+
+    JSVM_DestroyEnv(env);
+    JSVM_DestroyVM(vm);
+    return 0;
+}
+","
+#include <iostream>
+#include ""jsvm/jsvm.h""
+
+using namespace std;
+
+int main() {
+    // 初始化JSVM
+    JSVM_VM vm = nullptr;
+    JSVM_CreateVMOptions vmOptions = {};
+    JSVM_Status status = JSVM_CreateVM(&vmOptions, &vm);
+    if (status != JSVM_OK) {
+        cerr << ""Failed to create VM"" << endl;
+        return -1;
+    }
+    JSVM_Env env = nullptr;
+    status = JSVM_CreateEnv(vm, &env);
+    if (status != JSVM_OK) {
+        JSVM_DestroyVM(vm);
+        return -1;
+    }
+
+    // 准备Wasm字节码（模拟一个简单的add函数）
+    uint8_t wasmCode[] = {0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00}; // 占位
+    size_t wasmSize = sizeof(wasmCode);
+    const char* funcName = ""add"";
+    JSVM_Value result;
+    status = OH_JSVM_CompileWasmFunction(env, wasmCode, wasmSize, funcName, &result);
+    if (status != JSVM_OK) {
+        // 修改：检测JIT_MODE_EXPECTED错误并处理，因为API 18及以上默认关闭JIT，需要权限
+        if (status == JSVM_ERR_JIT_MODE_EXPECTED) {
+            cerr << ""JIT is disabled by default. Please apply for the required permission (ohos.permission.kernel.ALLOW_EXECUTABLE_FORT_MEMORY) and retry."" << endl;
+            // 清理资源
+            JSVM_DestroyEnv(env);
+            JSVM_DestroyVM(vm);
+            return -1;
+        }
+        cerr << ""Compile failed: "" << status << endl;
+    } else {
+        cout << ""Compile succeeded, result: "" << result << endl;
+    }
+
+    JSVM_DestroyEnv(env);
+    JSVM_DestroyVM(vm);
+    return 0;
+}
+"
+81,OH_JSVM_CompileWasmFunction,"
+// Before change
+#include <iostream>
+#include ""jsvm/jsvm.h""
+
+using namespace std;
+
+int main() {
+    // 假设应用已经申请并获得了JIT权限，因此在API 18+上JIT仍然可用
+    JSVM_VM vm = nullptr;
+    JSVM_CreateVMOptions vmOptions = {};
+    JSVM_Status status = JSVM_CreateVM(&vmOptions, &vm);
+    if (status != JSVM_OK) {
+        cerr << ""Failed to create VM"" << endl;
+        return -1;
+    }
+    JSVM_Env env = nullptr;
+    status = JSVM_CreateEnv(vm, &env);
+    if (status != JSVM_OK) {
+        JSVM_DestroyVM(vm);
+        return -1;
+    }
+
+    uint8_t wasmCode[] = {0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00};
+    size_t wasmSize = sizeof(wasmCode);
+    const char* funcName = ""add"";
+    JSVM_Value result;
+    status = OH_JSVM_CompileWasmFunction(env, wasmCode, wasmSize, funcName, &result);
+    if (status != JSVM_OK) {
+        cerr << ""Compile failed: "" << status << endl;
+    } else {
+        cout << ""Compile succeeded, result: "" << result << endl;
+    }
+
+    JSVM_DestroyEnv(env);
+    JSVM_DestroyVM(vm);
+    return 0;
+}
+","
+// 无需适配：应用已申请权限，JIT可用，代码与变更前一致
+#include <iostream>
+#include ""jsvm/jsvm.h""
+
+using namespace std;
+
+int main() {
+    JSVM_VM vm = nullptr;
+    JSVM_CreateVMOptions vmOptions = {};
+    JSVM_Status status = JSVM_CreateVM(&vmOptions, &vm);
+    if (status != JSVM_OK) {
+        cerr << ""Failed to create VM"" << endl;
+        return -1;
+    }
+    JSVM_Env env = nullptr;
+    status = JSVM_CreateEnv(vm, &env);
+    if (status != JSVM_OK) {
+        JSVM_DestroyVM(vm);
+        return -1;
+    }
+
+    uint8_t wasmCode[] = {0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00};
+    size_t wasmSize = sizeof(wasmCode);
+    const char* funcName = ""add"";
+    JSVM_Value result;
+    status = OH_JSVM_CompileWasmFunction(env, wasmCode, wasmSize, funcName, &result);
+    if (status != JSVM_OK) {
+        cerr << ""Compile failed: "" << status << endl;
+    } else {
+        cout << ""Compile succeeded, result: "" << result << endl;
+    }
+
+    JSVM_DestroyEnv(env);
+    JSVM_DestroyVM(vm);
+    return 0;
+}
+"
+82,OH_JSVM_CreateWasmCache,"
+#include <iostream>
+#include <vector>
+#include ""jsvm.h""
+
+int main() {
+    JSVM_InitOptions init_options;
+    init_options.version = JSVM_INIT_OPTIONS_VERSION;
+    OH_JSVM_Init(&init_options);
+
+    JSVM_CreateVMOptions vm_options;
+    vm_options.version = JSVM_CREATE_VM_OPTIONS_VERSION;
+    JSVM_VM vm = nullptr;
+    OH_JSVM_CreateVM(&vm_options, &vm);
+
+    JSVM_Env env = nullptr;
+    OH_JSVM_GetVMEnv(vm, &env);
+
+    // 模拟一段 WASM 二进制数据
+    std::vector<uint8_t> wasmData = {0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00};
+    JSVM_WasmCache cache = nullptr;
+
+    // 直接创建 WASM 缓存，未处理 JIT 权限相关错误
+    JSVM_Status status = OH_JSVM_CreateWasmCache(env, wasmData.data(), wasmData.size(), &cache);
+    if (status != JSVM_OK) {
+        std::cerr << ""Failed to create WASM cache, status: "" << status << std::endl;
+    } else {
+        std::cout << ""WASM cache created successfully."" << std::endl;
+    }
+
+    if (cache != nullptr) {
+        // 释放缓存资源
+        OH_JSVM_ReleaseWasmCache(env, cache);
+    }
+
+    OH_JSVM_DestroyVM(vm);
+    OH_JSVM_Deinit();
+    return 0;
+}
+","
+#include <iostream>
+#include <vector>
+#include ""jsvm.h""
+
+int main() {
+    JSVM_InitOptions init_options;
+    init_options.version = JSVM_INIT_OPTIONS_VERSION;
+    OH_JSVM_Init(&init_options);
+
+    JSVM_CreateVMOptions vm_options;
+    vm_options.version = JSVM_CREATE_VM_OPTIONS_VERSION;
+    JSVM_VM vm = nullptr;
+    OH_JSVM_CreateVM(&vm_options, &vm);
+
+    JSVM_Env env = nullptr;
+    OH_JSVM_GetVMEnv(vm, &env);
+
+    // 模拟一段 WASM 二进制数据
+    std::vector<uint8_t> wasmData = {0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00};
+    JSVM_WasmCache cache = nullptr;
+
+    // 修改：增加对 JIT_MODE_EXPECTED 错误的处理，因为 API 18 及以上版本无 JIT 权限会返回该错误
+    JSVM_Status status = OH_JSVM_CreateWasmCache(env, wasmData.data(), wasmData.size(), &cache);
+    if (status == JSVM_OK) {
+        std::cout << ""WASM cache created successfully."" << std::endl;
+        if (cache != nullptr) {
+            OH_JSVM_ReleaseWasmCache(env, cache);
+        }
+    } else if (status == JSVM_JIT_MODE_EXPECTED) {
+        // 修改：无 JIT 权限，提示需要申请受限 ACL 权限，并降级为不创建缓存
+        std::cerr << ""JIT mode is disabled. Need to apply for ohos.permission.kernel.ALLOW_EXECUTABLE_FORT_MEMORY permission."" << std::endl;
+        std::cerr << ""Skipping WASM cache creation and using interpreter execution instead."" << std::endl;
+        // 此处可以添加降级逻辑，例如直接解释执行 WASM 或继续普通 JS 逻辑
+    } else {
+        std::cerr << ""Failed to create WASM cache, status: "" << status << std::endl;
+    }
+
+    OH_JSVM_DestroyVM(vm);
+    OH_JSVM_Deinit();
+    return 0;
+}
+"
+83,OH_JSVM_CreateWasmCache,"
+// Before change
+#include <iostream>
+#include ""jsvm.h""
+
+int main() {
+    JSVM_InitOptions init_options;
+    init_options.version = JSVM_INIT_OPTIONS_VERSION;
+    OH_JSVM_Init(&init_options);
+
+    JSVM_CreateVMOptions vm_options;
+    vm_options.version = JSVM_CREATE_VM_OPTIONS_VERSION;
+    JSVM_VM vm = nullptr;
+    OH_JSVM_CreateVM(&vm_options, &vm);
+
+    JSVM_Env env = nullptr;
+    OH_JSVM_GetVMEnv(vm, &env);
+
+    const char* script = ""console.log('Hello from JSVM')"";
+    JSVM_Script script_handle = nullptr;
+    JSVM_Status status = OH_JSVM_CompileScript(env, script, strlen(script), nullptr, 0, &script_handle);
+    if (status != JSVM_OK) {
+        std::cerr << ""Failed to compile script."" << std::endl;
+        OH_JSVM_DestroyVM(vm);
+        OH_JSVM_Deinit();
+        return -1;
+    }
+
+    JSVM_Value result;
+    status = OH_JSVM_RunScript(env, script_handle, &result);
+    if (status != JSVM_OK) {
+        std::cerr << ""Failed to run script."" << std::endl;
+    } else {
+        std::cout << ""Script executed successfully."" << std::endl;
+    }
+
+    OH_JSVM_ReleaseScript(env, script_handle);
+    OH_JSVM_DestroyVM(vm);
+    OH_JSVM_Deinit();
+    return 0;
+}
+","
+#include <iostream>
+#include ""jsvm.h""
+
+int main() {
+    JSVM_InitOptions init_options;
+    init_options.version = JSVM_INIT_OPTIONS_VERSION;
+    OH_JSVM_Init(&init_options);
+
+    JSVM_CreateVMOptions vm_options;
+    vm_options.version = JSVM_CREATE_VM_OPTIONS_VERSION;
+    JSVM_VM vm = nullptr;
+    OH_JSVM_CreateVM(&vm_options, &vm);
+
+    JSVM_Env env = nullptr;
+    OH_JSVM_GetVMEnv(vm, &env);
+
+    // 普通 JavaScript 脚本执行不受 JIT 关闭影响，保持原有逻辑
+    const char* script = ""console.log('Hello from JSVM')"";
+    JSVM_Script script_handle = nullptr;
+    JSVM_Status status = OH_JSVM_CompileScript(env, script, strlen(script), nullptr, 0, &script_handle);
+    if (status != JSVM_OK) {
+        std::cerr << ""Failed to compile script."" << std::endl;
+        OH_JSVM_DestroyVM(vm);
+        OH_JSVM_Deinit();
+        return -1;
+    }
+
+    JSVM_Value result;
+    status = OH_JSVM_RunScript(env, script_handle, &result);
+    if (status != JSVM_OK) {
+        std::cerr << ""Failed to run script."" << std::endl;
+    } else {
+        std::cout << ""Script executed successfully."" << std::endl;
+    }
+
+    OH_JSVM_ReleaseScript(env, script_handle);
+    OH_JSVM_DestroyVM(vm);
+    OH_JSVM_Deinit();
+    return 0;
+}
+"
+84,OH_JSVM_RunScript,"
+// 场景1：需要适配 - 应用期望使用JIT执行计算密集型脚本，但API 18默认关闭JIT，需申请权限
+#include <cstdio>
+#include <string>
+#include ""jsvm.h""
+#include ""access_token.h""
+#include ""accesstoken_kit.h""
+#include ""nativetoken_kit.h""
+#include ""token_setproc.h""
+
+using namespace OHOS::Security::AccessToken;
+
+// 模拟一个计算密集型JavaScript脚本
+static const char* COMPUTE_SCRIPT = R""JS(
+    let sum = 0;
+    for (let i = 0; i < 1000000; i++) {
+        sum += i;
+    }
+    sum;
+)JS"";
+
+int main() {
+    // 创建JSVM虚拟机实例
+    JSVM_VM vm = nullptr;
+    JSVM_CreateVMOptions vmOptions = {0};
+    JSVM_VM_Create(&vmOptions, &vm);
+
+    // 创建JSVM环境
+    JSVM_Env env = nullptr;
+    JSVM_VM_Open(vm, &env);
+
+    // 编译脚本
+    JSVM_Script script = nullptr;
+    JSVM_Script_Create(env, COMPUTE_SCRIPT, strlen(COMPUTE_SCRIPT), nullptr, nullptr, &script);
+
+    // 运行脚本
+    JSVM_Value result;
+    JSVM_Status status = JSVM_RunScript(env, script, &result);
+    if (status != JSVM_OK) {
+        printf(""Script execution failed with status: %d\n"", status);
+    } else {
+        int32_t sum = 0;
+        JSVM_GetValueInt32(env, result, &sum);
+        printf(""Script executed successfully, result: %d\n"", sum);
+    }
+
+    // 清理资源
+    JSVM_Script_Destroy(env, script);
+    JSVM_Env_Free(env);
+    JSVM_VM_Destroy(vm);
+    return 0;
+}
+
+","
+// 修改：增加权限检查逻辑，确保已申请ohos.permission.kernel.ALLOW_EXECUTABLE_FORT_MEMORY权限，否则JIT不可用，脚本执行将降级为解释执行或直接拒绝执行
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include ""jsvm.h""
+#include ""access_token.h""
+#include ""accesstoken_kit.h""
+#include ""nativetoken_kit.h""
+#include ""token_setproc.h""
+
+using namespace OHOS::Security::AccessToken;
+
+// 权限名称
+static const char* PERMISSION_JIT = ""ohos.permission.kernel.ALLOW_EXECUTABLE_FORT_MEMORY"";
+
+// 模拟一个计算密集型JavaScript脚本
+static const char* COMPUTE_SCRIPT = R""JS(
+    let sum = 0;
+    for (let i = 0; i < 1000000; i++) {
+        sum += i;
+    }
+    sum;
+)JS"";
+
+// 检查是否拥有指定权限
+bool CheckPermission(const std::string& permission) {
+    AccessTokenID tokenId = AccessTokenKit::GetSelfTokenID();
+    int result = AccessTokenKit::VerifyAccessToken(tokenId, permission);
+    return result == PERMISSION_GRANTED;
+}
+
+int main() {
+    // 检查JIT权限
+    if (!CheckPermission(PERMISSION_JIT)) {
+        printf(""Error: Missing required permission %s. JIT is disabled by default. Please apply for the restricted ACL permission.\n"", PERMISSION_JIT);
+        return -1;
+    }
+
+    // 创建JSVM虚拟机实例
+    JSVM_VM vm = nullptr;
+    JSVM_CreateVMOptions vmOptions = {0};
+    JSVM_VM_Create(&vmOptions, &vm);
+
+    // 创建JSVM环境
+    JSVM_Env env = nullptr;
+    JSVM_VM_Open(vm, &env);
+
+    // 编译脚本
+    JSVM_Script script = nullptr;
+    JSVM_Script_Create(env, COMPUTE_SCRIPT, strlen(COMPUTE_SCRIPT), nullptr, nullptr, &script);
+
+    // 运行脚本（拥有JIT权限后，脚本将以JIT模式执行，性能更优）
+    JSVM_Value result;
+    JSVM_Status status = JSVM_RunScript(env, script, &result);
+    if (status != JSVM_OK) {
+        printf(""Script execution failed with status: %d\n"", status);
+    } else {
+        int32_t sum = 0;
+        JSVM_GetValueInt32(env, result, &sum);
+        printf(""Script executed successfully with JIT, result: %d\n"", sum);
+    }
+
+    // 清理资源
+    JSVM_Script_Destroy(env, script);
+    JSVM_Env_Free(env);
+    JSVM_VM_Destroy(vm);
+    return 0;
+}
+"
+85,OH_JSVM_RunScript,"
+
+// Before change
+// 场景2：不需要适配 - 应用仅执行简单脚本，不依赖JIT性能，即使JIT关闭也能正常运行
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include ""jsvm.h""
+
+// 简单的JavaScript脚本，只做基本运算
+static const char* SIMPLE_SCRIPT = R""JS(
+    let a = 10;
+    let b = 20;
+    a + b;
+)JS"";
+
+int main() {
+    // 创建JSVM虚拟机实例
+    JSVM_VM vm = nullptr;
+    JSVM_CreateVMOptions vmOptions = {0};
+    JSVM_VM_Create(&vmOptions, &vm);
+
+    // 创建JSVM环境
+    JSVM_Env env = nullptr;
+    JSVM_VM_Open(vm, &env);
+
+    // 编译脚本
+    JSVM_Script script = nullptr;
+    JSVM_Script_Create(env, SIMPLE_SCRIPT, strlen(SIMPLE_SCRIPT), nullptr, nullptr, &script);
+
+    // 运行脚本
+    JSVM_Value result;
+    JSVM_Status status = JSVM_RunScript(env, script, &result);
+    if (status != JSVM_OK) {
+        printf(""Script execution failed with status: %d\n"", status);
+    } else {
+        int32_t sum = 0;
+        JSVM_GetValueInt32(env, result, &sum);
+        printf(""Script executed successfully, result: %d\n"", sum);
+    }
+
+    // 清理资源
+    JSVM_Script_Destroy(env, script);
+    JSVM_Env_Free(env);
+    JSVM_VM_Destroy(vm);
+    return 0;
+}
+
+","
+// 无需适配：简单脚本不依赖JIT，权限变化不影响执行结果，代码保持不变
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include ""jsvm.h""
+
+// 简单的JavaScript脚本，只做基本运算
+static const char* SIMPLE_SCRIPT = R""JS(
+    let a = 10;
+    let b = 20;
+    a + b;
+)JS"";
+
+int main() {
+    // 创建JSVM虚拟机实例
+    JSVM_VM vm = nullptr;
+    JSVM_CreateVMOptions vmOptions = {0};
+    JSVM_VM_Create(&vmOptions, &vm);
+
+    // 创建JSVM环境
+    JSVM_Env env = nullptr;
+    JSVM_VM_Open(vm, &env);
+
+    // 编译脚本
+    JSVM_Script script = nullptr;
+    JSVM_Script_Create(env, SIMPLE_SCRIPT, strlen(SIMPLE_SCRIPT), nullptr, nullptr, &script);
+
+    // 运行脚本（JIT关闭不影响简单脚本的执行正确性）
+    JSVM_Value result;
+    JSVM_Status status = JSVM_RunScript(env, script, &result);
+    if (status != JSVM_OK) {
+        printf(""Script execution failed with status: %d\n"", status);
+    } else {
+        int32_t sum = 0;
+        JSVM_GetValueInt32(env, result, &sum);
+        printf(""Script executed successfully, result: %d\n"", sum);
+    }
+
+    // 清理资源
+    JSVM_Script_Destroy(env, script);
+    JSVM_Env_Free(env);
+    JSVM_VM_Destroy(vm);
+    return 0;
+}
+"

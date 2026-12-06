@@ -1,0 +1,172 @@
+String.prototype.lastIndexOf
+bm uninstall
+ServiceExtensionContext.openLink(link:string, options?: OpenLinkOptions)
+InsightIntentContext.startAbility(want: Want, callback: AsyncCallback<void>)
+SymbolRenderingStrategy
+OH_Drawing_RegisterFont()
+@ohos.useriam.userAuthIcon
+ServiceExtensionContext.startAbilityWithAccount(want: Want, accountId: number, callback: AsyncCallback<void>)
+util.Base64Helper.encode(src: Uint8Array, options?: Type): Promise<Uint8Array>;
+finalizeAttestContext
+addAssets(assets: Array<PhotoAsset>): void
+setSessionId
+component3d.customRender(ResourceStr)
+fontSize
+UIAbilityContext.startAbilityByType
+ServiceExtensionContext.startAbilityAsCaller(want: Want, callback: AsyncCallback<void>)
+UIExtensionContext.startAbility(want: Want, callback: AsyncCallback<void>)
+ohos.permission.READ_WRITE_DOWNLOAD_DIRECTORY
+restartApp(want: Want)
+encodeIntoUint8Array(input: string, dest: Uint8Array): EncodeIntoUint8ArrayInfo;
+ServiceExtensionContext.startAbility(want: Want, options?: StartOptions)
+createAttestKey
+destroyAttestKey
+setTypingStyle(null)
+InputMethodExtensionContext.startAbility(want: Want)
+ServiceExtensionContext.startAbilityWithAccount(want: Want, accountId: number, options: StartOptions, callback: AsyncCallback<void>)
+huks.importWrappedKeyItem
+util.Base64Helper.encodeToStringSync(src: Uint8Array, options?: Type): string;
+CAMERA_POSITION_FOLD_INNER
+measureText({textContent: string, fontSize: number|string})
+UIAbilityContext.startRecentAbility(want: Want, callback: AsyncCallback<void>)
+setAlbumName(name: string):void
+FeatureAbility.startAbility(parameter: StartAbilityParameter, callback: AsyncCallback<number>)
+registerChange(uri: string, forChildUris: boolean, callback: Callback<ChangeData>): void
+commitModify(callback: AsyncCallback<void>): void
+Scene.uri
+setTypingStyle(undefined)
+URLParams.toString()
+startChildProcess(非SELF_FORK模式)
+FrameNode.addComponentContent
+UIExtensionContext.startAbilityForResult(want: Want, options?: StartOptions)
+util.Base64Helper.encodeSync(src: Uint8Array, options?: Type): Uint8Array;
+URLParams.append(key, value)
+reminderAgentManager.publishReminder(timer, callback)
+map(callbackFn: TypedArrayForEachCallback<number, Uint8Array>): Uint8Array
+ServiceExtensionContext.startRecentAbility(want: Want, options?: StartOptions)
+RichEditor.letterSpacing
+ServiceExtensionContext.startAbilityAsCaller(want: Want, options: StartOptions, callback: AsyncCallback<void>)
+SceneOptions.sence
+huks.deleteKey
+decodeToString(input: Uint8Array, options?: DecodeWithStreamOptions): string;
+onMouse
+getSecurityLabel(path:string, callback:AsyncCallback<string>): void
+@ComponentV2
+OH_Drawing_RegisterFontBuffer()
+util.Base64Helper.encodeToString(src: Uint8Array, options?: Type): Promise<string>;
+TreeMap.hasKey(null/undefined)
+onTimer(utc: number, elapsedTime: number)
+huks.importKeyItem
+promptText
+TreeMap.setAll()
+SceneResources.uri
+RichEditor.lineHeight
+setSecurityLabelSync(path:string, type:DataLevel):void
+SymbolEffectStrategy
+constructor(scriptURL: string, options?: WorkerOptions)
+UIExtensionContentSession.startAbilityByType
+ServiceExtensionContext.startRecentAbility(want: Want, options: StartOptions, callback: AsyncCallback<void>)
+NODE_TIME_PICKER_DISAPPEAR_TEXT_STYLE.get
+huks.exportKeyItem
+UIAbilityContext.startAbilityForResult(want: Want, options?: StartOptions)
+UIAbilityContext.startAbilityWithAccount(want: Want, accountId: number, callback: AsyncCallback<void>)
+verifyAbc(abcPaths: Array<string>, deleteOriginalFiles: boolean): Promise<void>;
+Asset
+setSystemBarEnable
+ForEach
+ASON.parse
+UIExtensionContext.startAbility(want: Want, options: StartOptions, callback: AsyncCallback<void>)
+end(chunk?: string | Uint8Array): string;
+bm install
+webSocket.connect
+RenderNode.clipToFrame
+UIAbilityContext.startAbilityForResultWithAccount(want: Want, accountId: number, options: StartOptions, callback: AsyncCallback<void>)
+setWindowSystemBarEnable
+UIAbilityContext.startAbilityAsCaller(want: Want, options: StartOptions, callback: AsyncCallback<void>)
+removeAssets(assets: Array<PhotoAsset>): void
+class RestrictedWorker extends ThreadWorker
+ServiceExtensionContext.startRecentAbility(want: Want, callback: AsyncCallback<void>)
+measureTextSize({textContent: string, fontSize: number|string})
+FormExtensionContext.startAbility(want: Want, callback: AsyncCallback<void>)
+UIAbilityContext.startAbility(want: Want, callback: AsyncCallback<void>)
+encodeInto(input?: string): Uint8Array;
+resourceManager.getResourceManager
+TreeSet.clear()
+ServiceExtensionContext.startAbilityByCall(want: Want)
+@ohos.arkui.advanced.ChipGroup
+RichEditor.lineSpacing
+FeatureAbility.startAbilityForResult(parameter: StartAbilityParameter, callback: AsyncCallback<AbilityResult>)
+deleteAbc(abcPath: string): Promise<void>;
+UIAbilityContext.startAbilityForResultWithAccount(want: Want, accountId: number, callback: AsyncCallback<AbilityResult>)
+connectDfs(networkId: string, listeners: DfsListeners)
+UIAbilityContext.startAbilityForResult(want: Want, options: StartOptions, callback: AsyncCallback<AbilityResult>)
+component3d.environment(ResourceStr)
+execute(sql: string)
+AccessibilityExtensionContext.startAbility(want: Want)
+UIExtensionContext.startAbilityForResult(want: Want, callback: AsyncCallback<AbilityResult>)
+wantAgent.trigger
+TreeMap.clear()
+UIAbilityContext.startAbilityAsCaller(want: Want, callback: AsyncCallback<void>)
+write(chunk: string | Uint8Array): string;
+UIAbilityContext.startAbilityAsCaller(want: Want, options?: StartOptions)
+onChange(value: string, previewText: PreviewText)
+ServiceExtensionContext.startAbility(want: Want, options: StartOptions, callback: AsyncCallback<void>)
+UIAbilityContext.startRecentAbility(want: Want, options?: StartOptions)
+setSecurityLabel(path:string, type:DataLevel):Promise<void>
+UIAbilityContext.startAbilityForResult(want: Want, callback: AsyncCallback<AbilityResult>)
+ohos.fileshare.persistPermission
+UIAbilityContext.startAbility(want: Want, options: StartOptions, callback: AsyncCallback<void>)
+executeSync(sql: string)
+UIAbilityContext.startRecentAbility(want: Want, options: StartOptions, callback: AsyncCallback<void>)
+onHover
+UIExtensionContext.startAbilityForResultAsCaller(want: Want, options?: StartOptions)
+ValueType = number | string | image.PixelMap | Want | ArrayBuffer
+ServiceExtensionContext.startAbilityWithAccount(want: Want, accountId: number, options?: StartOptions)
+onBeforeUnload(callback: Callback<OnBeforeUnloadEvent, boolean>)
+UIExtensionContext.startAbility(want: Want, options?: StartOptions)
+setSecurityLabel(path:string, type:DataLevel, callback: AsyncCallback<void>):void
+xml.XmlPullParser.parse(options: ParseOptions)
+autoSync
+decodeWithStream(input: Uint8Array, options?: DecodeWithStreamOptions): string;
+OH_AVCodecBufferAttr
+util.StringDecoder.write(chunk: string | Uint8Array): string;
+@ohos.security.cryptoFramework
+JSON.parse
+component3d.shaderImageTexture(ResourceStr)
+AbilityDelegator.startAbility(want: Want, callback: AsyncCallback<void>)
+UIAbilityContext.startAbilityByCallWithAccount(want: Want, accountId: number)
+util.json.parse
+UIAbilityContext.startAbilityForResultWithAccount(want: Want, accountId: number, options?: StartOptions)
+component3d.shader(ResourceStr)
+PlaceHolderStyle
+UIAbilityContext.startAbility(want: Want, options?: StartOptions)
+fileAccess
+startAbility
+ohos.permission.READ_WRITE_DESKTOP_DIRECTORY
+UIExtensionContext.startAbilityForResult(want: Want, options: StartOptions, callback: AsyncCallback<AbilityResult>)
+UIAbilityContext.startAbilityWithAccount(want: Want, accountId: number, options: StartOptions, callback: AsyncCallback<void>)
+huks.getKeyItemProperties
+UIExtensionContext.openAtomicService(appId: string, options?: AtomicServiceOptions)
+util.StringDecoder.end(chunk?: string | Uint8Array): string;
+UIExtensionContext.openLink(link:string, options?: OpenLinkOptions, callback?: AsyncCallback<AbilityResult>)
+TextEncoder.encodeInto
+UIAbilityContext.startAbilityWithAccount(want: Want, accountId: number, options?: StartOptions)
+@ohos.multimedia.medialibrary模块中的所有接口
+verifyAbc(abcPaths: Array<string>, deleteOriginalFiles: boolean, callback: AsyncCallback<void>): void;
+onShown
+util.Base64Helper.decode(src: Uint8Array | string, options?: Type): Promise<Uint8Array>;
+ServiceExtensionContext.startAbilityAsCaller(want: Want, options?: StartOptions)
+UIAbilityContext.openLink(link: string, options?: OpenLinkOptions, callback?: AsyncCallback<AbilityResult>)
+ServiceExtensionContext.startAbility(want: Want, callback: AsyncCallback<void>)
+StaticSubscriberExtensionContext.startAbility(want: Want, callback: AsyncCallback<void>)
+WindowExtensionContext.startAbility(want: Want, options: StartOptions, callback: AsyncCallback<void>)
+startArkChildProcess
+initializeAttestContext
+util.StringDecoder.constructor(encoding?: string);
+getSecurityLabel(path:string):Promise<string>
+getSecurityLabelSync(path:string):string
+Scene.load(ResourceStr)
+UIAbilityContext.startAbilityByCall(want: Want)
+TreeSet.has(null/undefined)
+ohos.permission.READ_WRITE_DOCUMENTS_DIRECTORY
+ServiceExtensionContext.startAbilityByCallWithAccount(want: Want, accountId: number)

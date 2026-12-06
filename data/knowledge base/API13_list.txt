@@ -1,0 +1,26 @@
+setTypingStyle
+registerNodeEvent(NODE_ON_MOUSE)
+i18n.System.getDisplayCountry
+PostCardAction.router
+RichEditor.onWillChange
+i18n.PhoneNumberFormat.getLocationName
+i18n.System.getSystemCountries
+UIContext.animateTo({iterations: -1, playMode: PlayMode.Alternate}, () => {})
+RichEditor
+animateToImmediately({iterations: -1, playMode: PlayMode.Alternate}, () => {})
+OH_NativeXComponent_GetMouseEvent
+onDidChange
+animateTo({iterations: -1, playMode: PlayMode.Alternate}, () => {})
+UIContext.animateToImmediately({iterations: -1, playMode: PlayMode.Alternate}, () => {})
+bundleName
+getWindowProperties
+convertToJSObject(xml: string, options?: ConvertOptions): Object
+UIContext.keyframeAnimateTo({iterations: -1, playMode: PlayMode.Alternate}, () => {})
+RichEditor.onDidChange
+intl.DateTimeFormat.format
+intl.DateTimeFormat.formatRange
+onErrorReceive
+transition属性
+onMouse
+router.getState()
+onWillChange

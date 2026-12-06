@@ -1,0 +1,1318 @@
+,API,Input code,Ground-truth
+0,OH_ArkUI_UIInputEvent_GetSourceType(),"
+#include <cstdint>
+#include ""native_interface_xcomponent.h""
+#include <hilog/log.h>
+
+// 模拟常量
+const int32_t UI_INPUT_EVENT_SOURCE_TYPE_UNKNOWN = 0;
+const int32_t UI_INPUT_EVENT_SOURCE_TYPE_MOUSE = 1;
+const int32_t UI_INPUT_EVENT_SOURCE_TYPE_TOUCHPAD = 2;
+const int32_t UI_INPUT_EVENT_TOOL_TYPE_UNKNOWN = 0;
+const int32_t UI_INPUT_EVENT_TOOL_TYPE_MOUSE = 1;
+const int32_t UI_INPUT_EVENT_TOOL_TYPE_TOUCHPAD = 2;
+
+// 模拟事件结构
+struct OH_ArkUI_UIInputEvent {
+    int32_t sourceType;
+    int32_t toolType;
+    double verticalAxis;
+    double horizontalAxis;
+};
+
+// 模拟API实现
+int32_t OH_ArkUI_UIInputEvent_GetSourceType(const OH_ArkUI_UIInputEvent* event) {
+    return event->sourceType;
+}
+int32_t OH_ArkUI_UIInputEvent_GetToolType(const OH_ArkUI_UIInputEvent* event) {
+    return event->toolType;
+}
+double OH_ArkUI_AxisEvent_GetVerticalAxisValue(const OH_ArkUI_UIInputEvent* event) {
+    return event->verticalAxis;
+}
+double OH_ArkUI_AxisEvent_GetHorizontalAxisValue(const OH_ArkUI_UIInputEvent* event) {
+    return event->horizontalAxis;
+}
+
+// 模拟注册回调接口
+using UIInputEventCallback = void (*)(OH_ArkUI_UIInputEvent* event, void* userData);
+int32_t OH_NativeXComponent_RegisterUIInputEventCallback(OH_NativeXComponent* component,
+                                                        UIInputEventCallback callback,
+                                                        void* userData) {
+    // In real code, this registers the callback. Simple stub for compilation.
+    return 0;
+}
+
+// 模拟UI更新函数
+static void UpdateUIScroll(double delta) {
+    OH_LOG_INFO(LOG_APP, ""UpdateUIScroll with delta: %{public}f"", delta);
+}
+static void UpdateUIHorizontalScroll(double delta) {
+    OH_LOG_INFO(LOG_APP, ""UpdateUIHorizontalScroll with delta: %{public}f"", delta);
+}
+static void UpdateUIVerticalScroll(double delta) {
+    OH_LOG_INFO(LOG_APP, ""UpdateUIVerticalScroll with delta: %{public}f"", delta);
+}
+
+// 示例回调：需要适配的场景
+// 修改前：使用UNKNOWN判断，无法区分鼠标滚轮和触控板
+static void OnAxisEventBefore(OH_ArkUI_UIInputEvent* event, void* userData) {
+    int32_t sourceType = OH_ArkUI_UIInputEvent_GetSourceType(event);
+    if (sourceType == UI_INPUT_EVENT_SOURCE_TYPE_UNKNOWN) {
+        // 鼠标滚轮只有竖向轴，获取滚动角度
+        double degree = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
+        // 将角度映射为距离像素值
+        double distance = degree * 1.0; // 简化映射
+        UpdateUIScroll(distance);
+    } else {
+        // Unknown source, ignore
+        OH_LOG_INFO(LOG_APP, ""Unknown source type: %{public}d"", sourceType);
+    }
+}
+
+// 注册回调示例
+void RegisterBefore(OH_NativeXComponent* component) {
+    OH_NativeXComponent_RegisterUIInputEventCallback(component, OnAxisEventBefore, nullptr);
+}
+
+","
+// 修改：修改原因 - 修复后GetSourceType返回具体设备类型(MOUSE/TOUCHPAD)，需按类型分别处理
+static void OnAxisEventAfter(OH_ArkUI_UIInputEvent* event, void* userData) {
+    int32_t sourceType = OH_ArkUI_UIInputEvent_GetSourceType(event);
+    int32_t toolType = OH_ArkUI_UIInputEvent_GetToolType(event);
+
+    // 修改：修改原因 - 使用具体SourceType判断，并联合ToolType区分鼠标滚轮和触控板
+    if (sourceType == UI_INPUT_EVENT_SOURCE_TYPE_MOUSE &&
+        toolType == UI_INPUT_EVENT_TOOL_TYPE_MOUSE) {
+        // 鼠标滚轮只有竖向轴，获取滚动角度
+        double degree = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
+        double distance = degree * 1.0;
+        UpdateUIVerticalScroll(distance);
+    } else if (sourceType == UI_INPUT_EVENT_SOURCE_TYPE_MOUSE &&
+               toolType == UI_INPUT_EVENT_TOOL_TYPE_TOUCHPAD) {
+        // 触控板上操作，用户既可横向滑动也可竖向滑动，需要获取分量
+        double offsetX = OH_ArkUI_AxisEvent_GetHorizontalAxisValue(event);
+        double offsetY = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
+        if (offsetX == 0.0) {
+            // 横向分量为0，说明为竖向滑动
+            UpdateUIVerticalScroll(offsetY);
+        } else {
+            // 横向滑动
+            UpdateUIHorizontalScroll(offsetX);
+        }
+    } else {
+        // 异常情况，应忽略
+        OH_LOG_INFO(LOG_APP, ""Unhandled event sourceType=%{public}d toolType=%{public}d"",
+                    sourceType, toolType);
+    }
+}
+
+void RegisterAfter(OH_NativeXComponent* component) {
+    OH_NativeXComponent_RegisterUIInputEventCallback(component, OnAxisEventAfter, nullptr);
+}
+"
+1,OH_ArkUI_UIInputEvent_GetSourceType(),"
+// Before change
+// 不需要适配的场景：已经通过ToolType精确判断，不依赖SourceType的UNKNOWN返回值
+static void OnAxisEventNoAdaptBefore(OH_ArkUI_UIInputEvent* event, void* userData) {
+    int32_t toolType = OH_ArkUI_UIInputEvent_GetToolType(event);
+    if (toolType != UI_INPUT_EVENT_TOOL_TYPE_UNKNOWN) {
+        // 应用业务逻辑：根据ToolType处理
+        if (toolType == UI_INPUT_EVENT_TOOL_TYPE_MOUSE) {
+            double degree = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
+            UpdateUIVerticalScroll(degree);
+        } else if (toolType == UI_INPUT_EVENT_TOOL_TYPE_TOUCHPAD) {
+            double offsetX = OH_ArkUI_AxisEvent_GetHorizontalAxisValue(event);
+            double offsetY = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
+            if (offsetX == 0.0) {
+                UpdateUIVerticalScroll(offsetY);
+            } else {
+                UpdateUIHorizontalScroll(offsetX);
+            }
+        }
+    } else {
+        OH_LOG_INFO(LOG_APP, ""Tool type is UNKNOWN, ignore"");
+    }
+}
+
+void RegisterNoAdaptBefore(OH_NativeXComponent* component) {
+    OH_NativeXComponent_RegisterUIInputEventCallback(component, OnAxisEventNoAdaptBefore, nullptr);
+}
+
+","
+// 不需要适配的场景：代码保持不变，因为ToolType行为未变化，业务逻辑不受返回值修复影响
+static void OnAxisEventNoAdaptAfter(OH_ArkUI_UIInputEvent* event, void* userData) {
+    int32_t toolType = OH_ArkUI_UIInputEvent_GetToolType(event);
+    if (toolType != UI_INPUT_EVENT_TOOL_TYPE_UNKNOWN) {
+        // 应用业务逻辑：根据ToolType处理
+        if (toolType == UI_INPUT_EVENT_TOOL_TYPE_MOUSE) {
+            double degree = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
+            UpdateUIVerticalScroll(degree);
+        } else if (toolType == UI_INPUT_EVENT_TOOL_TYPE_TOUCHPAD) {
+            double offsetX = OH_ArkUI_AxisEvent_GetHorizontalAxisValue(event);
+            double offsetY = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
+            if (offsetX == 0.0) {
+                UpdateUIVerticalScroll(offsetY);
+            } else {
+                UpdateUIHorizontalScroll(offsetX);
+            }
+        }
+    } else {
+        OH_LOG_INFO(LOG_APP, ""Tool type is UNKNOWN, ignore"");
+    }
+}
+
+void RegisterNoAdaptAfter(OH_NativeXComponent* component) {
+    OH_NativeXComponent_RegisterUIInputEventCallback(component, OnAxisEventNoAdaptAfter, nullptr);
+}
+"
+2,OH_ArkUI_UIInputEvent_GetToolType(),"```cpp
+#include <arkui/native_interface.h>
+#include <arkui/native_xcomponent.h>
+#include <cstdint>
+
+// Before change
+void OnAxisEventBefore(const OH_ArkUI_UIInputEvent* event, void* userData) {
+    int32_t toolType = OH_ArkUI_UIInputEvent_GetToolType(event);
+    // The old API returns UNKNOWN for mouse wheel or touchpad, so this block is not executed.
+    if (toolType != UI_INPUT_EVENT_TOOL_TYPE_UNKNOWN) {
+        double vertical = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
+        // Map angle to pixel distance and update UI.
+        (void)vertical;
+    }
+}
+
+void RegisterBefore(OH_NativeXComponent* component) {
+    OH_NativeXComponent_RegisterUIInputEventCallback(component, OnAxisEventBefore, nullptr);
+}
+
+","
+void OnAxisEventAfter(const OH_ArkUI_UIInputEvent* event, void* userData) {
+    int32_t toolType = OH_ArkUI_UIInputEvent_GetToolType(event);
+    // Modified: reason - must distinguish device types to correctly handle mouse wheel and touchpad axis events.
+    if (toolType == UI_INPUT_EVENT_TOOL_TYPE_MOUSE) {
+        // Mouse wheel only has vertical axis, get scroll angle in degrees.
+        double degree = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
+        (void)degree;
+    } else if (toolType == UI_INPUT_EVENT_TOOL_TYPE_TOUCHPAD) {
+        // Touchpad supports horizontal and vertical swipes, get both components.
+        double offsetX = OH_ArkUI_AxisEvent_GetHorizontalAxisValue(event);
+        double offsetY = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
+        if (offsetX == 0.0) {
+            // Zero horizontal component means vertical swipe.
+            (void)offsetY;
+        } else {
+            // Horizontal swipe.
+            (void)offsetX;
+        }
+    } else {
+        // Abnormal situation, ignore.
+    }
+}
+
+void RegisterAfter(OH_NativeXComponent* component) {
+    OH_NativeXComponent_RegisterUIInputEventCallback(component, OnAxisEventAfter, nullptr);
+}
+
+"
+3,OH_ArkUI_UIInputEvent_GetToolType(),"
+
+// Before change
+void OnAxisEventNoAdapt(const OH_ArkUI_UIInputEvent* event, void* userData) {
+    int32_t toolType = OH_ArkUI_UIInputEvent_GetToolType(event);
+    // Existing code already handles mouse and touchpad separately.
+    if (toolType == UI_INPUT_EVENT_TOOL_TYPE_MOUSE) {
+        double degree = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
+        (void)degree;
+    } else if (toolType == UI_INPUT_EVENT_TOOL_TYPE_TOUCHPAD) {
+        double offsetX = OH_ArkUI_AxisEvent_GetHorizontalAxisValue(event);
+        double offsetY = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
+        if (offsetX == 0.0) {
+            (void)offsetY;
+        } else {
+            (void)offsetX;
+        }
+    } else {
+        // Ignore unknown.
+    }
+}
+
+void RegisterNoAdapt(OH_NativeXComponent* component) {
+    OH_NativeXComponent_RegisterUIInputEventCallback(component, OnAxisEventNoAdapt, nullptr);
+}
+
+","
+// No adaptation required; the logic remains identical. Function renamed to avoid duplicate symbols in this example.
+void OnAxisEventNoAdaptAfter(const OH_ArkUI_UIInputEvent* event, void* userData) {
+    int32_t toolType = OH_ArkUI_UIInputEvent_GetToolType(event);
+    // Existing code already handles mouse and touchpad separately.
+    if (toolType == UI_INPUT_EVENT_TOOL_TYPE_MOUSE) {
+        double degree = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
+        (void)degree;
+    } else if (toolType == UI_INPUT_EVENT_TOOL_TYPE_TOUCHPAD) {
+        double offsetX = OH_ArkUI_AxisEvent_GetHorizontalAxisValue(event);
+        double offsetY = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
+        if (offsetX == 0.0) {
+            (void)offsetY;
+        } else {
+            (void)offsetX;
+        }
+    } else {
+        // Ignore unknown.
+    }
+}
+
+void RegisterNoAdaptAfter(OH_NativeXComponent* component) {
+    OH_NativeXComponent_RegisterUIInputEventCallback(component, OnAxisEventNoAdaptAfter, nullptr);
+}
+"
+4,"onDragStart(event: (event: DragEvent, extraParams?: string) => CustomBuilder | DragItemInfo)","// Scenario 1: needs adaptation
+// Before change
+import { image } from '@kit.ImageKit';
+
+@Entry
+@Component
+struct DragBuilderWithPixelMapExample {
+  @State pixelMap: image.PixelMap | undefined = undefined;
+  @State dropInfo: string = '';
+
+  @Builder
+  dragPreviewBuilder() {
+    Column({ space: 4 }) {
+      Text('Custom drag preview')
+        .fontSize(16)
+        .fontColor(Color.White)
+    }
+    .padding(16)
+    .backgroundColor('#33000000')
+    .borderRadius(8)
+  }
+
+  build() {
+    Column({ space: 12 }) {
+      Text('Old behavior: builder and pixelMap both set')
+        .fontSize(14)
+        .fontColor(Color.Gray)
+
+      Image($r('app.media.icon'))
+        .width(80)
+        .height(80)
+        .onDragStart((event: DragEvent, extraParams?: string) => {
+          return {
+            builder: () => { this.dragPreviewBuilder(); },
+            pixelMap: this.pixelMap,
+            extraInfo: 'payload-from-drag'
+          };
+        })
+        .onDrop((event: DragEvent, extraParams?: string) => {
+          this.dropInfo = extraParams ?? '';
+        })
+
+      Text(`Drop info: ${this.dropInfo}`)
+        .fontSize(16)
+    }
+    .width('100%')
+    .padding(24)
+  }
+}
+","
+@Entry
+@Component
+struct DragBuilderWithPixelMapExample {
+  @State dropInfo: string = '';
+
+  @Builder
+  dragPreviewBuilder() {
+    Column({ space: 4 }) {
+      Text('Custom drag preview')
+        .fontSize(16)
+        .fontColor(Color.White)
+    }
+    .padding(16)
+    .backgroundColor('#33000000')
+    .borderRadius(8)
+  }
+
+  build() {
+    Column({ space: 12 }) {
+      Text('Adapted behavior: pixelMap removed, builder and extraInfo remain')
+        .fontSize(14)
+        .fontColor(Color.Gray)
+
+      Image($r('app.media.icon'))
+        .width(80)
+        .height(80)
+        .onDragStart((event: DragEvent, extraParams?: string) => {
+          return {
+            builder: () => { this.dragPreviewBuilder(); },
+            // Modified: remove pixelMap because pixelMap has higher priority than builder.
+            // pixelMap: this.pixelMap,
+            extraInfo: 'payload-from-drag'
+          };
+        })
+        .onDrop((event: DragEvent, extraParams?: string) => {
+          this.dropInfo = extraParams ?? '';
+        })
+
+      Text(`Drop info: ${this.dropInfo}`)
+        .fontSize(16)
+    }
+    .width('100%')
+    .padding(24)
+  }
+}
+// "
+5,"onDragStart(event: (event: DragEvent, extraParams?: string) => CustomBuilder | DragItemInfo)","
+// Scenario 2: no adaptation needed
+// Before change
+@Entry
+@Component
+struct TextDragExtraInfoExample {
+  @State dropResult: string = '';
+
+  build() {
+    Column({ space: 16 }) {
+      Text('No adaptation: only extraInfo is set, no builder is used')
+        .fontSize(14)
+        .fontColor(Color.Gray)
+
+      Text('Drag this text into the drop area')
+        .fontSize(18)
+        .padding(16)
+        .backgroundColor(Color.White)
+        .borderRadius(8)
+        .onDragStart((event: DragEvent, extraParams?: string) => {
+          return {
+            extraInfo: 'text-payload'
+          };
+        })
+
+      Text(`Drop result: ${this.dropResult}`)
+        .fontSize(16)
+
+      Text('Drop target area')
+        .width('100%')
+        .height(80)
+        .backgroundColor('#55FF0000')
+        .borderRadius(8)
+        .onDrop((event: DragEvent, extraParams?: string) => {
+          this.dropResult = extraParams ?? '';
+        })
+    }
+    .width('100%')
+    .padding(24)
+  }
+}
+","
+@Entry
+@Component
+struct TextDragExtraInfoExample {
+  @State dropResult: string = '';
+
+  build() {
+    Column({ space: 16 }) {
+      Text('No adaptation required: this usage was not affected by the change')
+        .fontSize(14)
+        .fontColor(Color.Gray)
+
+      Text('Drag this text into the drop area')
+        .fontSize(18)
+        .padding(16)
+        .backgroundColor(Color.White)
+        .borderRadius(8)
+        .onDragStart((event: DragEvent, extraParams?: string) => {
+          return {
+            extraInfo: 'text-payload'
+          };
+        })
+
+      Text(`Drop result: ${this.dropResult}`)
+        .fontSize(16)
+
+      Text('Drop target area')
+        .width('100%')
+        .height(80)
+        .backgroundColor('#55FF0000')
+        .borderRadius(8)
+        .onDrop((event: DragEvent, extraParams?: string) => {
+          this.dropResult = extraParams ?? '';
+        })
+    }
+    .width('100%')
+    .padding(24)
+  }
+}
+"
+6,TextController.setStyledString(StyledString),"
+import { TextController, StyledString } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct StyledStringSetBefore {
+  controller: TextController = new TextController();
+
+  build() {
+    Row() {
+      Column() {
+        Text(undefined, { controller: this.controller })
+          .fontSize(24)
+      }
+      .width('100%')
+    }
+    .height('100%')
+    .onAppear(() => {
+      // Old behavior: the TextController is already bound to Text, so setStyledString works.
+      this.controller.setStyledString(new StyledString('Hello ArkUI'));
+    })
+  }
+}
+
+","
+import { TextController, StyledString } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct StyledStringSetAfter {
+  controller: TextController = new TextController();
+  private styledText: StyledString = new StyledString('Hello ArkUI');
+
+  aboutToAppear(): void {
+    // Modified: move setStyledString before Text is built and bound.
+    // Reason: the new TextController saves this styled string and applies it after binding.
+    this.controller.setStyledString(this.styledText);
+  }
+
+  build() {
+    Row() {
+      Column() {
+        Text(undefined, { controller: this.controller })
+          .fontSize(24)
+      }
+      .width('100%')
+    }
+    .height('100%')
+  }
+}
+"
+7,TextController.setStyledString(StyledString),"
+
+// Before change
+import { TextController, StyledString } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct StyledStringNoAdaptationBefore {
+  controller: TextController = new TextController();
+
+  build() {
+    Column({ space: 16 }) {
+      Text(undefined, { controller: this.controller })
+        .fontSize(24)
+
+      Button('Set styled string')
+        .onClick(() => {
+          // The TextController is already attached to the Text when the user clicks.
+          // Therefore this call works in both the old and new behavior.
+          this.controller.setStyledString(new StyledString('Dynamic text'));
+        })
+    }
+    .width('100%')
+    .padding(24)
+  }
+}
+
+","
+import { TextController, StyledString } from '@kit.ArkUI';
+
+@Entry
+@Component
+struct StyledStringNoAdaptationAfter {
+  controller: TextController = new TextController();
+
+  build() {
+    Column({ space: 16 }) {
+      Text(undefined, { controller: this.controller })
+        .fontSize(24)
+
+      Button('Set styled string')
+        .onClick(() => {
+          // No adaptation is needed because this usage is still supported.
+          this.controller.setStyledString(new StyledString('Dynamic text'));
+        })
+    }
+    .width('100%')
+    .padding(24)
+  }
+}
+"
+8,voipCall.reportIncomingCall,"
+import { voipCall } from '@ohos.voipCall';
+
+interface CallerInfo {
+  callerNumber: string;
+  callerName: string;
+}
+
+class IncomingCallHandler {
+  private callId: string;
+  private callerInfo: CallerInfo;
+
+  constructor(callId: string, callerNumber: string, callerName: string) {
+    this.callId = callId;
+    this.callerInfo = {
+      callerNumber: callerNumber,
+      callerName: callerName,
+    };
+  }
+
+  async reportIncomingCall(): Promise<void> {
+    try {
+      await voipCall.reportIncomingCall(this.callId, this.callerInfo);
+      console.info('Incoming call reported. The system will show the call capsule.');
+    } catch (error) {
+      console.error(`Failed to report incoming call: ${error}`);
+    }
+  }
+}
+
+async function handleIncomingCall(): Promise<void> {
+  const handler = new IncomingCallHandler('call-001', '1234567890', 'John Doe');
+  await handler.reportIncomingCall();
+}
+
+handleIncomingCall();
+","
+// 修改：新增画中画显示逻辑，因为应用在前台且非通话界面时系统不再显示通话胶囊。
+import { voipCall } from '@ohos.voipCall';
+
+interface CallerInfo {
+  callerNumber: string;
+  callerName: string;
+}
+
+class IncomingCallHandler {
+  private callId: string;
+  private callerInfo: CallerInfo;
+
+  constructor(callId: string, callerNumber: string, callerName: string) {
+    this.callId = callId;
+    this.callerInfo = {
+      callerNumber: callerNumber,
+      callerName: callerName,
+    };
+  }
+
+  private isAppForeground(): boolean {
+    // In a real app, use application state detection.
+    return true;
+  }
+
+  private isCallUiActive(): boolean {
+    // In a real app, check whether the current UI is the call screen.
+    return false;
+  }
+
+  private startPipWindow(): void {
+    console.info('Starting PiP window to allow the user to return to the call screen.');
+    // In a real app, use the PiP API to present a picture-in-picture window.
+  }
+
+  async reportIncomingCall(): Promise<void> {
+    try {
+      await voipCall.reportIncomingCall(this.callId, this.callerInfo);
+      console.info('Incoming call reported.');
+      if (this.isAppForeground() && !this.isCallUiActive()) {
+        this.startPipWindow();
+      }
+    } catch (error) {
+      console.error(`Failed to report incoming call: ${error}`);
+    }
+  }
+}
+
+async function handleIncomingCall(): Promise<void> {
+  const handler = new IncomingCallHandler('call-001', '1234567890', 'John Doe');
+  await handler.reportIncomingCall();
+}
+
+handleIncomingCall();
+"
+9,voipCall.reportIncomingCall,"
+// Before change
+import { voipCall } from '@ohos.voipCall';
+
+interface CallerInfo {
+  callerNumber: string;
+  callerName: string;
+}
+
+class BackgroundCallHandler {
+  private callId: string;
+  private callerInfo: CallerInfo;
+
+  constructor(callId: string, callerNumber: string, callerName: string) {
+    this.callId = callId;
+    this.callerInfo = {
+      callerNumber: callerNumber,
+      callerName: callerName,
+    };
+  }
+
+  async reportIncomingCall(): Promise<void> {
+    try {
+      await voipCall.reportIncomingCall(this.callId, this.callerInfo);
+      console.info('Incoming call reported while the app is in background.');
+    } catch (error) {
+      console.error(`Failed to report incoming call: ${error}`);
+    }
+  }
+}
+
+async function handleBackgroundCall(): Promise<void> {
+  const handler = new BackgroundCallHandler('call-002', '9876543210', 'Jane Smith');
+  await handler.reportIncomingCall();
+}
+
+handleBackgroundCall();
+","
+// No adaptation required: the system still displays the call capsule when the app is in background.
+import { voipCall } from '@ohos.voipCall';
+
+interface CallerInfo {
+  callerNumber: string;
+  callerName: string;
+}
+
+class BackgroundCallHandler {
+  private callId: string;
+  private callerInfo: CallerInfo;
+
+  constructor(callId: string, callerNumber: string, callerName: string) {
+    this.callId = callId;
+    this.callerInfo = {
+      callerNumber: callerNumber,
+      callerName: callerName,
+    };
+  }
+
+  async reportIncomingCall(): Promise<void> {
+    try {
+      await voipCall.reportIncomingCall(this.callId, this.callerInfo);
+      console.info('Incoming call reported while the app is in background.');
+    } catch (error) {
+      console.error(`Failed to report incoming call: ${error}`);
+    }
+  }
+}
+
+async function handleBackgroundCall(): Promise<void> {
+  const handler = new BackgroundCallHandler('call-002', '9876543210', 'Jane Smith');
+  await handler.reportIncomingCall();
+}
+
+handleBackgroundCall();
+"
+10,voipCall.reportOutgoingCall,"import { voipCall } from '@kit.CoreCallKit';
+
+// 场景1：需要适配 - 应用在前台且不在通话界面时发起呼出电话
+async function reportOutgoingCallForeground(): Promise<void> {
+  // Before change
+  async function before(): Promise<void> {
+    const callInfo: voipCall.VoipCallInfo = {
+      callId: 1,
+      callerNumber: '1234567890',
+      state: voipCall.CallState.CONNECTING
+    };
+    try {
+      await voipCall.reportOutgoingCall(callInfo);
+      console.log('Before change: call reported, system will show call capsule even if app is foreground.');
+    } catch (err) {
+      console.error(`reportOutgoingCall failed, code: ${err.code}, message: ${err.message}`);
+    }
+  }
+
+  ","
+  async function after(isForeground: boolean, isCallScreen: boolean): Promise<void> {
+    const callInfo: voipCall.VoipCallInfo = {
+      callId: 1,
+      callerNumber: '1234567890',
+      state: voipCall.CallState.CONNECTING
+    };
+    try {
+      await voipCall.reportOutgoingCall(callInfo);
+      console.log('After change: call reported, no call capsule when app is foreground.');
+
+      // 修改：修改原因 - 变更后应用在前台时不显示通话胶囊，需自行显示画中画提供返回通话界面入口
+      if (isForeground && !isCallScreen) {
+        await showPiPWindow();
+      }
+    } catch (err) {
+      console.error(`reportOutgoingCall failed, code: ${err.code}, message: ${err.message}`);
+    }
+  }
+
+  async function showPiPWindow(): Promise<void> {
+    // 模拟显示画中画窗口
+    console.log('Showing PiP window to let user return to the call screen.');
+  }
+
+  // 执行示例
+  console.log('--- Scenario 1: Foreground, not on call screen ---');
+  await before();
+  await after(true, false);
+}
+
+"
+11,voipCall.reportOutgoingCall,"
+
+// 场景2：不需要适配 - 应用在后台时发起呼出电话
+async function reportOutgoingCallBackground(): Promise<void> {
+  // Before change
+  async function before(): Promise<void> {
+    const callInfo: voipCall.VoipCallInfo = {
+      callId: 2,
+      callerNumber: '0987654321',
+      state: voipCall.CallState.CONNECTING
+    };
+    try {
+      await voipCall.reportOutgoingCall(callInfo);
+      console.log('Before change: call reported, system shows call capsule in background.');
+    } catch (err) {
+      console.error(`reportOutgoingCall failed, code: ${err.code}, message: ${err.message}`);
+    }
+  }
+
+  ","
+  async function after(): Promise<void> {
+    // 无需适配：应用在后台时，系统仍然显示通话胶囊
+    const callInfo: voipCall.VoipCallInfo = {
+      callId: 2,
+      callerNumber: '0987654321',
+      state: voipCall.CallState.CONNECTING
+    };
+    try {
+      await voipCall.reportOutgoingCall(callInfo);
+      console.log('After change: call reported, system still shows call capsule because app is in background.');
+    } catch (err) {
+      console.error(`reportOutgoingCall failed, code: ${err.code}, message: ${err.message}`);
+    }
+  }
+
+  // 执行示例
+  console.log('--- Scenario 2: Background ---');
+  await before();
+  await after();
+}
+
+// 程序入口
+async function main(): Promise<void> {
+  await reportOutgoingCallForeground();
+  await reportOutgoingCallBackground();
+}
+
+main();
+"
+12,"sigaction(SIGUSR1, &sa, NULL)","
+#include <csignal>
+#include <cstdio>
+#include <cstring>
+
+// Scenario 1: Application expects handler to be executed only once.
+// Before this API change, SA_RESETHAND was not supported, so the handler
+// remained effective for every signal delivery. The old code did not
+// specify SA_RESETHAND, but the handler was still persistent.
+void handle_once(int sig) {
+    printf(""SIGUSR1 received (old behavior: handler stays)\n"");
+}
+
+int main() {
+    struct sigaction sa;
+    std::memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = handle_once;
+    // Before: no SA_RESETHAND flag needed because it was unsupported.
+    sa.sa_flags = 0;
+    int ret = sigaction(SIGUSR1, &sa, nullptr);
+    if (ret < 0) {
+        perror(""sigaction error"");
+        return -1;
+    }
+    raise(SIGUSR1);
+    raise(SIGUSR1); // In old behavior, handle_once runs both times.
+    return 0;
+}
+
+","
+#include <csignal>
+#include <cstdio>
+#include <cstring>
+
+// Scenario 1 (adapted): Application expects handler to run only once,
+// then reset to SIG_DFL. The new SA_RESETHAND flag must be set explicitly.
+void handle_once(int sig) {
+    printf(""SIGUSR1 received (new behavior: handler reset after first)\n"");
+}
+
+int main() {
+    struct sigaction sa;
+    std::memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = handle_once;
+    // 修改：显式设置SA_RESETHAND，使信号处理方法在首次触发后被重置为SIG_DFL
+    sa.sa_flags = SA_RESETHAND;
+    int ret = sigaction(SIGUSR1, &sa, nullptr);
+    if (ret < 0) {
+        perror(""sigaction error"");
+        return -1;
+    }
+    raise(SIGUSR1);
+    raise(SIGUSR1); // Now the second raise is handled by default (termination),
+                    // so we return early to avoid terminating the process.
+    return 0;
+}
+"
+13,"sigaction(SIGUSR1, &sa, NULL)","
+
+// Before change
+#include <csignal>
+#include <cstdio>
+#include <cstring>
+
+// Scenario 2: Application expects handler to be effective every time.
+// Since SA_RESETHAND was unsupported, the handler naturally stayed active.
+// No adaptation is needed for this usage.
+void handle_multi(int sig) {
+    printf(""SIGUSR1 received (persistent handler)\n"");
+}
+
+int main() {
+    struct sigaction sa;
+    std::memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = handle_multi;
+    sa.sa_flags = 0; // No SA_RESETHAND, handler remains installed.
+    int ret = sigaction(SIGUSR1, &sa, nullptr);
+    if (ret < 0) {
+        perror(""sigaction error"");
+        return -1;
+    }
+    raise(SIGUSR1);
+    raise(SIGUSR1);
+    return 0;
+}
+
+","
+#include <csignal>
+#include <cstdio>
+#include <cstring>
+
+// Scenario 2 (no adaptation required): The code explicitly ensures
+// SA_RESETHAND is NOT set, so the behavior remains unchanged.
+void handle_multi(int sig) {
+    printf(""SIGUSR1 received (persistent handler)\n"");
+}
+
+int main() {
+    struct sigaction sa;
+    std::memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = handle_multi;
+    // 修改：显式初始化为0，彻底避免未初始化随机值可能包含SA_RESETHAND标志位，
+    // 从而保证信号处理方法持续生效，不因新支持SA_RESETHAND而意外重置。
+    sa.sa_flags = 0;
+    int ret = sigaction(SIGUSR1, &sa, nullptr);
+    if (ret < 0) {
+        perror(""sigaction error"");
+        return -1;
+    }
+    raise(SIGUSR1);
+    raise(SIGUSR1);
+    return 0;
+}
+"
+14,FrameNode.isVisible(),"
+@Entry
+@Component
+struct Index {
+  @State message: string = '';
+
+  aboutToAppear(): void {
+    let ctx = this.getUIContext();
+    let node = ctx.getFrameNodeById('childNode');
+    if (node) {
+      // Old behavior: when the child is wrapped by a UINode like ForEach,
+      // isVisible() returns true even if the parent is hidden.
+      if (node.isVisible()) {
+        this.message = 'Node is visible';
+      }
+      // No else branch: the message keeps its default value when invisible.
+      console.info(`visible: ${node.isVisible()}`);
+    }
+  }
+
+  build() {
+    Column() {
+      ForEach([1], (item: number) => {
+        Text('Child')
+          .id('childNode')
+          .fontSize(20);
+      }, (item: number) => item.toString());
+    }
+    .visibility(Visibility.Hidden)
+    .width('100%')
+    .height('100%');
+  }
+}
+
+","
+@Entry
+@Component
+struct Index {
+  @State message: string = '';
+
+  aboutToAppear(): void {
+    let ctx = this.getUIContext();
+    let node = ctx.getFrameNodeById('childNode');
+    if (node) {
+      // Modified: isVisible now returns false when the parent is hidden and the child
+      // is wrapped by a UINode. Therefore we must handle the false case explicitly.
+      if (node.isVisible()) {
+        this.message = 'Node is visible';
+      } else {
+        this.message = 'Node is invisible';
+      }
+      console.info(`visible: ${node.isVisible()}`);
+    }
+  }
+
+  build() {
+    Column() {
+      ForEach([1], (item: number) => {
+        Text('Child')
+          .id('childNode')
+          .fontSize(20);
+      }, (item: number) => item.toString());
+    }
+    .visibility(Visibility.Hidden)
+    .width('100%')
+    .height('100%');
+  }
+}
+"
+15,FrameNode.isVisible(),"
+// Before change
+@Entry
+@Component
+struct Index {
+  @State message: string = '';
+
+  aboutToAppear(): void {
+    let ctx = this.getUIContext();
+    let node = ctx.getFrameNodeById('textNode');
+    if (node) {
+      // No UINode wrapper, so isVisible() behaves the same before and after the change.
+      if (node.isVisible()) {
+        this.message = 'Text is visible';
+      } else {
+        this.message = 'Text is invisible';
+      }
+    }
+  }
+
+  build() {
+    Column() {
+      Text('Child')
+        .id('textNode')
+        .fontSize(20);
+    }
+    .visibility(Visibility.Hidden)
+    .width('100%')
+    .height('100%');
+  }
+}
+
+","
+@Entry
+@Component
+struct Index {
+  @State message: string = '';
+
+  aboutToAppear(): void {
+    let ctx = this.getUIContext();
+    let node = ctx.getFrameNodeById('textNode');
+    if (node) {
+      // No adaptation needed: the behavior is unchanged when no UINode wraps the child.
+      if (node.isVisible()) {
+        this.message = 'Text is visible';
+      } else {
+        this.message = 'Text is invisible';
+      }
+    }
+  }
+
+  build() {
+    Column() {
+      Text('Child')
+        .id('textNode')
+        .fontSize(20);
+    }
+    .visibility(Visibility.Hidden)
+    .width('100%')
+    .height('100%');
+  }
+}
+"
+16,modele.json5.supportWindowMode,"
+// module.json5 - PC/2in1 device with fullscreen and split only
+{
+  ""module"": {
+    ""name"": ""entry"",
+    ""type"": ""entry"",
+    ""description"": ""$string:module_desc"",
+    ""mainElement"": ""EntryAbility"",
+    ""deviceTypes"": [""2in1""],
+    ""supportWindowMode"": [""fullscreen"", ""split""],
+    ""abilities"": [
+      {
+        ""name"": ""EntryAbility"",
+        ""srcEntry"": ""./ets/entryability/EntryAbility.ts"",
+        ""description"": ""$string:EntryAbility_desc"",
+        ""icon"": ""$media:icon"",
+        ""label"": ""$string:EntryAbility_label"",
+        ""startWindowIcon"": ""$media:startIcon"",
+        ""startWindowBackground"": ""$color:start_window_background"",
+        ""exported"": true,
+        ""skills"": [
+          {
+            ""entities"": [""entity.system.home""],
+            ""actions"": [""action.system.home""]
+          }
+        ]
+      }
+    ]
+  }
+}
+","
+// module.json5 - PC/2in1 device with fullscreen, split and floating
+{
+  ""module"": {
+    ""name"": ""entry"",
+    ""type"": ""entry"",
+    ""description"": ""$string:module_desc"",
+    ""mainElement"": ""EntryAbility"",
+    ""deviceTypes"": [""2in1""],
+    // Modified: Since API 15, fullscreen and split cause the window to start full-screen. Add floating to retain free-window behavior.
+    ""supportWindowMode"": [""fullscreen"", ""split"", ""floating""],
+    ""abilities"": [
+      {
+        ""name"": ""EntryAbility"",
+        ""srcEntry"": ""./ets/entryability/EntryAbility.ts"",
+        ""description"": ""$string:EntryAbility_desc"",
+        ""icon"": ""$media:icon"",
+        ""label"": ""$string:EntryAbility_label"",
+        ""startWindowIcon"": ""$media:startIcon"",
+        ""startWindowBackground"": ""$color:start_window_background"",
+        ""exported"": true,
+        ""skills"": [
+          {
+            ""entities"": [""entity.system.home""],
+            ""actions"": [""action.system.home""]
+          }
+        ]
+      }
+    ]
+  }
+}
+"
+17,modele.json5.supportWindowMode,"
+// Before change
+// module.json5 - Phone device with fullscreen and split, behavior unchanged
+{
+  ""module"": {
+    ""name"": ""entry"",
+    ""type"": ""entry"",
+    ""description"": ""$string:module_desc"",
+    ""mainElement"": ""EntryAbility"",
+    ""deviceTypes"": [""phone""],
+    ""supportWindowMode"": [""fullscreen"", ""split""],
+    ""abilities"": [
+      {
+        ""name"": ""EntryAbility"",
+        ""srcEntry"": ""./ets/entryability/EntryAbility.ts"",
+        ""description"": ""$string:EntryAbility_desc"",
+        ""icon"": ""$media:icon"",
+        ""label"": ""$string:EntryAbility_label"",
+        ""startWindowIcon"": ""$media:startIcon"",
+        ""startWindowBackground"": ""$color:start_window_background"",
+        ""exported"": true,
+        ""skills"": [
+          {
+            ""entities"": [""entity.system.home""],
+            ""actions"": [""action.system.home""]
+          }
+        ]
+      }
+    ]
+  }
+}
+","
+// module.json5 - Phone device with fullscreen and split, no adaptation needed
+{
+  ""module"": {
+    ""name"": ""entry"",
+    ""type"": ""entry"",
+    ""description"": ""$string:module_desc"",
+    ""mainElement"": ""EntryAbility"",
+    ""deviceTypes"": [""phone""],
+    // No modification needed: this change only affects PC/2in1 devices
+    ""supportWindowMode"": [""fullscreen"", ""split""],
+    ""abilities"": [
+      {
+        ""name"": ""EntryAbility"",
+        ""srcEntry"": ""./ets/entryability/EntryAbility.ts"",
+        ""description"": ""$string:EntryAbility_desc"",
+        ""icon"": ""$media:icon"",
+        ""label"": ""$string:EntryAbility_label"",
+        ""startWindowIcon"": ""$media:startIcon"",
+        ""startWindowBackground"": ""$color:start_window_background"",
+        ""exported"": true,
+        ""skills"": [
+          {
+            ""entities"": [""entity.system.home""],
+            ""actions"": [""action.system.home""]
+          }
+        ]
+      }
+    ]
+  }
+}
+"
+18,startOptions.supportWindowModes,"
+import { Ability, WindowStage } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+export default class EntryAbility extends Ability {
+  onCreate(): void {
+    console.info('EntryAbility onCreate');
+  }
+
+  onWindowStageCreate(windowStage: WindowStage): void {
+    // Before: only FULL_SCREEN and SPLIT are configured.
+    // On 2in1 devices, the window used to launch in free form.
+    let startOptions: window.StartWindowOptions = {
+      supportWindowModes: [window.WindowMode.FULL_SCREEN, window.WindowMode.SPLIT]
+    };
+
+    windowStage.loadContent('pages/Index', startOptions).then(() => {
+      console.info('Content loaded with start options.');
+    }).catch((err: BusinessError) => {
+      console.error(`Failed to load content: ${JSON.stringify(err)}`);
+    });
+  }
+
+  onWindowStageDestroy(): void {
+    console.info('EntryAbility onWindowStageDestroy');
+  }
+
+  onDestroy(): void {
+    console.info('EntryAbility onDestroy');
+  }
+}
+","
+import { Ability, WindowStage } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+export default class EntryAbility extends Ability {
+  onCreate(): void {
+    console.info('EntryAbility onCreate');
+  }
+
+  onWindowStageCreate(windowStage: WindowStage): void {
+    // Modification: add FLOATING to preserve the free-form launch behavior,
+    // because FULL_SCREEN and SPLIT now launch the window fullscreen on 2in1 devices.
+    let startOptions: window.StartWindowOptions = {
+      supportWindowModes: [
+        window.WindowMode.FULL_SCREEN,
+        window.WindowMode.SPLIT,
+        window.WindowMode.FLOATING
+      ]
+    };
+
+    windowStage.loadContent('pages/Index', startOptions).then(() => {
+      console.info('Content loaded with start options.');
+    }).catch((err: BusinessError) => {
+      console.error(`Failed to load content: ${JSON.stringify(err)}`);
+    });
+  }
+
+  onWindowStageDestroy(): void {
+    console.info('EntryAbility onWindowStageDestroy');
+  }
+
+  onDestroy(): void {
+    console.info('EntryAbility onDestroy');
+  }
+}
+"
+19,startOptions.supportWindowModes,"
+// Before change
+import { Ability, WindowStage } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+export default class EntryAbility extends Ability {
+  onCreate(): void {
+    console.info('EntryAbility onCreate');
+  }
+
+  onWindowStageCreate(windowStage: WindowStage): void {
+    // FLOATING mode is unaffected by the behavior change.
+    let startOptions: window.StartWindowOptions = {
+      supportWindowModes: [window.WindowMode.FLOATING]
+    };
+
+    windowStage.loadContent('pages/Index', startOptions).then(() => {
+      console.info('Content loaded with start options.');
+    }).catch((err: BusinessError) => {
+      console.error(`Failed to load content: ${JSON.stringify(err)}`);
+    });
+  }
+
+  onWindowStageDestroy(): void {
+    console.info('EntryAbility onWindowStageDestroy');
+  }
+
+  onDestroy(): void {
+    console.info('EntryAbility onDestroy');
+  }
+}
+","
+import { Ability, WindowStage } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+export default class EntryAbility extends Ability {
+  onCreate(): void {
+    console.info('EntryAbility onCreate');
+  }
+
+  onWindowStageCreate(windowStage: WindowStage): void {
+    // FLOATING mode is unaffected by the behavior change.
+    let startOptions: window.StartWindowOptions = {
+      supportWindowModes: [window.WindowMode.FLOATING]
+    };
+
+    windowStage.loadContent('pages/Index', startOptions).then(() => {
+      console.info('Content loaded with start options.');
+    }).catch((err: BusinessError) => {
+      console.error(`Failed to load content: ${JSON.stringify(err)}`);
+    });
+  }
+
+  onWindowStageDestroy(): void {
+    console.info('EntryAbility onWindowStageDestroy');
+  }
+
+  onDestroy(): void {
+    console.info('EntryAbility onDestroy');
+  }
+}
+"

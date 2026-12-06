@@ -1,0 +1,23 @@
+{
+    {
+        "title": "@ohos.file.photoAccessHelper相册添加资产、移除资产等接口行为变更",
+        "reason": "为了优化资产的保存逻辑，修改了媒体库对于\"资产-相册\"的对应关系。修改前一个图片/视频资源可以通过关系映射存在于多个逻辑相册中，修改后一张照片仅能归属一个实体相册。",
+        "advice": "接口使用方式没有变化，开发者在调用接口过程中无需额外适配，但接口行为发生变化，开发者应当注意其关联变化并适当调整。\n1. 调用addAssets向相册添加照片后，并非将原照片加入到当前相册，而是将复制体添加到相册内。后续若想操作资产，应操作当前相册内的复制体资产。\n2. 调用removeAssets移除资产后，资产将到回收站中。\n3. 调用deleteAlbums删除相册，会将相册内资产一并放到回收站。\n4. 调用setAlbumName和commitModify修改相册名称，会将原相册删除再新建一个新的改名相册。后续若想继续操作相册，应操作新建的相册。接口行为变更后，在调用setAlbumName和commitModify修改相册名后，需使用getAlbums获取新命名的相册进行后续操作。\n5. 调用registerChange注册对指定uri的监听，在调用addAssets接口时会收到复制体资产添加的新增通知，在调用removeAssets和deleteAlbums时会收到相册内资产的删除通知，在调用setAlbumName和commitModify时，会收到相册更新通知。",
+        "kit": "Media Library Kit",
+        "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b071#@ohos.file.photoAccessHelper相册添加资产、移除资产等接口行为变更",
+        "scene": "优化媒体库中资产与相册的对应关系，从多对多映射改为一张照片仅归属一个实体相册",
+        "collaboration API": "getAlbums",
+        "change type": "接口行为变更：功能变更",
+        "API": "addAssets(assets: Array<PhotoAsset>): void",
+        "before": "直接添加查询得到的资产",
+        "after": "添加该资产的复制体，复制资产与原资产的内容和元数据一致，用户相册表现无差异",
+        "API_usage": {
+            "API全称": "addAssets Method",
+            "使用方式": "调用时传入一个PhotoAsset数组，例如 addAssets(assetsArray)。",
+            "功能描述": "用于添加一个PhotoAsset数组到某个集合或列表中。",
+            "异常处理和错误码": "传入无效参数可能导致操作失败。",
+            "参数默认值": "assets参数没有默认值，必须提供。",
+            "类型要求": "assets必须是Array<PhotoAsset>类型，返回void。"
+        }
+    }
+}

@@ -1,0 +1,10 @@
+startOptions.supportWindowModes
+voipCall.reportIncomingCall
+sigaction(SIGUSR1, &sa, NULL)
+FrameNode.isVisible()
+OH_ArkUI_UIInputEvent_GetSourceType()
+OH_ArkUI_UIInputEvent_GetToolType()
+voipCall.reportOutgoingCall
+TextController.setStyledString(StyledString)
+onDragStart(event: (event: DragEvent, extraParams?: string) => CustomBuilder | DragItemInfo)
+modele.json5.supportWindowMode

@@ -1,0 +1,49 @@
+static create(): Promise<ObjectDetector>
+getRdbStore(context: Context, config: StoreConfig): Promise<RdbStore>
+OH_FileShare_ActivatePermission
+image.ImageSource.DecodingOptionsForPicture.desiredAuxiliaryPictures
+orientation
+setWindowBrightness
+void (*OH_AVPlayerOnErrorCallback)(OH_AVPlayer *player, int32_t errorCode, const char *errorMsg)
+RichEditor
+getRdbStore(context: Context, config: StoreConfig, callback: AsyncCallback<RdbStore>): void
+setWindowLayoutFullScreen(isLayoutFullScreen: boolean)
+WindowProxy.properties
+ohos.fileshare.activatePermission
+init(options?: scanBarcode.ScanOptions):void
+OH_PackingOptions_SetMimeType(OH_PackingOptions *options, Image_MimeType *format)
+String.prototype.lastIndexOf
+image.PackingOption
+OH_PackingOptions
+initialIndex
+Navigation.menus()
+NavDestination.menus()
+getWindowStatus()
+FormLink.router
+getRow()
+setAppAccess(name: string, bundleName: string, isAccessible: boolean): Promise<void>
+process(request: visionBase.Request): Promise<ObjectDetectionResponse>
+getValue(columnIndex: number)
+rotation
+Image_ErrorCode OH_AuxiliaryPictureNative_SetInfo(OH_AuxiliaryPictureNative *auxiliaryPicture, OH_AuxiliaryPictureInfo *info)
+setAppAccess(name: string, bundleName: string, isAccessible: boolean, callback: AsyncCallback<void>): void
+imageSource.supportedFormats: Array<string>
+@kit.CallKit
+start(viewControl: ViewControl): Promise<Array<scanBarcode.ScanResult>>
+scrollToItemInGroup
+OH_PackingOptions_GetMimeType(OH_PackingOptions *options, Image_MimeType *format)
+process(request: visionBase.Request): Promise<SkeletonDetectionResponse>
+start(viewControl: ViewControl, callback: AsyncCallback<Array<scanBarcode.ScanResult>>, frameCallback?: AsyncCallback<ScanFrame>): void
+ImageAttributeModifier.colorFilter(ColorFilter)
+imagePacker.supportedFormats: Array<string>
+scrollToIndex
+Image.borderRadius()
+on('windowStatusChange')
+NavDestination.title()
+scrollEdge
+setAuxiliaryPictureInfo(info: AuxiliaryPictureInfo): void
+AVPlayer.on(type: 'error', callback: ErrorCallback)
+AbilityInfo
+static create(): Promise<SkeletonDetector>
+zIndex
+setImmersiveModeEnabledState(enabled: boolean)
