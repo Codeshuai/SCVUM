@@ -17,9 +17,9 @@ def safe_name(name):
     if (not normalized or len(normalized) > 500 or len(parts) > 30 or
             any(part in ('', '.', '..') or part.endswith((' ', '.')) for part in parts) or
             re.search(r'[\x00-\x1f<>:"|?*]', normalized)):
-        raise ValueError('不安全的文件路径：' + name[:100])
+        raise ValueError('Unsafe file path: ' + name[:100])
     if any(re.fullmatch(r'(?i)(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?', part) for part in parts):
-        raise ValueError('文件名包含系统保留名称。')
+        raise ValueError('File name contains a reserved system identifier.')
     return normalized
 
 
@@ -39,13 +39,13 @@ def prepare_files(entries):
             ignored += 1
             continue
         if name.casefold() in seen:
-            raise ValueError('重复文件路径：' + name)
+            raise ValueError('Duplicate file path: ' + name)
         seen.add(name.casefold())
         if len(data) > MAX_FILE:
-            raise ValueError(f'{name} 超过单文件 5 MB 限制。')
+            raise ValueError(f'{name} exceeds the 5 MB per-file limit.')
         total += len(data)
         if total > MAX_TOTAL or len(files) >= MAX_FILES:
-            raise ValueError('项目最多 1000 个文件，总大小不超过 50 MB。')
+            raise ValueError('A project may contain at most 1,000 files and 50 MB in total.')
         suffix = PurePosixPath(name).suffix.lower()
         text = suffix in TEXT_EXTENSIONS
         if text:
@@ -56,13 +56,13 @@ def prepare_files(entries):
                 text = False
         source = suffix in SOURCE_EXTENSIONS
         if source and not text:
-            raise ValueError(f'{name} 不是 UTF-8 源码，请转换编码后上传。')
+            raise ValueError(f'{name} is not UTF-8 encoded source code. Please convert its encoding before uploading.')
         files.append((name, data))
         manifest.append({'path': name, 'size': len(data), 'text': text, 'source': source})
     if not any(item['source'] for item in manifest):
-        raise ValueError('未找到可检测源码；支持 .ets、.ts、.js、.cpp、.c、.h 等文件。')
+        raise ValueError('No supported source files found (.ets, .ts, .js, .cpp, .c, .h, etc.).')
     for name in seen:
         parts = name.split('/')
         if any('/'.join(parts[:index]) in seen for index in range(1, len(parts))):
-            raise ValueError('文件与文件夹路径冲突，无法安全导出。')
+            raise ValueError('Conflicting file and directory paths prevent safe export.')
     return files, sorted(manifest, key=lambda item: item['path']), ignored

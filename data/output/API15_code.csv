@@ -4,7 +4,7 @@
 #include ""native_interface_xcomponent.h""
 #include <hilog/log.h>
 
-// 模拟常量
+// Mock constants
 const int32_t UI_INPUT_EVENT_SOURCE_TYPE_UNKNOWN = 0;
 const int32_t UI_INPUT_EVENT_SOURCE_TYPE_MOUSE = 1;
 const int32_t UI_INPUT_EVENT_SOURCE_TYPE_TOUCHPAD = 2;
@@ -12,7 +12,7 @@ const int32_t UI_INPUT_EVENT_TOOL_TYPE_UNKNOWN = 0;
 const int32_t UI_INPUT_EVENT_TOOL_TYPE_MOUSE = 1;
 const int32_t UI_INPUT_EVENT_TOOL_TYPE_TOUCHPAD = 2;
 
-// 模拟事件结构
+// Mock event structure
 struct OH_ArkUI_UIInputEvent {
     int32_t sourceType;
     int32_t toolType;
@@ -20,7 +20,7 @@ struct OH_ArkUI_UIInputEvent {
     double horizontalAxis;
 };
 
-// 模拟API实现
+// Mock API implementation
 int32_t OH_ArkUI_UIInputEvent_GetSourceType(const OH_ArkUI_UIInputEvent* event) {
     return event->sourceType;
 }
@@ -34,7 +34,7 @@ double OH_ArkUI_AxisEvent_GetHorizontalAxisValue(const OH_ArkUI_UIInputEvent* ev
     return event->horizontalAxis;
 }
 
-// 模拟注册回调接口
+// Mock callback registration interface
 using UIInputEventCallback = void (*)(OH_ArkUI_UIInputEvent* event, void* userData);
 int32_t OH_NativeXComponent_RegisterUIInputEventCallback(OH_NativeXComponent* component,
                                                         UIInputEventCallback callback,
@@ -43,7 +43,7 @@ int32_t OH_NativeXComponent_RegisterUIInputEventCallback(OH_NativeXComponent* co
     return 0;
 }
 
-// 模拟UI更新函数
+// Mock UI update function
 static void UpdateUIScroll(double delta) {
     OH_LOG_INFO(LOG_APP, ""UpdateUIScroll with delta: %{public}f"", delta);
 }
@@ -54,15 +54,15 @@ static void UpdateUIVerticalScroll(double delta) {
     OH_LOG_INFO(LOG_APP, ""UpdateUIVerticalScroll with delta: %{public}f"", delta);
 }
 
-// 示例回调：需要适配的场景
-// 修改前：使用UNKNOWN判断，无法区分鼠标滚轮和触控板
+// Sample callback: scenario requiring adaptation
+// Before modification: checked UNKNOWN, unable to distinguish mouse wheel from touchpad
 static void OnAxisEventBefore(OH_ArkUI_UIInputEvent* event, void* userData) {
     int32_t sourceType = OH_ArkUI_UIInputEvent_GetSourceType(event);
     if (sourceType == UI_INPUT_EVENT_SOURCE_TYPE_UNKNOWN) {
-        // 鼠标滚轮只有竖向轴，获取滚动角度
+        // Mouse wheel only has a vertical axis; get the scroll angle
         double degree = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
-        // 将角度映射为距离像素值
-        double distance = degree * 1.0; // 简化映射
+        // Map angle to distance in pixels
+        double distance = degree * 1.0; // Simplified mapping
         UpdateUIScroll(distance);
     } else {
         // Unknown source, ignore
@@ -70,38 +70,38 @@ static void OnAxisEventBefore(OH_ArkUI_UIInputEvent* event, void* userData) {
     }
 }
 
-// 注册回调示例
+// Callback registration example
 void RegisterBefore(OH_NativeXComponent* component) {
     OH_NativeXComponent_RegisterUIInputEventCallback(component, OnAxisEventBefore, nullptr);
 }
 
 ","
-// 修改：修改原因 - 修复后GetSourceType返回具体设备类型(MOUSE/TOUCHPAD)，需按类型分别处理
+// Modified: reason - after fix, GetSourceType returns specific device type (MOUSE/TOUCHPAD); handle each type separately
 static void OnAxisEventAfter(OH_ArkUI_UIInputEvent* event, void* userData) {
     int32_t sourceType = OH_ArkUI_UIInputEvent_GetSourceType(event);
     int32_t toolType = OH_ArkUI_UIInputEvent_GetToolType(event);
 
-    // 修改：修改原因 - 使用具体SourceType判断，并联合ToolType区分鼠标滚轮和触控板
+    // Modified: Reason - Check using specific SourceType and combine with ToolType to distinguish mouse wheel from touchpad
     if (sourceType == UI_INPUT_EVENT_SOURCE_TYPE_MOUSE &&
         toolType == UI_INPUT_EVENT_TOOL_TYPE_MOUSE) {
-        // 鼠标滚轮只有竖向轴，获取滚动角度
+        // Mouse wheel only has a vertical axis; get the scroll angle
         double degree = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
         double distance = degree * 1.0;
         UpdateUIVerticalScroll(distance);
     } else if (sourceType == UI_INPUT_EVENT_SOURCE_TYPE_MOUSE &&
                toolType == UI_INPUT_EVENT_TOOL_TYPE_TOUCHPAD) {
-        // 触控板上操作，用户既可横向滑动也可竖向滑动，需要获取分量
+        // Trackpad operation: users can swipe both horizontally and vertically, so component axes need to be obtained
         double offsetX = OH_ArkUI_AxisEvent_GetHorizontalAxisValue(event);
         double offsetY = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
         if (offsetX == 0.0) {
-            // 横向分量为0，说明为竖向滑动
+            // Horizontal component is 0, indicating a vertical swipe
             UpdateUIVerticalScroll(offsetY);
         } else {
-            // 横向滑动
+            // Horizontal swipe
             UpdateUIHorizontalScroll(offsetX);
         }
     } else {
-        // 异常情况，应忽略
+        // Abnormal case, should be ignored
         OH_LOG_INFO(LOG_APP, ""Unhandled event sourceType=%{public}d toolType=%{public}d"",
                     sourceType, toolType);
     }
@@ -113,11 +113,11 @@ void RegisterAfter(OH_NativeXComponent* component) {
 "
 1,OH_ArkUI_UIInputEvent_GetSourceType(),"
 // Before change
-// 不需要适配的场景：已经通过ToolType精确判断，不依赖SourceType的UNKNOWN返回值
+// No adaptation needed: already determines accurately via ToolType without relying on SourceType UNKNOWN return value
 static void OnAxisEventNoAdaptBefore(OH_ArkUI_UIInputEvent* event, void* userData) {
     int32_t toolType = OH_ArkUI_UIInputEvent_GetToolType(event);
     if (toolType != UI_INPUT_EVENT_TOOL_TYPE_UNKNOWN) {
-        // 应用业务逻辑：根据ToolType处理
+        // Application business logic: handle based on ToolType
         if (toolType == UI_INPUT_EVENT_TOOL_TYPE_MOUSE) {
             double degree = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
             UpdateUIVerticalScroll(degree);
@@ -140,11 +140,11 @@ void RegisterNoAdaptBefore(OH_NativeXComponent* component) {
 }
 
 ","
-// 不需要适配的场景：代码保持不变，因为ToolType行为未变化，业务逻辑不受返回值修复影响
+// No adaptation needed: code remains unchanged because ToolType behavior is unaffected and business logic does not depend on the return value fix
 static void OnAxisEventNoAdaptAfter(OH_ArkUI_UIInputEvent* event, void* userData) {
     int32_t toolType = OH_ArkUI_UIInputEvent_GetToolType(event);
     if (toolType != UI_INPUT_EVENT_TOOL_TYPE_UNKNOWN) {
-        // 应用业务逻辑：根据ToolType处理
+        // Application business logic: handle based on ToolType
         if (toolType == UI_INPUT_EVENT_TOOL_TYPE_MOUSE) {
             double degree = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);
             UpdateUIVerticalScroll(degree);
@@ -582,7 +582,7 @@ async function handleIncomingCall(): Promise<void> {
 
 handleIncomingCall();
 ","
-// 修改：新增画中画显示逻辑，因为应用在前台且非通话界面时系统不再显示通话胶囊。
+// Modified: add Picture-in-Picture display logic because the system no longer shows the call capsule when the app is in the foreground on a non-call screen.
 import { voipCall } from '@ohos.voipCall';
 
 interface CallerInfo {
@@ -714,7 +714,7 @@ handleBackgroundCall();
 "
 10,voipCall.reportOutgoingCall,"import { voipCall } from '@kit.CoreCallKit';
 
-// 场景1：需要适配 - 应用在前台且不在通话界面时发起呼出电话
+// Scenario 1: Adaptation required - initiate an outgoing call while the app is in the foreground and not on a call screen
 async function reportOutgoingCallForeground(): Promise<void> {
   // Before change
   async function before(): Promise<void> {
@@ -742,7 +742,7 @@ async function reportOutgoingCallForeground(): Promise<void> {
       await voipCall.reportOutgoingCall(callInfo);
       console.log('After change: call reported, no call capsule when app is foreground.');
 
-      // 修改：修改原因 - 变更后应用在前台时不显示通话胶囊，需自行显示画中画提供返回通话界面入口
+      // Modified: Reason - After the change, the call capsule is not displayed when the app is in the foreground; show Picture-in-Picture yourself to provide an entry back to the call UI
       if (isForeground && !isCallScreen) {
         await showPiPWindow();
       }
@@ -752,11 +752,11 @@ async function reportOutgoingCallForeground(): Promise<void> {
   }
 
   async function showPiPWindow(): Promise<void> {
-    // 模拟显示画中画窗口
+    // Simulate displaying Picture-in-Picture window
     console.log('Showing PiP window to let user return to the call screen.');
   }
 
-  // 执行示例
+  // Execution example
   console.log('--- Scenario 1: Foreground, not on call screen ---');
   await before();
   await after(true, false);
@@ -765,7 +765,7 @@ async function reportOutgoingCallForeground(): Promise<void> {
 "
 11,voipCall.reportOutgoingCall,"
 
-// 场景2：不需要适配 - 应用在后台时发起呼出电话
+// Scenario 2: No adaptation needed - initiate an outgoing call while the app is in the background
 async function reportOutgoingCallBackground(): Promise<void> {
   // Before change
   async function before(): Promise<void> {
@@ -784,7 +784,7 @@ async function reportOutgoingCallBackground(): Promise<void> {
 
   ","
   async function after(): Promise<void> {
-    // 无需适配：应用在后台时，系统仍然显示通话胶囊
+    // No adaptation needed: System still displays the call capsule when the app is in the background
     const callInfo: voipCall.VoipCallInfo = {
       callId: 2,
       callerNumber: '0987654321',
@@ -798,13 +798,13 @@ async function reportOutgoingCallBackground(): Promise<void> {
     }
   }
 
-  // 执行示例
+  // Execution example
   console.log('--- Scenario 2: Background ---');
   await before();
   await after();
 }
 
-// 程序入口
+// Program entry point
 async function main(): Promise<void> {
   await reportOutgoingCallForeground();
   await reportOutgoingCallBackground();
@@ -856,7 +856,7 @@ int main() {
     struct sigaction sa;
     std::memset(&sa, 0, sizeof(sa));
     sa.sa_handler = handle_once;
-    // 修改：显式设置SA_RESETHAND，使信号处理方法在首次触发后被重置为SIG_DFL
+    // Modified: Explicitly set SA_RESETHAND so the signal handler is reset to SIG_DFL after the first trigger
     sa.sa_flags = SA_RESETHAND;
     int ret = sigaction(SIGUSR1, &sa, nullptr);
     if (ret < 0) {
@@ -913,8 +913,8 @@ int main() {
     struct sigaction sa;
     std::memset(&sa, 0, sizeof(sa));
     sa.sa_handler = handle_multi;
-    // 修改：显式初始化为0，彻底避免未初始化随机值可能包含SA_RESETHAND标志位，
-    // 从而保证信号处理方法持续生效，不因新支持SA_RESETHAND而意外重置。
+    // Modified: Explicitly initialize to 0 to completely avoid uninitialized random values possibly containing the SA_RESETHAND flag,
+    // Thereby ensuring the signal handler remains active and is not unexpectedly reset due to newly supported SA_RESETHAND.
     sa.sa_flags = 0;
     int ret = sigaction(SIGUSR1, &sa, nullptr);
     if (ret < 0) {

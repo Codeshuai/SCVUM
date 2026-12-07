@@ -24,10 +24,10 @@ async def upload(request: Request, service: ProjectService = Depends(get_project
     async with request.form(max_files=MAX_FILES, max_fields=10, max_part_size=1024 * 1024) as form:
         client_ignored = int(form.get('client_ignored', '0'))
         if not 0 <= client_ignored <= 1000000:
-            raise HTTPException(400, '跳过文件数无效。')
+            raise HTTPException(400, 'Invalid skipped file count.')
         uploads = form.getlist('files')
         if not uploads or any(not isinstance(file, UploadFile) for file in uploads):
-            raise HTTPException(400, '请选择文件或文件夹。')
+            raise HTTPException(400, 'Please select a file or folder.')
         for file in uploads:
             name = safe_name(file.filename or '')
             if excluded(name):
@@ -36,10 +36,10 @@ async def upload(request: Request, service: ProjectService = Depends(get_project
             data = await file.read(MAX_FILE + 1)
             total += len(data)
             if len(data) > MAX_FILE or total > MAX_TOTAL:
-                raise HTTPException(413, '文件超过 5 MB 或项目超过 50 MB。')
+                raise HTTPException(413, 'File exceeds 5 MB or project exceeds 50 MB.')
             entries.append((name, data))
     first = entries[0][0]
-    name = first.split('/')[0] if '/' in first else (first if len(entries) == 1 else '上传的源码')
+    name = first.split('/')[0] if '/' in first else (first if len(entries) == 1 else 'Uploaded Source')
     return service.create(entries, request.state.owner, name, client_ignored)
 
 

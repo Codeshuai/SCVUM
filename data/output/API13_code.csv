@@ -3,7 +3,7 @@
 @Entry
 @Component
 struct MouseAdaptScene {
-  @State dragState: string = '未拖拽'
+  @State dragState: string = 'Not dragging'
   @State lastButton: string = ''
 
   build() {
@@ -15,10 +15,10 @@ struct MouseAdaptScene {
         .backgroundColor('#FFCCCC')
         .textAlign(TextAlign.Center)
         .onMouse((event: MouseEvent) => {
-          // 只处理按下事件，之前释放事件在拖拽出组件外后无法收到
+          // Handle only press events; previously release events could not be received after dragging outside the component
           if (event.action === MouseAction.Press && event.button !== MouseButton.Left) {
-            this.dragState = '非左键拖拽中'
-            this.lastButton = `按下按键${event.button}`
+            this.dragState = 'Non-left-button dragging'
+            this.lastButton = `Button pressed: ${event.button}`
           }
         })
     }
@@ -31,7 +31,7 @@ struct MouseAdaptScene {
 @Entry
 @Component
 struct MouseAdaptScene {
-  @State dragState: string = '未拖拽'
+  @State dragState: string = 'Not dragging'
   @State lastButton: string = ''
 
   build() {
@@ -43,13 +43,13 @@ struct MouseAdaptScene {
         .backgroundColor('#FFCCCC')
         .textAlign(TextAlign.Center)
         .onMouse((event: MouseEvent) => {
-          // 修改：修改原因：增加对释放事件的处理，确保在组件外释放按键时也能接收到释放事件，避免拖拽状态无法复位
+          // Modified: Reason: add handling for the release event to ensure it is still received when the button is released outside the component, preventing the drag state from failing to reset
           if (event.action === MouseAction.Press && event.button !== MouseButton.Left) {
-            this.dragState = '非左键拖拽中'
-            this.lastButton = `按下按键${event.button}`
+            this.dragState = 'Non-left-button dragging'
+            this.lastButton = `Button pressed: ${event.button}`
           } else if (event.action === MouseAction.Release && event.button !== MouseButton.Left) {
-            this.dragState = '未拖拽'
-            this.lastButton = `释放按键${event.button}`
+            this.dragState = 'Not dragging'
+            this.lastButton = `Button released: ${event.button}`
           }
         })
     }
@@ -75,8 +75,8 @@ struct MouseNoAdaptScene {
         .backgroundColor('#CCFFCC')
         .textAlign(TextAlign.Center)
         .onMouse((event: MouseEvent) => {
-          // 仅记录鼠标事件日志，不依赖释放事件完成业务逻辑
-          this.log = `动作:${event.action}, 按键:${event.button}`
+          // Only log mouse events; do not rely on the release event to complete business logic
+          this.log = `Action:${event.action}, Button:${event.button}`
         })
     }
     .width('100%')
@@ -99,8 +99,8 @@ struct MouseNoAdaptScene {
         .backgroundColor('#CCFFCC')
         .textAlign(TextAlign.Center)
         .onMouse((event: MouseEvent) => {
-          // 仅记录鼠标事件日志，不依赖释放事件完成业务逻辑
-          this.log = `动作:${event.action}, 按键:${event.button}`
+          // Only log mouse events; do not rely on the release event to complete business logic
+          this.log = `Action:${event.action}, Button:${event.button}`
         })
     }
     .width('100%')
@@ -135,7 +135,7 @@ void OnMouseEvent(OH_NativeXComponent* component, void* userData) {
         }
     } else if (mouseEvent.action == OH_NATIVE_XCOMPONENT_MOUSE_MOVE) {
         if (g_isDragging) {
-            // 由于系统问题，非左键拖出组件区域后释放事件丢失，这里通过检查坐标手动结束拖拽状态
+            // Due to a system issue, the release event is lost after dragging out of the component area with a non-left button; manually end the drag state here by checking coordinates
             if (mouseEvent.x < 0 || mouseEvent.y < 0 || mouseEvent.x > 1080 || mouseEvent.y > 2340) {
                 g_isDragging = false;
                 g_pressedButton = -1;
@@ -150,7 +150,7 @@ void RegisterMouseEvent(OH_NativeXComponent* component) {
 }
 
 static napi_value Init(napi_env env, napi_value exports) {
-    // 实际开发中需要从ArkTS侧获取NativeXComponent实例并调用RegisterMouseEvent
+    // In actual development, obtain the NativeXComponent instance from the ArkTS side and call RegisterMouseEvent
     return exports;
 }
 
@@ -194,7 +194,7 @@ void OnMouseEvent(OH_NativeXComponent* component, void* userData) {
         }
     } else if (mouseEvent.action == OH_NATIVE_XCOMPONENT_MOUSE_MOVE) {
         if (g_isDragging) {
-            // 修改：系统已修复非左键拖出组件区域后释放事件丢失的问题，无需手动检查坐标结束拖拽状态，直接处理拖拽移动
+            // Modified: the system has fixed the issue where the release event was lost after dragging out of the component area with a non-left button; no need to manually check coordinates to end the drag state, handle drag movement directly
             printf(""Dragging at (%f, %f)\n"", mouseEvent.x, mouseEvent.y);
         }
     }
@@ -205,7 +205,7 @@ void RegisterMouseEvent(OH_NativeXComponent* component) {
 }
 
 static napi_value Init(napi_env env, napi_value exports) {
-    // 实际开发中需要从ArkTS侧获取NativeXComponent实例并调用RegisterMouseEvent
+    // In actual development, obtain the NativeXComponent instance from the ArkTS side and call RegisterMouseEvent
     return exports;
 }
 
@@ -250,7 +250,7 @@ void RegisterMouseEvent(OH_NativeXComponent* component) {
 }
 
 static napi_value Init(napi_env env, napi_value exports) {
-    // 实际开发中需要从ArkTS侧获取NativeXComponent实例并调用RegisterMouseEvent
+    // In actual development, obtain the NativeXComponent instance from the ArkTS side and call RegisterMouseEvent
     return exports;
 }
 
@@ -273,7 +273,7 @@ extern ""C"" __attribute__((constructor)) void RegisterModule() {
 #include <ace/xcomponent/native_interface_xcomponent.h>
 #include <cstdio>
 
-// 无需适配：仅记录事件，行为变更不影响功能
+// No adaptation needed: only logs events; behavior change does not affect functionality
 void OnMouseEvent(OH_NativeXComponent* component, void* userData) {
     OH_NativeXComponent_MouseEvent mouseEvent;
     if (OH_NativeXComponent_GetMouseEvent(component, &mouseEvent) != 0) {
@@ -294,7 +294,7 @@ void RegisterMouseEvent(OH_NativeXComponent* component) {
 }
 
 static napi_value Init(napi_env env, napi_value exports) {
-    // 实际开发中需要从ArkTS侧获取NativeXComponent实例并调用RegisterMouseEvent
+    // In actual development, obtain the NativeXComponent instance from the ArkTS side and call RegisterMouseEvent
     return exports;
 }
 
@@ -328,7 +328,7 @@ class CustomMouseNodeController extends NodeController {
         this.rightPressed = false;
         console.info(`Right button released at X=${event.x}, Y=${event.y}`);
       } else if (event.action === MouseAction.Move && this.rightPressed) {
-        // 旧版本无法收到区域外释放事件，这里根据坐标越界补丁清除按压状态
+        // Older versions could not receive release events outside the region; clear the pressed state here via a coordinate out-of-bounds patch
         if (event.x < 0 || event.y < 0 || event.x > 300 || event.y > 300) {
           this.rightPressed = false;
           console.info('Right button state cleared by move-out patch');
@@ -376,7 +376,7 @@ class CustomMouseNodeController extends NodeController {
         this.rightPressed = false;
         console.info(`Right button released at X=${event.x}, Y=${event.y}`);
       }
-      // 修改：因行为变更后组件外释放事件也能被接收，删除通过坐标越界清除按压状态的补丁，避免拖拽出组件但尚未释放时提前复位状态。
+      // Modified: Because release events outside the component are now received after the behavior change, remove the workaround that clears pressed state on out-of-bounds coordinates to avoid resetting state prematurely while dragging outside before release.
     });
     return node;
   }
@@ -499,7 +499,7 @@ struct Example {
         .margin(50)
         .rotate({ x: 0, y: 0, z: 1, angle: this.rotateAngle })
         .onSizeChange((oldValue: SizeOptions, newValue: SizeOptions) => {
-          // 在非动画的闭包函数中修改状态变量，存在被带入无限循环动画的风险
+          // Modifying a state variable inside a non-animation closure risks entering an infinite animation loop
           if (Number(newValue.width) >= 150) {
             this.color = Color.Blue;
           } else {
@@ -538,7 +538,7 @@ struct Example {
         .margin(50)
         .rotate({ x: 0, y: 0, z: 1, angle: this.rotateAngle })
         .onSizeChange((oldValue: SizeOptions, newValue: SizeOptions) => {
-          // onSizeChange为同步回调，最好不在同步回调中直接修改状态变量。
+          // onSizeChange is a synchronous callback; it is best not to modify state variables directly inside a synchronous callback.
         })
         .onClick(() => {
           this.wid = 200;
@@ -547,7 +547,7 @@ struct Example {
             playMode: PlayMode.Alternate,
           }, () => {
             this.rotateAngle = 90
-            // 修改：将color状态变量的修改移入无限循环动画的闭包内，避免非动画闭包修改状态变量引发预期外无限循环动画
+            // Modified: move the modification of the color state variable into the infinite loop animation closure to avoid unexpected infinite loop animations caused by modifying state variables in a non-animation closure
             this.color = Color.Blue;
           })
         })
@@ -639,7 +639,7 @@ struct AnimationAdaptExample {
         .margin({ top: 20 })
         .rotate({ x: 0, y: 0, z: 1, angle: this.rotateAngle })
         .onSizeChange((oldValue: SizeOptions, newValue: SizeOptions) => {
-          // 同步回调中修改状态变量，之前会被带入无限循环动画
+          // Modifying a state variable in a synchronous callback previously caused it to enter an infinite animation loop
           if (Number(newValue.width) >= 150) {
             this.color = Color.Blue
           } else {
@@ -676,8 +676,8 @@ struct AnimationAdaptExample {
         .margin({ top: 20 })
         .rotate({ x: 0, y: 0, z: 1, angle: this.rotateAngle })
         .onSizeChange((oldValue: SizeOptions, newValue: SizeOptions) => {
-          // 修改：移除同步回调中的状态修改，避免被带入无限循环动画
-          // 仅在需要时执行无副作用的操作
+          // Modified: Removed state modification in the synchronous callback to avoid entering an infinite animation loop
+          // Perform side-effect-free operations only when needed
         })
         .onClick(() => {
           animateToImmediately({
@@ -685,7 +685,7 @@ struct AnimationAdaptExample {
             playMode: PlayMode.Alternate
           }, () => {
             this.rotateAngle = 90
-            // 修改：将颜色变化明确放入动画闭包，使动画意图清晰
+            // Modified: explicitly place the color change inside the animation closure to make the animation intent clear
             this.color = Color.Blue
           })
         })
@@ -774,7 +774,7 @@ struct Example1 {
         .margin(50)
         .rotate({ x: 0, y: 0, z: 1, angle: this.rotateAngle })
         .onSizeChange((oldValue: SizeOptions, newValue: SizeOptions) => {
-          // 首次布局时会同步触发 onSizeChange，此处修改 color 会被带入无限循环动画中
+          // onSizeChange is triggered synchronously during the initial layout; modifying color here will enter an infinite animation loop
           if (Number(newValue.width) >= 150) {
             this.color = Color.Blue
           } else {
@@ -810,7 +810,7 @@ struct Example1 {
         .margin(50)
         .rotate({ x: 0, y: 0, z: 1, angle: this.rotateAngle })
         .onSizeChange((oldValue: SizeOptions, newValue: SizeOptions) => {
-          // 修改：移除 onSizeChange 中的状态变量修改，避免被带入无限循环动画
+          // Modified: Removed state variable modification in onSizeChange to avoid entering an infinite animation loop
         })
         .onClick(() => {
           this.wid = 200
@@ -819,7 +819,7 @@ struct Example1 {
             playMode: PlayMode.Alternate
           }, () => {
             this.rotateAngle = 90
-            // 修改：将 color 的修改明确放入动画闭包内，作为无限循环动画的一部分
+            // Modified: explicitly move the color modification inside the animation closure as part of the infinite loop animation
             this.color = Color.Blue
           })
         })
@@ -900,7 +900,7 @@ struct Example {
         .margin(50)
         .rotate({ x: 0, y: 0, z: 1, angle: this.rotateAngle })
         .onSizeChange((oldValue: SizeOptions, newValue: SizeOptions) => {
-          // 同步回调中修改状态变量，可能被带入无限循环动画
+          // Modifying a state variable in a synchronous callback may cause it to enter an infinite animation loop
           if (Number(newValue.width) >= 150) {
             this.color = Color.Blue;
           } else {
@@ -938,7 +938,7 @@ struct Example {
         .margin(50)
         .rotate({ x: 0, y: 0, z: 1, angle: this.rotateAngle })
         .onSizeChange((oldValue: SizeOptions, newValue: SizeOptions) => {
-          // 修改：移除同步回调中的状态变量修改，避免被带入无限循环动画
+          // Modified: Removed state variable modification in the synchronous callback to avoid entering an infinite animation loop
         })
         .onClick(() => {
           this.wid = 200;
@@ -947,7 +947,7 @@ struct Example {
             playMode: PlayMode.Alternate,
           }, () => {
             this.rotateAngle = 90
-            // 修改：将color修改放入动画闭包中，明确参与动画
+            // Modified: move the color modification into the animation closure so it explicitly participates in the animation
             this.color = Color.Blue
           })
         })
@@ -1043,7 +1043,7 @@ struct Example1 {
         .margin(50)
         .rotate({ x: 0, y: 0, z: 1, angle: this.rotateAngle })
         .onSizeChange((oldValue: SizeOptions, newValue: SizeOptions) => {
-          // 同步回调中修改状态变量，会被纳入无限循环动画
+          // Modifying a state variable in a synchronous callback will be included in an infinite animation loop
           if (Number(newValue.width) >= 150) {
             this.color = Color.Blue;
           } else {
@@ -1082,7 +1082,7 @@ struct Example1 {
         .margin(50)
         .rotate({ x: 0, y: 0, z: 1, angle: this.rotateAngle })
         .onSizeChange((oldValue: SizeOptions, newValue: SizeOptions) => {
-          // 修改：同步回调中不再修改状态变量，仅记录日志，避免被纳入无限循环动画
+          // Modified: stop modifying state variables inside the synchronous callback and only log, to avoid being pulled into an infinite loop animation
           console.info(`size changed from ${oldValue.width} to ${newValue.width}`);
         })
         .onClick(() => {
@@ -1092,7 +1092,7 @@ struct Example1 {
             playMode: PlayMode.Alternate,
           }, () => {
             this.rotateAngle = 90;
-            // 修改：将颜色修改放在动画闭包内，明确作为动画的一部分
+            // Modified: place the color modification inside the animation closure to make it explicitly part of the animation
             this.color = Color.Blue;
           });
         })
@@ -1119,7 +1119,7 @@ struct Example2 {
       Button('animate')
         .margin(50)
         .onClick(() => {
-          // 动画闭包内修改状态变量，符合预期，无需适配
+          // Modifying state variables inside the animation closure is expected; no adaptation needed
           this.uiContext.animateToImmediately({
             iterations: -1,
             playMode: PlayMode.Alternate,
@@ -1148,7 +1148,7 @@ struct Example2 {
       Button('animate')
         .margin(50)
         .onClick(() => {
-          // 动画闭包内修改状态变量，符合预期，无需适配
+          // Modifying state variables inside the animation closure is expected; no adaptation needed
           this.uiContext.animateToImmediately({
             iterations: -1,
             playMode: PlayMode.Alternate,
@@ -1172,14 +1172,14 @@ struct WebFontLoadExample {
   @State showError: boolean = false;
 
   @onErrorReceive onError: (error: Error) => void = (error) => {
-    // 检查错误码是否为-400 (ERR_CACHE_MISS)
+    // Check if the error code is -400 (ERR_CACHE_MISS)
     const webError = error as { code?: number; message?: string };
     if (webError.code === -400) {
-      // 首次加载woff字体资源缓存未命中，显示错误提示
-      this.displayMessage = '字体资源加载失败，请重试';
+      // First load of woff font resource misses cache; display an error prompt
+      this.displayMessage = 'Failed to load font resource, please retry';
       this.showError = true;
     } else {
-      // 其他错误，记录日志
+      // Other errors, log them
       console.error(`Web error: code=${webError.code}, message=${webError.message}`);
     }
   };
@@ -1190,11 +1190,11 @@ struct WebFontLoadExample {
         .fontSize(20)
         .margin({ bottom: 20 });
       if (this.showError) {
-        Button('重试')
+        Button('Retry')
           .onClick(() => {
             this.showError = false;
             this.displayMessage = 'Loading...';
-            // 重新加载网页
+            // Reload the web page
             this.reloadWeb();
           })
       }
@@ -1207,7 +1207,7 @@ struct WebFontLoadExample {
   }
   private webController: WebviewController = new webview.WebviewController();
   private reloadWeb() {
-    // 实际项目中可能通过controller刷新
+    // In actual projects, it may be refreshed via controller
     console.log('reload');
   }
 }
@@ -1221,8 +1221,8 @@ struct WebFontLoadExample {
   @State showError: boolean = false;
 
   @onErrorReceive onError: (error: Error) => void = (error) => {
-    // 修改：不再处理首次加载woff字体时的ERR_CACHE_MISS(-400)错误，因为该回调不再触发。
-    // 仅记录错误日志，不改变页面状态。
+    // Modified: No longer handle ERR_CACHE_MISS(-400) on first load of a woff font because that callback is no longer triggered.
+    // Only logs errors without changing page state.
     console.error(`Web error received: ${error.message}`);
   };
 
@@ -1232,7 +1232,7 @@ struct WebFontLoadExample {
         .fontSize(20)
         .margin({ bottom: 20 });
       if (this.showError) {
-        Button('重试')
+        Button('Retry')
           .onClick(() => {
             this.showError = false;
             this.displayMessage = 'Loading...';
@@ -1262,7 +1262,7 @@ struct WebErrorLogger {
   @State log: string = '';
 
   @onErrorReceive onError: (error: Error) => void = (error) => {
-    // 记录所有接收到的错误信息，不区分错误码
+    // Log all received error information without distinguishing error codes
     this.log += `${new Date().toISOString()}: ${error.message}\n`;
     console.error(`Web error: ${error.message}`);
   };
@@ -1296,7 +1296,7 @@ struct WebErrorLogger {
   @State log: string = '';
 
   @onErrorReceive onError: (error: Error) => void = (error) => {
-    // 记录所有接收到的错误信息，不区分错误码
+    // Log all received error information without distinguishing error codes
     this.log += `${new Date().toISOString()}: ${error.message}\n`;
     console.error(`Web error: ${error.message}`);
   };
@@ -1323,11 +1323,11 @@ struct WebErrorLogger {
 }
 "
 18,PostCardAction.router,"
-// 场景1：需要适配。变更前通过PostCardAction.router拉起非UIAbility。
-// 原接口允许拉起所有类型Ability，此处以ServiceExtensionAbility为例。
+// Scenario 1: Adaptation required. Before the change, PostCardAction.router launched a non-UIAbility.
+// Legacy API allowed launching all Ability types; ServiceExtensionAbility is used here as an example.
 class AbilityLauncher {
   private targetBundleName: string = 'com.example.application';
-  // 非UIAbility类型
+  // Non-UIAbility type
   private targetAbilityName: string = 'ServiceExtensionAbility';
   private parameters: Record<string, Object> = {
     'key': 'value',
@@ -1341,17 +1341,17 @@ class AbilityLauncher {
       parameters: this.parameters
     };
     console.log(`Try to launch ability: ${this.targetAbilityName}`);
-    // 调用router事件拉起Ability
+    // Trigger router event to launch Ability
     PostCardAction.router.push(want);
   }
 }
 
 export default new AbilityLauncher();
 ","
-// 适配后：由于router事件仅允许拉起UIAbility，目标Ability类型改为UIAbility。
+// After adaptation: since router events only allow launching UIAbility, change the target Ability type to UIAbility.
 class AbilityLauncher {
   private targetBundleName: string = 'com.example.application';
-  // 修改：修改原因：router事件限制只能拉起UIAbility，因此将目标Ability类型改为UIAbility
+  // Modified: reason: router events are restricted to launching UIAbility only, so change the target Ability type to UIAbility
   private targetAbilityName: string = 'UIAbility';
   private parameters: Record<string, Object> = {
     'key': 'value',
@@ -1365,7 +1365,7 @@ class AbilityLauncher {
       parameters: this.parameters
     };
     console.log(`Try to launch ability: ${this.targetAbilityName}`);
-    // 调用router事件拉起UIAbility
+    // Trigger router event to launch UIAbility
     PostCardAction.router.push(want);
   }
 }
@@ -1374,10 +1374,10 @@ export default new AbilityLauncher();
 "
 19,PostCardAction.router,"
 // Before change
-// 场景2：不需要适配。变更前已经是拉起UIAbility，符合变更后的要求。
+// Scenario 2: No adaptation needed. Already launches a UIAbility before the change, complying with the updated requirement.
 class UIAbilityLauncher {
   private targetBundleName: string = 'com.example.application';
-  // 本身就是UIAbility类型，无需修改
+  // Already a UIAbility type, no modification needed
   private targetAbilityName: string = 'UIAbility';
   private parameters: Record<string, Object> = {
     'key': 'value',
@@ -1391,17 +1391,17 @@ class UIAbilityLauncher {
       parameters: this.parameters
     };
     console.log(`Try to launch UIAbility: ${this.targetAbilityName}`);
-    // 调用router事件拉起UIAbility
+    // Trigger router event to launch UIAbility
     PostCardAction.router.push(want);
   }
 }
 
 export default new UIAbilityLauncher();
 ","
-// 无需适配：代码保持不变，因为目标Ability本身就是UIAbility。
+// No adaptation needed: code remains unchanged because the target Ability itself is a UIAbility.
 class UIAbilityLauncher {
   private targetBundleName: string = 'com.example.application';
-  // 无需适配，代码保持不变
+  // No adaptation needed, code remains unchanged
   private targetAbilityName: string = 'UIAbility';
   private parameters: Record<string, Object> = {
     'key': 'value',
@@ -1415,7 +1415,7 @@ class UIAbilityLauncher {
       parameters: this.parameters
     };
     console.log(`Try to launch UIAbility: ${this.targetAbilityName}`);
-    // 调用router事件拉起UIAbility
+    // Trigger router event to launch UIAbility
     PostCardAction.router.push(want);
   }
 }
@@ -1482,7 +1482,7 @@ interface Scene1AfterAppConfig {
 }
 
 const scene1AfterAppJson: Scene1AfterAppConfig = {
-  bundleName: 'com.example.myapp', // 修改：修改原因：旧值不符合新规则，需改为点号分隔且至少三段
+  bundleName: 'com.example.myapp', // Modified: reason: old value violates new rule; must be dot-separated with at least three segments
   versionCode: 1000000,
   versionName: '1.0.0',
   minAPIVersion: 12,
@@ -1640,9 +1640,9 @@ struct ParentKeyAdapter {
       elementsKey: ""_elements""
     };
     let result: ESObject = conv.convertToJSObject(xml, options);
-    // 获取title元素的parentKey属性
+    // Get the parentKey property of the title element
     let titleElement = result[""_elements""][0][""_elements""][0];
-    let parent = titleElement._parent; // 变更前为undefined
+    let parent = titleElement._parent; // Was undefined before the change
     this.parentName = parent ? parent : 'unknown';
     console.info('Parent name: ' + this.parentName);
   }
@@ -1691,9 +1691,9 @@ struct ParentKeyAdapter {
       elementsKey: ""_elements""
     };
     let result: ESObject = conv.convertToJSObject(xml, options);
-    // 获取title元素的parentKey属性
+    // Get the parentKey property of the title element
     let titleElement = result[""_elements""][0][""_elements""][0];
-    // 修改：直接使用_parent属性，变更后该属性被正确设置为父元素名称
+    // Modified: Directly use the _parent property, which is now properly set to the parent element name after the change
     let parent = titleElement._parent;
     this.parentName = parent ? parent : 'unknown';
     console.info('Parent name: ' + this.parentName);
@@ -1799,12 +1799,12 @@ struct Index {
   aboutToAppear() {
     let state = router.getState();
     if (state && state.path === 'pages/Detail') {
-      this.message = '当前在Detail页面';
+      this.message = 'Currently on Detail page';
     } else {
-      this.message = '当前不在Detail页面';
+      this.message = 'Currently not on Detail page';
     }
-    console.log('当前路径:', state?.path);
-    console.log('参数:', state?.params);
+    console.log('Current path:', state?.path);
+    console.log('Params:', state?.params);
   }
 
   build() {
@@ -1812,13 +1812,13 @@ struct Index {
       Text(this.message)
         .fontSize(30)
         .fontWeight(FontWeight.Bold)
-      Button('跳转Detail')
+      Button('Go to Detail')
         .onClick(() => {
           router.pushUrl({
             url: 'pages/Detail'
           })
         })
-      Button('返回')
+      Button('Back')
         .onClick(() => {
           router.back();
         })
@@ -1839,14 +1839,14 @@ struct Index {
 
   aboutToAppear() {
     let state = router.getState();
-    // 修改：适配path从相对路径变为绝对路径，兼容两种格式
+    // Modified: Adapt to path changing from relative path to absolute path, supporting both formats
     if (state && (state.path.endsWith('/pages/Detail') || state.path === 'pages/Detail')) {
-      this.message = '当前在Detail页面';
+      this.message = 'Currently on Detail page';
     } else {
-      this.message = '当前不在Detail页面';
+      this.message = 'Currently not on Detail page';
     }
-    console.log('当前路径:', state?.path);
-    console.log('参数:', state?.params);
+    console.log('Current path:', state?.path);
+    console.log('Params:', state?.params);
   }
 
   build() {
@@ -1854,13 +1854,13 @@ struct Index {
       Text(this.message)
         .fontSize(30)
         .fontWeight(FontWeight.Bold)
-      Button('跳转Detail')
+      Button('Go to Detail')
         .onClick(() => {
           router.pushUrl({
             url: 'pages/Detail'
           })
         })
-      Button('返回')
+      Button('Back')
         .onClick(() => {
           router.back();
         })
@@ -1887,14 +1887,14 @@ struct Index {
       let params = state.params as Record<string, string>;
       if (params['id']) {
         this.paramValue = params['id'];
-        this.message = `收到的参数id: ${this.paramValue}`;
+        this.message = `Received parameter id: ${this.paramValue}`;
       } else {
-        this.message = '没有id参数';
+        this.message = 'Missing id parameter';
       }
     } else {
-      this.message = '没有路由状态或参数';
+      this.message = 'No router state or params';
     }
-    console.log('当前路径:', state?.path); // 仅输出，不影响逻辑
+    console.log('Current path:', state?.path); // Output only, does not affect logic
   }
 
   build() {
@@ -1902,14 +1902,14 @@ struct Index {
       Text(this.message)
         .fontSize(30)
         .fontWeight(FontWeight.Bold)
-      Button('跳转带参数页面')
+      Button('Go to Page with Params')
         .onClick(() => {
           router.pushUrl({
             url: 'pages/Detail',
             params: { id: '12345' }
           })
         })
-      Button('返回')
+      Button('Back')
         .onClick(() => {
           router.back();
         })
@@ -1934,14 +1934,14 @@ struct Index {
       let params = state.params as Record<string, string>;
       if (params['id']) {
         this.paramValue = params['id'];
-        this.message = `收到的参数id: ${this.paramValue}`;
+        this.message = `Received parameter id: ${this.paramValue}`;
       } else {
-        this.message = '没有id参数';
+        this.message = 'Missing id parameter';
       }
     } else {
-      this.message = '没有路由状态或参数';
+      this.message = 'No router state or params';
     }
-    console.log('当前路径:', state?.path); // 仅输出，不影响逻辑
+    console.log('Current path:', state?.path); // Output only, does not affect logic
   }
 
   build() {
@@ -1949,14 +1949,14 @@ struct Index {
       Text(this.message)
         .fontSize(30)
         .fontWeight(FontWeight.Bold)
-      Button('跳转带参数页面')
+      Button('Go to Page with Params')
         .onClick(() => {
           router.pushUrl({
             url: 'pages/Detail',
             params: { id: '12345' }
           })
         })
-      Button('返回')
+      Button('Back')
         .onClick(() => {
           router.back();
         })
@@ -1967,7 +1967,7 @@ struct Index {
   }
 }
 "
-26,transition属性,"
+26,transition,"
 @Entry
 @Component
 struct Index {
@@ -1982,7 +1982,7 @@ struct Index {
       }
       Button('play with animation')
         .onClick(() => {
-          // 变更前，消失过程中的节点可以更新属性，Text组件的颜色在消失过程中变为蓝色
+          // Before the change, disappearing nodes could update properties; the Text component color turned blue while disappearing
           animateTo({}, () => {
             this.flag ? this.color = Color.Blue : this.color = Color.Red;
             this.flag = !this.flag;
@@ -2008,10 +2008,10 @@ struct Index {
       }
       Button('play with animation')
         .onClick(() => {
-          // 修改：先将颜色更新放在节点下树之前，再触发flag切换动画，避免在消失过程中更新属性
+          // Modified: update the color before unmounting the node, then trigger the flag-toggle animation to avoid updating properties during disappearance
           animateTo({}, () => {
             this.flag ? this.color = Color.Blue : this.color = Color.Red;
-          }) // 节点下树前改变颜色属性
+          }) // Change color property before the node leaves the tree
           animateTo({}, () => {
             this.flag = !this.flag;
           })
@@ -2022,7 +2022,7 @@ struct Index {
   }
 }
 "
-27,transition属性,"
+27,transition,"
 // Before change
 @Entry
 @Component
@@ -2039,7 +2039,7 @@ struct Index2 {
         .backgroundColor(this.otherColor)
       Button('play with animation')
         .onClick(() => {
-          // 更新非消失节点的属性，是允许的，无需适配
+          // Updating properties of non-disappearing nodes is allowed; no adaptation needed
           animateTo({}, () => {
             this.otherColor = this.otherColor == Color.Red ? Color.Blue : Color.Red;
             this.flag = !this.flag;
@@ -2051,7 +2051,7 @@ struct Index2 {
   }
 }
 ","
-// 不需要适配，代码与变更前相同
+// No adaptation needed; code is identical to before the change
 @Entry
 @Component
 struct Index2 {
@@ -2067,7 +2067,7 @@ struct Index2 {
         .backgroundColor(this.otherColor)
       Button('play with animation')
         .onClick(() => {
-          // 更新非消失节点的属性，是允许的，无需适配
+          // Updating properties of non-disappearing nodes is allowed; no adaptation needed
           animateTo({}, () => {
             this.otherColor = this.otherColor == Color.Red ? Color.Blue : Color.Red;
             this.flag = !this.flag;
@@ -2105,7 +2105,7 @@ function setupWindowListenerScenario1Original(win: window.Window): void {
 function setupWindowListenerScenario1Adapted(win: window.Window): void {
   win.on('windowSizeChange', (data) => {
     const properties = win.getWindowProperties();
-    // 修改：使用windowRect替代drawableRect以确保在API 11/12中获取准确值
+    // Modified: Use windowRect instead of drawableRect to ensure accurate values on API 11/12
     const rect = properties.windowRect;
     applyLayout(rect);
   });
@@ -2125,7 +2125,7 @@ function setupWindowListenerScenario2Original(win: window.Window): void {
 
 ","
 function setupWindowListenerScenario2Adapted(win: window.Window): void {
-  // 无需修改，保持原逻辑
+  // No modification needed, keep original logic
   win.on('windowSizeChange', (data) => {
     const properties = win.getWindowProperties();
     const rect = properties.windowRect;
@@ -2192,7 +2192,7 @@ struct RichEditorExample {
         .height(200)
         .border({ width: 1, color: Color.Gray })
         .onWillChange(() => {
-          // 修改：直接处理，不再等待第二次回调
+          // Modified: Handle directly without waiting for a second callback
           this.handleChange();
         })
         .onDidChange(() => {
@@ -2225,7 +2225,7 @@ struct RichEditorLogExample {
         .border({ width: 1, color: Color.Blue })
         .onWillChange(() => {
           console.log(this.logMessage);
-          this.dummyState++;  // 无实际作用
+          this.dummyState++;  // No practical effect
         })
         .onDidChange(() => {
           this.logDidChange();
@@ -2255,7 +2255,7 @@ struct RichEditorLogExample {
         .border({ width: 1, color: Color.Blue })
         .onWillChange(() => {
           console.log(this.logMessage);
-          this.dummyState++;  // 无实际作用
+          this.dummyState++;  // No practical effect
         })
         .onDidChange(() => {
           this.logDidChange();
@@ -2290,10 +2290,10 @@ struct RichEditorExample {
         })
         .width('100%')
         .height(300)
-      Text(`变化次数：${this.count}`)
+      Text(`Change count: ${this.count}`)
         .fontSize(20)
         .margin({ top: 10 })
-      Button('重置内容')
+      Button('Reset Content')
         .onClick(() => {
           this.content = ''
           this.count = 0
@@ -2317,15 +2317,15 @@ struct RichEditorExample {
     Column() {
       RichEditor({ text: this.content })
         .onDidChange(() => {
-          // 修改：由于回调次数改为一次，移除防重复处理逻辑
+          // Modified: Removed deduplication logic since the callback is now invoked only once
           this.count++
         })
         .width('100%')
         .height(300)
-      Text(`变化次数：${this.count}`)
+      Text(`Change count: ${this.count}`)
         .fontSize(20)
         .margin({ top: 10 })
-      Button('重置内容')
+      Button('Reset Content')
         .onClick(() => {
           this.content = ''
           this.count = 0
@@ -2348,16 +2348,16 @@ struct RichEditorExample2 {
     Column() {
       RichEditor({ text: this.content })
         .onDidChange(() => {
-          this.changeLog = `内容已变化，长度：${this.content.length}`
+          this.changeLog = `Content changed, length: ${this.content.length}`
         })
         .width('100%')
         .height(300)
       Text(this.changeLog)
         .fontSize(20)
         .margin({ top: 10 })
-      Button('追加文本')
+      Button('Append Text')
         .onClick(() => {
-          this.content += '新内容'
+          this.content += 'New content'
         })
         .margin({ top: 10 })
     }
@@ -2376,16 +2376,16 @@ struct RichEditorExample2 {
     Column() {
       RichEditor({ text: this.content })
         .onDidChange(() => {
-          this.changeLog = `内容已变化，长度：${this.content.length}`
+          this.changeLog = `Content changed, length: ${this.content.length}`
         })
         .width('100%')
         .height(300)
       Text(this.changeLog)
         .fontSize(20)
         .margin({ top: 10 })
-      Button('追加文本')
+      Button('Append Text')
         .onClick(() => {
-          this.content += '新内容'
+          this.content += 'New content'
         })
         .margin({ top: 10 })
     }
@@ -2403,7 +2403,7 @@ struct RichEditorSymbolTest {
   private controller: RichEditorController = new RichEditorController();
 
   aboutToAppear(): void {
-    // 初始化操作
+    // Initialization operations
   }
 
   build() {
@@ -2415,7 +2415,7 @@ struct RichEditorSymbolTest {
         .height(300)
         .border({ width: 1, color: Color.Gray })
         .onWillChange((result: RichEditorTextSpanResult) => {
-          // 变更前：添加Symbol时result.value为空字符串
+          // Before the change: result.value was an empty string when adding a Symbol
           if (result.value === '') {
             console.info('Symbol will be added, value is empty');
             this.message = 'Symbol added with empty value';
@@ -2446,7 +2446,7 @@ struct RichEditorSymbolTest {
   private controller: RichEditorController = new RichEditorController();
 
   aboutToAppear(): void {
-    // 初始化操作
+    // Initialization operations
   }
 
   build() {
@@ -2458,7 +2458,7 @@ struct RichEditorSymbolTest {
         .height(300)
         .border({ width: 1, color: Color.Gray })
         .onWillChange((result: RichEditorTextSpanResult) => {
-          // 修改：变更后添加Symbol时result.value返回SymbolId，不再是空字符串，因此使用spanType判断类型，并获取SymbolId
+          // Modified: after the change, result.value returns SymbolId instead of an empty string when adding a Symbol, so use spanType to check the type and obtain SymbolId
           if (result.spanType === RichEditorSpanType.SYMBOL) {
             console.info('Symbol will be added with SymbolId: ' + result.value);
             this.message = 'Symbol added with SymbolId: ' + result.value;
@@ -2498,7 +2498,7 @@ struct RichEditorTextChangeTest {
         .height(200)
         .border({ width: 1, color: Color.Blue })
         .onWillChange((result: RichEditorTextSpanResult) => {
-          // 普通文本变化，value返回文本内容，不受Symbol变更影响
+          // Normal text change; value returns the text content, unaffected by the Symbol change
           console.info('Content will change: ' + result.value);
           this.log = 'Content will change: ' + result.value;
         })
@@ -2530,7 +2530,7 @@ struct RichEditorTextChangeTest {
         .height(200)
         .border({ width: 1, color: Color.Blue })
         .onWillChange((result: RichEditorTextSpanResult) => {
-          // 普通文本变化，value返回文本内容，不受Symbol变更影响
+          // Normal text change; value returns the text content, unaffected by the Symbol change
           console.info('Content will change: ' + result.value);
           this.log = 'Content will change: ' + result.value;
         })
@@ -2551,7 +2551,7 @@ struct RichEditorTextChangeTest {
 @Component
 struct RichEditorDefaultFontSizeAdapt {
   private controller: RichEditorController = new RichEditorController()
-  @State message: string = '输入新内容查看默认字号'
+  @State message: string = 'Enter new content to check default font size'
 
   build() {
     Column({ space: 10 }) {
@@ -2571,9 +2571,9 @@ struct RichEditorDefaultFontSizeAdapt {
         .width('100%')
         .border({ width: 1, color: Color.Gray })
 
-      Button('输入内容')
+      Button('Enter Content')
         .onClick(() => {
-          this.controller.addTextSpan('这是新输入的文本。')
+          this.controller.addTextSpan('This is newly entered text.')
         })
     }
     .padding(20)
@@ -2585,7 +2585,7 @@ struct RichEditorDefaultFontSizeAdapt {
 @Component
 struct RichEditorDefaultFontSizeAdapt {
   private controller: RichEditorController = new RichEditorController()
-  @State message: string = '输入新内容查看默认字号'
+  @State message: string = 'Enter new content to check default font size'
 
   build() {
     Column({ space: 10 }) {
@@ -2596,7 +2596,7 @@ struct RichEditorDefaultFontSizeAdapt {
       RichEditor({ controller: this.controller })
         .onReady(() => {
           this.controller.setTypingStyle({
-            // 修改：默认字号由14px变更为16fp，显式指定14px以保持原默认字号
+            // Modified: the default font size changed from 14px to 16fp; explicitly specify 14px to preserve the original default font size
             fontSize: '14px',
             fontColor: Color.Red,
             fontStyle: FontStyle.Italic,
@@ -2607,9 +2607,9 @@ struct RichEditorDefaultFontSizeAdapt {
         .width('100%')
         .border({ width: 1, color: Color.Gray })
 
-      Button('输入内容')
+      Button('Enter Content')
         .onClick(() => {
-          this.controller.addTextSpan('这是新输入的文本。')
+          this.controller.addTextSpan('This is newly entered text.')
         })
     }
     .padding(20)
@@ -2623,7 +2623,7 @@ struct RichEditorDefaultFontSizeAdapt {
 @Component
 struct RichEditorDefaultFontSizeNoAdapt {
   private controller: RichEditorController = new RichEditorController()
-  @State message: string = '不依赖默认字号，系统默认值即可'
+  @State message: string = 'Does not depend on default font size; system default suffices'
 
   build() {
     Column({ space: 10 }) {
@@ -2640,9 +2640,9 @@ struct RichEditorDefaultFontSizeNoAdapt {
         .width('100%')
         .border({ width: 1, color: Color.Gray })
 
-      Button('插入文本')
+      Button('Insert Text')
         .onClick(() => {
-          this.controller.addTextSpan('不关心默认字号的新内容。')
+          this.controller.addTextSpan('New content that does not depend on default font size.')
         })
     }
     .padding(20)
@@ -2653,7 +2653,7 @@ struct RichEditorDefaultFontSizeNoAdapt {
 @Component
 struct RichEditorDefaultFontSizeNoAdapt {
   private controller: RichEditorController = new RichEditorController()
-  @State message: string = '不依赖默认字号，系统默认值即可'
+  @State message: string = 'Does not depend on default font size; system default suffices'
 
   build() {
     Column({ space: 10 }) {
@@ -2662,7 +2662,7 @@ struct RichEditorDefaultFontSizeNoAdapt {
 
       RichEditor({ controller: this.controller })
         .onReady(() => {
-          // 未设置fontSize，接受变更后的16fp默认字号，无需适配
+          // fontSize is not set; accept the updated default font size of 16fp, no adaptation needed
           this.controller.setTypingStyle({
             fontColor: Color.Blue
           })
@@ -2671,9 +2671,9 @@ struct RichEditorDefaultFontSizeNoAdapt {
         .width('100%')
         .border({ width: 1, color: Color.Gray })
 
-      Button('插入文本')
+      Button('Insert Text')
         .onClick(() => {
-          this.controller.addTextSpan('不关心默认字号的新内容。')
+          this.controller.addTextSpan('New content that does not depend on default font size.')
         })
     }
     .padding(20)
@@ -2704,7 +2704,7 @@ struct RichEditorExample1 {
           }
           return false
         })
-      Text(`更新次数: ${this.updateCount}`)
+      Text(`Update count: ${this.updateCount}`)
     }
     .width('100%')
     .height('100%')
@@ -2730,13 +2730,13 @@ struct RichEditorExample1 {
         })
         .aboutToDelete((value: any) => {
           if (value.previewText.includes('@')) {
-            // 修改：由于新版本拦截删除不再触发onDidChange，手动调用更新以保持原有行为
+            // Modified: since the new version no longer triggers onDidChange when deletion is intercepted, manually invoke the update to preserve the original behavior
             this.updateContent()
             return true
           }
           return false
         })
-      Text(`更新次数: ${this.updateCount}`)
+      Text(`Update count: ${this.updateCount}`)
     }
     .width('100%')
     .height('100%')
@@ -2761,7 +2761,7 @@ struct RichEditorExample2 {
         .aboutToDelete((value: any) => {
           return false
         })
-      Text(`已保存内容: ${this.savedContent}`)
+      Text(`Saved content: ${this.savedContent}`)
     }
     .width('100%')
     .height('100%')
@@ -2784,7 +2784,7 @@ struct RichEditorExample2 {
         .aboutToDelete((value: any) => {
           return false
         })
-      Text(`已保存内容: ${this.savedContent}`)
+      Text(`Saved content: ${this.savedContent}`)
     }
     .width('100%')
     .height('100%')
@@ -2807,12 +2807,12 @@ struct RichEditorAdaptationExample {
     Column() {
       RichEditor({ controller: this.controller! })
         .onAboutToDelete(() => {
-          // 开发者在aboutToDelete中设置光标，旧行为删除后光标停留在该位置
-          this.controller?.setCaretOffset(0); // 假设设置光标到文档起始位置
+          // Developer sets the cursor in aboutToDelete; under the old behavior, the cursor stayed at this position after deletion
+          this.controller?.setCaretOffset(0); // Assume setting the cursor to the start of the document
         })
         .height(300)
         .width('100%')
-        .placeholder('请输入内容')
+        .placeholder('Please enter content')
     }
     .width('100%')
     .height('100%')
@@ -2835,15 +2835,15 @@ struct RichEditorAdaptationExample {
     Column() {
       RichEditor({ controller: this.controller! })
         .onAboutToDelete(() => {
-          // 修改：不再在aboutToDelete中设置光标，避免光标被系统重置为删除起始索引
+          // Modified: stop setting the cursor in aboutToDelete to prevent the system from resetting the cursor to the deletion start index
         })
         .onDeleteComplete(() => {
-          // 修改：改为在删除完成后设置光标，确保光标位置符合预期
+          // Modified: Set the cursor after deletion completes to ensure the cursor position meets expectations
           this.controller?.setCaretOffset(0);
         })
         .height(300)
         .width('100%')
-        .placeholder('请输入内容')
+        .placeholder('Please enter content')
     }
     .width('100%')
     .height('100%')
@@ -2872,7 +2872,7 @@ struct RichEditorNoAdaptationExample {
         })
         .height(300)
         .width('100%')
-        .placeholder('请输入内容')
+        .placeholder('Please enter content')
     }
     .width('100%')
     .height('100%')
@@ -2899,7 +2899,7 @@ struct RichEditorNoAdaptationExample {
         })
         .height(300)
         .width('100%')
-        .placeholder('请输入内容')
+        .placeholder('Please enter content')
     }
     .width('100%')
     .height('100%')
@@ -2911,11 +2911,11 @@ import i18n from '@ohos.i18n';
 
 function getRegionAndCountry(countryCode: string): string {
   const displayName: string = i18n.System.getDisplayCountry(countryCode);
-  // 旧接口返回格式如 ""Hong Kong, China""、""Macao, China""、""Taiwan, China""
+  // Old API returned formats like ""Hong Kong, China"", ""Macao, China"", ""Taiwan, China""
   if (countryCode === 'HK' || countryCode === 'MO' || countryCode === 'TW') {
     const parts: string[] = displayName.split(/[,\s]+/);
     if (parts.length >= 2) {
-      return `地区：${parts[0]}，归属国家：${parts[1]}`;
+      return `Region: ${parts[0]}, Country: ${parts[1]}`;
     }
   }
   return displayName;
@@ -2935,11 +2935,11 @@ import i18n from '@ohos.i18n';
 
 function getRegionAndCountry(countryCode: string): string {
   const displayName: string = i18n.System.getDisplayCountry(countryCode);
-  // 修改：适配新返回格式，使用小括号包裹归属地，如 ""Hong Kong(China)""
+  // Modified: adapt to new return format using parentheses around the location, e.g., ""Hong Kong(China)""
   if (countryCode === 'HK' || countryCode === 'MO' || countryCode === 'TW') {
     const match = displayName.match(/^(.+?)\((.+?)\)$/);
     if (match) {
-      return `地区：${match[1]}，归属国家：${match[2]}`;
+      return `Region: ${match[1]}, Country: ${match[2]}`;
     }
   }
   return displayName;
@@ -2984,8 +2984,8 @@ function printCountryNames(): void {
 printCountryNames();
 "
 44,intl.DateTimeFormat.format,"
-// 场景一：需要适配 - 应用原先需要将农历“十一月”显示为“冬月”，因此做了特殊字符串替换。
-// 变更后接口直接返回“冬月”，因此需要移除替换逻辑。
+// Scenario 1: Adaptation required - app previously needed to display lunar ""Eleventh Month"" as ""Winter Month"", so it applied special string replacement.
+// After the change, the API directly returns ""Winter Month"", so the replacement logic should be removed.
 import { BusinessError } from '@ohos.base';
 
 @Entry
@@ -2993,9 +2993,9 @@ import { BusinessError } from '@ohos.base';
 struct LunarDateComponent {
   @State lunarDateText: string = ''
 
-  // 获取农历日期并格式化
+  // Get lunar calendar date and format it
   getLunarDate(date: Date): string {
-    // 创建中农历日期的格式化器
+    // Create formatter for Chinese lunar calendar dates
     const options: Intl.DateTimeFormatOptions = {
       year: 'numeric',
       month: 'long',
@@ -3003,16 +3003,16 @@ struct LunarDateComponent {
     };
     const formatter = new Intl.DateTimeFormat('zh-Hans-CN-u-ca-chinese', options);
     let result = formatter.format(date);
-    // 修改前：特殊处理“十一月”为“冬月”
-    if (result.includes('十一月')) {
-      result = result.replace('十一月', '冬月');
+    // Before change: specially convert ""Eleventh Month"" to ""Winter Month""
+    if (result.includes('Eleventh Month')) {
+      result = result.replace('Eleventh Month', 'Winter Month');
     }
     return result;
   }
 
   aboutToAppear() {
-    // 使用2023年12月22日作为示例，该日期约为农历十一月初十
-    const date = new Date(2023, 11, 22); // 月份从0开始，11表示12月
+    // Using December 22, 2023 as an example, which is around the 10th day of the 11th lunar month
+    const date = new Date(2023, 11, 22); // Month is 0-indexed; 11 represents December
     this.lunarDateText = this.getLunarDate(date);
   }
 
@@ -3028,7 +3028,7 @@ struct LunarDateComponent {
 }
 
 ","
-// 场景一：适配后代码 - 移除特殊处理，直接使用接口返回值
+// Scenario 1: Adapted code - remove special handling and use the API return value directly
 import { BusinessError } from '@ohos.base';
 
 @Entry
@@ -3036,9 +3036,9 @@ import { BusinessError } from '@ohos.base';
 struct LunarDateComponent {
   @State lunarDateText: string = ''
 
-  // 获取农历日期并格式化
+  // Get lunar calendar date and format it
   getLunarDate(date: Date): string {
-    // 创建中农历日期的格式化器
+    // Create formatter for Chinese lunar calendar dates
     const options: Intl.DateTimeFormatOptions = {
       year: 'numeric',
       month: 'long',
@@ -3046,13 +3046,13 @@ struct LunarDateComponent {
     };
     const formatter = new Intl.DateTimeFormat('zh-Hans-CN-u-ca-chinese', options);
     let result = formatter.format(date);
-    // 修改：修改原因：接口行为变更，农历“十一月”已直接返回“冬月”，无需再进行字符串替换。
-    // 原特殊处理已移除：if (result.includes('十一月')) { result = result.replace('十一月', '冬月'); }
+    // Modified: Reason: Interface behavior changed; lunar ""Eleventh Month"" now directly returns ""Winter Month"", so string replacement is no longer needed.
+    // Original special handling removed: if (result.includes('11th Month')) { result = result.replace('11th Month', 'Winter Month'); }
     return result;
   }
 
   aboutToAppear() {
-    // 使用2023年12月22日作为示例，该日期约为农历十一月初十
+    // Using December 22, 2023 as an example, which is around the 10th day of the 11th lunar month
     const date = new Date(2023, 11, 22);
     this.lunarDateText = this.getLunarDate(date);
   }
@@ -3072,7 +3072,7 @@ struct LunarDateComponent {
 45,intl.DateTimeFormat.format,"
 
 // Before change
-// 场景二：不需要适配 - 使用公历日期格式化，不涉及农历十一月，因此变更前后代码无需修改
+// Scenario 2: No adaptation needed - uses Gregorian date formatting without lunar eleventh month, so no code changes are needed
 @Entry
 @Component
 struct GregorianDateComponent {
@@ -3089,7 +3089,7 @@ struct GregorianDateComponent {
   }
 
   aboutToAppear() {
-    const date = new Date(2023, 11, 22); // 公历2023年12月22日
+    const date = new Date(2023, 11, 22); // Gregorian calendar: December 22, 2023
     this.dateText = this.getGregorianDate(date);
   }
 
@@ -3105,7 +3105,7 @@ struct GregorianDateComponent {
 }
 
 ","
-// 场景二：不需要适配 - 代码保持不变
+// Scenario 2: No adaptation needed - code remains unchanged
 @Entry
 @Component
 struct GregorianDateComponent {
@@ -3147,7 +3147,7 @@ function formatDateRange(start: Date, end: Date, locale: string): string {
     day: 'numeric'
   });
   let result: string = formatter.formatRange(start, end);
-  // 旧的逻辑：针对zh-Hant-HK下返回空串进行特殊处理
+  // Legacy logic: special handling for empty string returned under zh-Hant-HK
   if (result === '') {
     result = 'Date range unavailable';
   }
@@ -3159,7 +3159,7 @@ export function testFormatRangeAdaption(): void {
   let endDate: Date = new Date(2024, 0, 3);
   let formatted: string = formatDateRange(startDate, endDate, 'zh-Hant-HK');
   hilog.info(0x0000, 'testTag', 'Formatted range: %{public}s', formatted);
-  // 为了增加代码行数，再测试几个区域
+  // Test a few more regions to increase code line count
   let formattedUS: string = formatDateRange(startDate, endDate, 'en-US');
   hilog.info(0x0000, 'testTag', 'US range: %{public}s', formattedUS);
   let formattedCN: string = formatDateRange(startDate, endDate, 'zh-CN');
@@ -3177,7 +3177,7 @@ function formatDateRange(start: Date, end: Date, locale: string): string {
     month: 'long',
     day: 'numeric'
   });
-  // 修改：移除针对空字符串的特殊判断，直接返回格式化结果，因为zh-Hant-HK已返回正确时间范围
+  // Modified: remove special handling for empty string and return the formatted result directly, since zh-Hant-HK now returns the correct time range
   return formatter.formatRange(start, end);
 }
 
@@ -3186,7 +3186,7 @@ export function testFormatRangeAdaption(): void {
   let endDate: Date = new Date(2024, 0, 3);
   let formatted: string = formatDateRange(startDate, endDate, 'zh-Hant-HK');
   hilog.info(0x0000, 'testTag', 'Formatted range: %{public}s', formatted);
-  // 为了增加代码行数，再测试几个区域
+  // Test a few more regions to increase code line count
   let formattedUS: string = formatDateRange(startDate, endDate, 'en-US');
   hilog.info(0x0000, 'testTag', 'US range: %{public}s', formattedUS);
   let formattedCN: string = formatDateRange(startDate, endDate, 'zh-CN');
@@ -3207,7 +3207,7 @@ function printFormattedRange(start: Date, end: Date, locale: string): void {
     day: 'numeric'
   });
   let result: string = formatter.formatRange(start, end);
-  // 直接使用返回值进行展示，没有针对空串的特殊逻辑
+  // Display return value directly without special logic for empty strings
   hilog.info(0x0000, 'testTag', 'Formatted range: %{public}s', result);
 }
 
@@ -3215,7 +3215,7 @@ export function testNoAdaptionNeeded(): void {
   let startDate: Date = new Date(2024, 0, 1);
   let endDate: Date = new Date(2024, 0, 3);
   printFormattedRange(startDate, endDate, 'zh-Hant-HK');
-  // 增加更多测试用例以保持代码长度
+  // Add more test cases to maintain code length
   let start2: Date = new Date(2024, 5, 10);
   let end2: Date = new Date(2024, 5, 15);
   printFormattedRange(start2, end2, 'zh-Hant-HK');
@@ -3234,7 +3234,7 @@ function printFormattedRange(start: Date, end: Date, locale: string): void {
     day: 'numeric'
   });
   let result: string = formatter.formatRange(start, end);
-  // 无需修改，直接使用返回值即可
+  // No modification needed, use return value directly
   hilog.info(0x0000, 'testTag', 'Formatted range: %{public}s', result);
 }
 
@@ -3242,7 +3242,7 @@ export function testNoAdaptionNeeded(): void {
   let startDate: Date = new Date(2024, 0, 1);
   let endDate: Date = new Date(2024, 0, 3);
   printFormattedRange(startDate, endDate, 'zh-Hant-HK');
-  // 增加更多测试用例以保持代码长度
+  // Add more test cases to maintain code length
   let start2: Date = new Date(2024, 5, 10);
   let end2: Date = new Date(2024, 5, 15);
   printFormattedRange(start2, end2, 'zh-Hant-HK');
@@ -3257,9 +3257,9 @@ import i18n from '@ohos.i18n';
 function getLocation(phoneNumber: string): string {
   let phoneNumberFormat = new i18n.PhoneNumberFormat('CN');
   let location = phoneNumberFormat.getLocationName(phoneNumber);
-  // 旧行为：无效号码返回创建时传入的地区 'CN'
+  // Legacy behavior: invalid numbers returned the region 'CN' passed at creation time
   if (location === 'CN') {
-    return '无效号码';
+    return 'Invalid number';
   } else {
     return location;
   }
@@ -3271,7 +3271,7 @@ struct Index {
   @State result: string = '';
 
   aboutToAppear() {
-    this.result = getLocation('12345678901'); // 假设无效号码
+    this.result = getLocation('12345678901'); // Assume invalid number
   }
 
   build() {
@@ -3291,9 +3291,9 @@ import i18n from '@ohos.i18n';
 function getLocation(phoneNumber: string): string {
   let phoneNumberFormat = new i18n.PhoneNumberFormat('CN');
   let location = phoneNumberFormat.getLocationName(phoneNumber);
-  // 修改：无效号码现在返回空字串，需要修改判断条件为空字串
+  // Modified: invalid numbers now return an empty string; update the condition to check for an empty string
   if (location === '') {
-    return '无效号码';
+    return 'Invalid number';
   } else {
     return location;
   }
@@ -3305,7 +3305,7 @@ struct Index {
   @State result: string = '';
 
   aboutToAppear() {
-    this.result = getLocation('12345678901'); // 假设无效号码
+    this.result = getLocation('12345678901'); // Assume invalid number
   }
 
   build() {
@@ -3335,7 +3335,7 @@ struct Index {
   @State result: string = '';
 
   aboutToAppear() {
-    this.result = getLocation('12345678901'); // 直接显示归属地
+    this.result = getLocation('12345678901'); // Display attribution location directly
   }
 
   build() {
@@ -3363,7 +3363,7 @@ struct Index {
   @State result: string = '';
 
   aboutToAppear() {
-    this.result = getLocation('12345678901'); // 直接显示归属地，无需适配
+    this.result = getLocation('12345678901'); // Display attribution location directly, no adaptation needed
   }
 
   build() {
@@ -3382,12 +3382,12 @@ struct Index {
 import i18n from '@ohos.i18n';
 
 function checkCountrySupport(): void {
-  // 假设系统支持的国家地区列表以前固定为3个，用于某些业务判断
+  // Assume the system-supported country/region list used to be fixed at 3 items for certain business checks
   const EXPECTED_COUNT = 3;
   let countries = i18n.System.getSystemCountries();
   if (countries.length === EXPECTED_COUNT) {
     console.info(""Country list size is as expected"");
-    // 执行基于固定数量的初始化逻辑
+    // Execute initialization logic based on a fixed count
     let firstCountryCode = countries[0].code;
     console.info(`First country code: ${firstCountryCode}`);
   } else {
@@ -3399,7 +3399,7 @@ checkCountrySupport();
 import i18n from '@ohos.i18n';
 
 function checkCountrySupport(): void {
-  // 修改：修改原因 - 不丹加入系统支持国家地区列表后，国家列表数量不再固定为3，应避免强制判断数量，改为动态处理
+  // Modified: reason - after Bhutan was added to the system-supported country/region list, the list size is no longer fixed at 3; avoid hardcoding the count check and handle dynamically
   let countries = i18n.System.getSystemCountries();
   let countryCount = countries.length;
   console.info(`Country list size: ${countryCount}`);

@@ -20,7 +20,7 @@ RichEditor.onDidChange
 intl.DateTimeFormat.format
 intl.DateTimeFormat.formatRange
 onErrorReceive
-transition属性
+transition
 onMouse
 router.getState()
 onWillChange

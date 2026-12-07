@@ -20,9 +20,9 @@ class AuthService:
             since, attempts = self.attempts.get(host, (now, 0))
             self.attempts[host] = (since, attempts + 1)
             if attempts >= 5:
-                raise ServiceError('尝试过于频繁，请一分钟后重试。', 429)
+                raise ServiceError('Too many login attempts. Please try again in one minute.', 429)
             expected = self.settings.access_token
             if expected and not secrets.compare_digest(token.encode(), expected.encode()):
-                raise ServiceError('访问口令不正确。', 401)
+                raise ServiceError('Invalid access token.', 401)
             self.store.session(owner, authorize=True)
         return {'ok': True}

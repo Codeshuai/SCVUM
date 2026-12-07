@@ -74,7 +74,7 @@ getSmartMobilityStatus()
 setCharacteristicChangeNotification(characteristic: BLECharacteristic, enable: boolean): Promise<void>;
 AbilityDelegator.startAbility()
 setCharacteristicChangeNotification(characteristic: BLECharacteristic, enable: boolean, callback: AsyncCallback<void>): void;
-@internal/component/ets/location_button.d.ts中所有接口
+@internal/component/ets/location_button.d.ts (all interfaces)
 sys/ptrace.h
 readCharacteristicValue(characteristic: BLECharacteristic, callback: AsyncCallback<BLECharacteristic>): void;
 writeCharacteristicValue(characteristic: BLECharacteristic, writeType: GattWriteType, callback: AsyncCallback<void> ): void;

@@ -45,9 +45,9 @@ def validate_user_model(config):
     model = config.get('model')
     api_key = config.get('api_key', '').strip()
     if provider not in USER_MODELS or model not in USER_MODELS[provider]:
-        raise ValueError('自定义模型与服务商不匹配。')
+        raise ValueError('Selected model does not match the specified provider.')
     if not api_key or len(api_key) > 512 or any(char in api_key for char in '\r\n\x00'):
-        raise ValueError('请输入有效的模型 API key。')
+        raise ValueError('Please enter a valid model API key.')
     return {'provider': provider, 'model': model, 'api_key': api_key,
             'base_url': USER_MODEL_ENDPOINTS[provider]}
 
@@ -67,8 +67,8 @@ def call_llm(system_prompt, user_input):
     api_key = override['api_key'] if override else get_api_key()
     if not api_key:
         raise RuntimeError(
-            '未检测到模型 API Key。请在环境变量或 .env 中配置 SCVUM_LLM_API_KEY / APIPILOT_LLM_API_KEY / DEEPSEEK_API_KEY，'
-            '或在网页右上角“模型服务配置”中填入本次会话使用的 API Key。'
+            'No model API key detected. Configure AMOVE_LLM_API_KEY / SCVUM_LLM_API_KEY / APIPILOT_LLM_API_KEY / DEEPSEEK_API_KEY '
+            'in environment variables or .env, or enter a session API key under "Model Service Settings" in the top-right corner.'
         )
     from openai import OpenAI
     with OpenAI(api_key=api_key,
@@ -97,7 +97,7 @@ def call_llm(system_prompt, user_input):
             response = client.chat.completions.create(**request)
     choice = response.choices[0]
     if choice.finish_reason != 'stop' or not choice.message.content:
-        raise ValueError('模型输出未完整结束，已拒绝使用，未修改原文件。')
+        raise ValueError('Model output terminated prematurely and was rejected; the original file was not modified.')
     return choice.message.content
 
 
@@ -105,5 +105,5 @@ def parse_json(text):
     fenced = re.search(r'```(?:json)?\s*([\s\S]*?)```', text)
     value = json.loads(fenced.group(1) if fenced else text)
     if not isinstance(value, dict):
-        raise ValueError('模型必须返回 JSON 对象。')
+        raise ValueError('Model response must be a JSON object.')
     return value

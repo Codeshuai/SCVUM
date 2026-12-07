@@ -33,7 +33,7 @@ class Store:
         for (state,) in self.db.execute('SELECT state FROM projects').fetchall():
             project = json.loads(state)
             if project.get('job', {}).get('status') in ('queued', 'running'):
-                project['job'].update(status='interrupted', message='服务已重启，请重新检测。')
+                project['job'].update(status='interrupted', message='Server restarted; please run detection again.')
                 self.save(project)
 
     def cleanup(self):
@@ -71,9 +71,9 @@ class Store:
             # The built-in catalog project is not a user upload. Keep the original
             # upload quota while still counting it toward overall service capacity.
             if not project.get('builtin_case') and sum(not p.get('builtin_case') for p in owned) >= 3:
-                raise ValueError('每个会话最多保留 3 个项目，请先删除旧项目。')
+                raise ValueError('Each session can keep at most 3 projects; please delete an existing project first.')
             if self.db.execute('SELECT count(*) FROM projects').fetchone()[0] >= 50:
-                raise ValueError('服务项目空间已满，请联系管理员。')
+                raise ValueError('Server project capacity is full; please contact the administrator.')
             self.db.execute('INSERT INTO projects VALUES (?,?,?,?)',
                             (project['id'], owner, time.time(), json.dumps(project, ensure_ascii=False)))
             self.db.executemany('INSERT INTO files VALUES (?,?,?)',
@@ -109,7 +109,7 @@ class Store:
         with self.lock, self.db:
             previous = self.content(project['id'], path)
             if digest(previous) != expected_hash:
-                raise ValueError('文件已被其他操作更新。')
+                raise ValueError('File was updated by another operation.')
             self.db.execute('UPDATE files SET content=? WHERE project=? AND path=?',
                             (updated, project['id'], path))
             self.db.execute('UPDATE projects SET state=? WHERE id=?',
@@ -119,7 +119,7 @@ class Store:
         with self.lock, self.db:
             previous = self.content(project['id'], path)
             if digest(previous) != proposal['base_hash']:
-                raise ValueError('文件已变化，请重新生成方案。')
+                raise ValueError('File has changed; please regenerate the proposal.')
             bom = b'\xef\xbb\xbf' if previous.startswith(b'\xef\xbb\xbf') else b''
             updated = bom + proposal['modified'].encode('utf-8')
             self.db.execute('UPDATE files SET content=? WHERE project=? AND path=?', (updated, project['id'], path))

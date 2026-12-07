@@ -56,10 +56,10 @@ def reference_catalog():
     try:
         document = json.loads(path.read_text(encoding='utf-8'))
     except (OSError, json.JSONDecodeError) as error:
-        raise ServiceError('内置用例固定参考结果缺失或损坏，请联系管理员。', 500) from error
+        raise ServiceError('Built-in test case reference results are missing or corrupted.', 500) from error
     cases = document.get('cases')
     if document.get('schema_version') != 1 or not isinstance(cases, dict):
-        raise ServiceError('内置用例固定参考结果格式无效，请联系管理员。', 500)
+        raise ServiceError('Built-in test case reference results format is invalid.', 500)
     return document
 
 
@@ -67,10 +67,10 @@ def reference_result(case_id, content):
     """Return one reference and whether it still matches the frozen input."""
     reference = reference_catalog()['cases'].get(case_id)
     if not isinstance(reference, dict):
-        raise ServiceError(f'{case_id} 缺少固定参考结果，请联系管理员。', 500)
+        raise ServiceError(f'{case_id} is missing frozen reference results.', 500)
     required = ('source_sha256', 'reference_code', 'reference_analysis')
     if any(not isinstance(reference.get(key), str) or not reference[key].strip() for key in required):
-        raise ServiceError(f'{case_id} 的固定参考结果不完整，请联系管理员。', 500)
+        raise ServiceError(f'{case_id} has incomplete frozen reference results.', 500)
     return dict(reference,
                 expected_outcome=('no_adaptation' if case_id in NO_ADAPTATION_CASE_IDS
                                   else 'adaptation'),
@@ -79,14 +79,14 @@ def reference_result(case_id, content):
 
 def _case(case_id):
     if not re.fullmatch(r'ApiPilot-HOS-\d{3}', case_id):
-        raise ServiceError('内置用例不存在。', 404)
+        raise ServiceError('Built-in test case does not exist.', 404)
     entry = next((entry for entry in catalog() if entry['id'] == case_id), None)
     if entry is None:
-        raise ServiceError('内置用例不存在。', 404)
+        raise ServiceError('Built-in test case does not exist.', 404)
     safe_name(entry['filename'])
     path = TEST_CASE_DIR / (case_id + '.ets')
     if not path.is_file() or path.is_symlink():
-        raise ServiceError('内置用例源码文件缺失，请联系管理员。', 404)
+        raise ServiceError('Built-in test case source file is missing.', 404)
     return entry, path
 
 
@@ -94,11 +94,11 @@ def _read(path):
     with path.open('rb') as stream:
         content = stream.read(MAX_FILE + 1)
     if len(content) > MAX_FILE:
-        raise ServiceError('内置用例文件超过 5 MB。', 413)
+        raise ServiceError('Built-in test case file exceeds 5 MB.', 413)
     try:
         code = content.decode('utf-8-sig')
     except UnicodeDecodeError:
-        raise ServiceError('内置用例必须使用 UTF-8 编码。') from None
+        raise ServiceError('Built-in test cases must use UTF-8 encoding.') from None
     return code, content
 
 
@@ -120,16 +120,16 @@ def template_snapshot(case_id):
 def save_template(case_id, content, expected_hash):
     """Atomically replace one exact catalog template after a version check."""
     if len(content) > MAX_FILE:
-        raise ServiceError('编辑后的内置用例超过 5 MB，无法保存。', 413)
+        raise ServiceError('Edited built-in test case exceeds 5 MB and cannot be saved.', 413)
     try:
         content.decode('utf-8-sig')
     except UnicodeDecodeError:
-        raise ServiceError('内置用例必须使用 UTF-8 编码。') from None
+        raise ServiceError('Built-in test cases must use UTF-8 encoding.') from None
     with _template_lock:
         _entry, path = _case(case_id)
         _code, previous = _read(path)
         if _digest(previous) != expected_hash:
-            raise ServiceError('内置用例模板已被其他页面或管理员更新，请保留当前内容并重新加载后再保存。', 409)
+            raise ServiceError('Built-in template was modified by another session; copy your edits and reload before saving.', 409)
         if previous == content:
             return previous, False
         temporary = None
@@ -143,16 +143,16 @@ def save_template(case_id, content, expected_hash):
             # Do not replace a file changed into a link while the temporary file
             # was being written.
             if path.is_symlink() or not path.is_file():
-                raise ServiceError('内置用例源码文件已变化，请重新加载后再保存。', 409)
+                raise ServiceError('Built-in test case source file changed concurrently; please reload before saving.', 409)
             if _digest(_read(path)[1]) != expected_hash:
-                raise ServiceError('内置用例模板已被其他页面或管理员更新，请保留当前内容并重新加载后再保存。', 409)
+                raise ServiceError('Built-in template was modified by another session; copy your edits and reload before saving.', 409)
             os.chmod(temporary, S_IMODE(path.stat().st_mode))
             os.replace(temporary, path)
             temporary = None
         except ServiceError:
             raise
         except OSError as error:
-            raise ServiceError('内置用例模板不可写，请检查服务器目录权限。', 500) from error
+            raise ServiceError('Built-in template directory is not writable; check server permissions.', 500) from error
         finally:
             if temporary:
                 try:

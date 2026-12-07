@@ -36,7 +36,7 @@ commitModify(callback: AsyncCallback<void>): void
 Scene.uri
 setTypingStyle(undefined)
 URLParams.toString()
-startChildProcess(非SELF_FORK模式)
+startChildProcess(non-SELF_FORK mode)
 FrameNode.addComponentContent
 UIExtensionContext.startAbilityForResult(want: Want, options?: StartOptions)
 util.Base64Helper.encodeSync(src: Uint8Array, options?: Type): Uint8Array;
@@ -151,7 +151,7 @@ util.StringDecoder.end(chunk?: string | Uint8Array): string;
 UIExtensionContext.openLink(link:string, options?: OpenLinkOptions, callback?: AsyncCallback<AbilityResult>)
 TextEncoder.encodeInto
 UIAbilityContext.startAbilityWithAccount(want: Want, accountId: number, options?: StartOptions)
-@ohos.multimedia.medialibrary模块中的所有接口
+@ohos.multimedia.medialibrary (all interfaces)
 verifyAbc(abcPaths: Array<string>, deleteOriginalFiles: boolean, callback: AsyncCallback<void>): void;
 onShown
 util.Base64Helper.decode(src: Uint8Array | string, options?: Type): Promise<Uint8Array>;

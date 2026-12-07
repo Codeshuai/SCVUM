@@ -40,20 +40,20 @@ const DiffView = (() => {
     return {index,change};
   }
   function message({file,result,job={},path,samePlan=true,placeholder=false}) {
-    if(!file)return '选择文件后，可在生成修复方案后查看对比。';
-    if(file.binary)return '此文件为资源文件，不支持代码修复对比。';
-    if(placeholder)return '测试源码尚未填充，填充并重新载入后可检测。';
-    if(job.status && !samePlan)return 'SDK 版本已改变，当前保留的是上次检测结果，请重新检测。';
+    if(!file)return 'Select a file to inspect side-by-side diffs once an adaptation patch is generated.';
+    if(file.binary)return 'Binary resource file; code diff comparison is not applicable.';
+    if(placeholder)return 'Test source template is currently empty; populate and reload it before running detection.';
+    if(job.status && !samePlan)return 'SDK version range has changed; showing cached results from the previous run. Please re-run detection.';
     const inJob=job.paths?.includes(path);
-    if(inJob && ['queued','running'].includes(job.status))return '正在检测并生成修复方案，请稍候…';
-    if(result?.status==='failed' || (inJob && ['failed','interrupted'].includes(job.status)))return '当前文件检测未完成，请查看错误详情并重试；不能据此认定无需适配。';
-    if(result?.status==='no_changes')return '当前代码不涉及不兼容变更，无需适配';
+    if(inJob && ['queued','running'].includes(job.status))return 'Detecting affected API usages and generating patch proposals, please wait...';
+    if(result?.status==='failed' || (inJob && ['failed','interrupted'].includes(job.status)))return 'Detection did not complete for this file. Check error details and retry; compatibility cannot be assumed.';
+    if(result?.status==='no_changes')return 'No incompatible API usages detected; no adaptation required.';
     if(file.diff) {
-      if(!file.diff.some(row=>row.kind!=='context') && file.proposal?.original!==file.proposal?.modified)return '方案仅包含换行格式变化，没有行级增删。';
+      if(!file.diff.some(row=>row.kind!=='context') && file.proposal?.original!==file.proposal?.modified)return 'Proposal differs only in line endings with no line-level additions or deletions.';
       return '';
     }
-    if(result?.status==='candidate')return '仅完成名称匹配候选检测，尚未生成修复方案，不能据此认定无需适配。';
-    return '检测并生成修复方案后可查看对比。';
+    if(result?.status==='candidate')return 'Only syntactic candidate matching has completed; no semantic verification or patch proposal yet.';
+    return 'Run detection and patch generation to view diffs.';
   }
   return {build,locate,message};
 })();

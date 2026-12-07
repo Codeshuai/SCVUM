@@ -1,566 +1,566 @@
 [
   {
-    "title": "包管理bundleManager/AbilityInfo中新增必选属性orientationId",
-    "reason": "按照终端设备用户的使用习惯，应用应当能够根据设备类型配置默认的窗口旋转方式，应用在orientation配置资源引用，使用时根据资源ID orientationId解析具体配置。",
-    "advice": "升级到API14后，如果应用在自己的业务中构造了AbilityInfo结构体，则需要在构造的AbilityInfo结构体中新增必选属性orientationId。",
+    "title": "Added required property orientationId to bundle management bundleManager/AbilityInfo",
+    "reason": "In accordance with end-device user habits, applications should be able to configure the default window rotation mode based on device type. Applications configure a resource reference in orientation and parse the specific configuration using the resource ID orientationId at runtime.",
+    "advice": "After upgrading to API 14, if the application constructs an AbilityInfo struct in its own business logic, the required property orientationId must be added to the constructed AbilityInfo struct.",
     "API information": [
       {
-        "API": "AbilityInfo.d.ts中新增必选属性orientationId",
-        "before": "应用在构造AbilityInfo时编译无问题。",
-        "after": "应用在构造AbilityInfo时需要添加必选参数orientationId。",
+        "API": "AbilityInfo.d.ts mandatory property orientationId",
+        "before": "The application compiles without issues when constructing AbilityInfo.",
+        "after": "The application needs to add the required parameter orientationId when constructing AbilityInfo.",
         "API level": "9"
       }
     ],
     "kit": "Ability",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#包管理bundleManager/AbilityInfo中新增必选属性orientationId"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#%E5%8C%85%E7%AE%A1%E7%90%86bundleManager/AbilityInfo%E4%B8%AD%E6%96%B0%E5%A2%9E%E5%BF%85%E9%80%89%E5%B1%9E%E6%80%A7orientationId"
   },
   {
-    "title": "数据库插入长度为0的Uint8Array的数据，getRow、getValue 接口返回值发生变化",
-    "reason": "当插入列类型是blob且数据为长度为0的Uint8Array时，数据库对应错误写入null值，导致使用getRow和getValue接口读取时，读取数值结果错误与插入数据不匹配。",
-    "advice": "变更后，接口的调用方式没有发生变化。开发者需要关注，在blob类型的列里插入长度为0的Uint8Array后，调用getRow或getValue获取到的值发生了变化。\n\nimport { relationalStore } from '@kit.ArkData';\nimport { BusinessError } from '@kit.BasicServicesKit';\nimport { UIAbility } from '@kit.AbilityKit';\nimport { window } from '@kit.ArkUI';\n\nconst STORE_CONFIG: relationalStore.StoreConfig = {\n  name: \"RdbTest.db\",\n  securityLevel: relationalStore.SecurityLevel.S3\n};\nconst CREATE_TABLE_TEST =\n  \"CREATE TABLE IF NOT EXISTS EMPLOYEE (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL, age INTEGER, salary REAL, blobType BLOB)\";\n\nlet store: relationalStore.RdbStore | undefined = undefined;\nrelationalStore.getRdbStore(this.context, STORE_CONFIG, (err: BusinessError, rdbStore: relationalStore.RdbStore) => {\n  store = rdbStore;\n  store.executeSql(CREATE_TABLE_TEST);\n  if (err) {\n    console.error(`Get RdbStore failed, code is ${err.code},message is ${err.message}`);\n    return;\n  }\n  console.info('Get RdbStore successfully.');\n})\n//在ValuesBucket的blob类型插入长度为0的Uint8Array，并查询该数据。\nlet resultSet: relationalStore.ResultSet | undefined = undefined;\nlet predicates = new relationalStore.RdbPredicates(\"EMPLOYEE\");\nif (store != undefined) {\n  (store as relationalStore.RdbStore).query(predicates).then((result: relationalStore.ResultSet) => {\n    resultSet = result;\n  });\n}\nif (resultSet != undefined) {\n  //blobType是数据类型为blob的列名\n  const codes = (resultSet as relationalStore.ResultSet).getValue((resultSet as relationalStore.ResultSet).getColumnIndex(\"blobType\"));\n}\n//变更前 codes为null。\n//变更后 codes为长度为0的Uint8Array。\n\nif (resultSet != undefined) {\n  const row = (resultSet as relationalStore.ResultSet).getRow();\n}\n//变更前 row.blobType为null。\n//变更后 row.blobType为长度为0的Uint8Array。",
+    "title": "When inserting a Uint8Array of length 0 into the database, the return values of the getRow and getValue APIs change",
+    "reason": "When the inserted column type is blob and the data is a Uint8Array of length 0, the database erroneously writes a null value, causing the value read via the getRow and getValue APIs to be incorrect and mismatch the inserted data.",
+    "advice": "After the change, how the API is called has not changed. Developers need to note that after inserting a zero-length Uint8Array into a blob-type column, the value obtained by calling getRow or getValue has changed.\n\nimport { relationalStore } from '@kit.ArkData';\nimport { BusinessError } from '@kit.BasicServicesKit';\nimport { UIAbility } from '@kit.AbilityKit';\nimport { window } from '@kit.ArkUI';\n\nconst STORE_CONFIG: relationalStore.StoreConfig = {\n  name: \"RdbTest.db\",\n  securityLevel: relationalStore.SecurityLevel.S3\n};\nconst CREATE_TABLE_TEST =\n  \"CREATE TABLE IF NOT EXISTS EMPLOYEE (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL, age INTEGER, salary REAL, blobType BLOB)\";\n\nlet store: relationalStore.RdbStore | undefined = undefined;\nrelationalStore.getRdbStore(this.context, STORE_CONFIG, (err: BusinessError, rdbStore: relationalStore.RdbStore) => {\n  store = rdbStore;\n  store.executeSql(CREATE_TABLE_TEST);\n  if (err) {\n    console.error(`Get RdbStore failed, code is ${err.code},message is ${err.message}`);\n    return;\n  }\n  console.info('Get RdbStore successfully.');\n})\n// Insert a zero-length Uint8Array into the blob column of ValuesBucket and query the data.\nlet resultSet: relationalStore.ResultSet | undefined = undefined;\nlet predicates = new relationalStore.RdbPredicates(\"EMPLOYEE\");\nif (store != undefined) {\n  (store as relationalStore.RdbStore).query(predicates).then((result: relationalStore.ResultSet) => {\n    resultSet = result;\n  });\n}\nif (resultSet != undefined) {\n  // blobType is the column name with data type blob\n  const codes = (resultSet as relationalStore.ResultSet).getValue((resultSet as relationalStore.ResultSet).getColumnIndex(\"blobType\"));\n}\n// Before the change, codes is null.\n// After the change, codes is a zero-length Uint8Array.\n\nif (resultSet != undefined) {\n  const row = (resultSet as relationalStore.ResultSet).getRow();\n}\n// Before the change, row.blobType is null.\n// After the change, row.blobType is a zero-length Uint8Array.",
     "API information": [
       {
         "API": "getRow()",
-        "before": "在blob类型的列里插入长度为0的Uint8Array，调用getRow接口，获取到的值是null",
-        "after": "在blob类型的列里插入长度为0的Uint8Array，调用getRow接口，获取到的值是长度为0的Uint8Array",
+        "before": "When inserting a zero-length Uint8Array into a blob column and calling the getRow API, the returned value is null.",
+        "after": "When inserting a zero-length Uint8Array into a blob column and calling the getRow API, the returned value is a zero-length Uint8Array.",
         "API level": "11"
       },
       {
         "API": "getValue(columnIndex: number)",
-        "before": "在blob类型的列里插入长度为0的Uint8Array，调用getValue接口，获取到的值是null",
-        "after": "在blob类型的列里插入长度为0的Uint8Array，调用getValue接口，获取到的值是长度为0的Uint8Array",
+        "before": "When inserting a zero-length Uint8Array into a blob column and calling the getValue API, the returned value is null.",
+        "after": "When inserting a zero-length Uint8Array into a blob column and calling the getValue API, the returned value is a zero-length Uint8Array.",
         "API level": "12"
       }
     ],
     "kit": "ArkData",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#数据库插入长度为0的Uint8Array的数据，getRow、getValue 接口返回值发生变化"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#%E6%95%B0%E6%8D%AE%E5%BA%93%E6%8F%92%E5%85%A5%E9%95%BF%E5%BA%A6%E4%B8%BA0%E7%9A%84Uint8Array%E7%9A%84%E6%95%B0%E6%8D%AE%EF%BC%8CgetRow%E3%80%81getValue%20%E6%8E%A5%E5%8F%A3%E8%BF%94%E5%9B%9E%E5%80%BC%E5%8F%91%E7%94%9F%E5%8F%98%E5%8C%96"
   },
   {
-    "title": "关系型数据管理@ohos.data.relationalStore.d.ts中getRdbStore接口新增错误码14800020，用于业务侧进行恢复重建数据库",
-    "reason": "根密钥和工作密钥不匹配时返回的错误码不正确，新增14800020错误码，此错误码用于业务侧进行恢复重建数据库。",
-    "advice": "异常处理：在调用getRdbStore方法后，检查返回的错误码。如果错误码为14800020，表示数据库根密钥与工作密钥不匹配，需要进行重新建库。\n\nimport { relationalStore } from '@kit.ArkData';\nimport { BusinessError } from '@kit.BasicServicesKit';\nimport { UIAbility } from '@kit.AbilityKit';\nimport { window } from '@kit.ArkUI';\n\nconst STORE_CONFIG: relationalStore.StoreConfig = {\n  name: \"RdbTest.db\",\n  securityLevel: relationalStore.SecurityLevel.S3,\n  encrypt: true\n};\nconst CREATE_TABLE_TEST =\n  \"CREATE TABLE IF NOT EXISTS EMPLOYEE (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL, age INTEGER, salary REAL, blobType BLOB)\";\n\nlet store: relationalStore.RdbStore | undefined = undefined;\nrelationalStore.getRdbStore(this.context, STORE_CONFIG, (err: BusinessError, rdbStore: relationalStore.RdbStore) => {\n  store = rdbStore;\n  store.executeSql(CREATE_TABLE_TEST);\n  if (err) {\n    console.error(`Get RdbStore failed, code is ${err.code},message is ${err.message}`);\n    //业务侧需要进行数据库恢复。\n    //err.code为14800020业务侧需要进行数据库恢复。\n    return;\n  }\n  console.info('Get RdbStore successfully.');\n})",
+    "title": "Added error code 14800020 to the getRdbStore API in @ohos.data.relationalStore.d.ts for relational data management, allowing the application side to recover and rebuild the database.",
+    "reason": "When the root key and working key did not match, the returned error code was incorrect; added error code 14800020 for the business side to recover and rebuild the database.",
+    "advice": "Exception handling: After calling the getRdbStore method, check the returned error code. If the error code is 14800020, it indicates that the database root key does not match the working key, and the database must be recreated.\n\nimport { relationalStore } from '@kit.ArkData';\nimport { BusinessError } from '@kit.BasicServicesKit';\nimport { UIAbility } from '@kit.AbilityKit';\nimport { window } from '@kit.ArkUI';\n\nconst STORE_CONFIG: relationalStore.StoreConfig = {\n  name: \"RdbTest.db\",\n  securityLevel: relationalStore.SecurityLevel.S3,\n  encrypt: true\n};\nconst CREATE_TABLE_TEST =\n  \"CREATE TABLE IF NOT EXISTS EMPLOYEE (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL, age INTEGER, salary REAL, blobType BLOB)\";\n\nlet store: relationalStore.RdbStore | undefined = undefined;\nrelationalStore.getRdbStore(this.context, STORE_CONFIG, (err: BusinessError, rdbStore: relationalStore.RdbStore) => {\n  store = rdbStore;\n  store.executeSql(CREATE_TABLE_TEST);\n  if (err) {\n    console.error(`Get RdbStore failed, code is ${err.code},message is ${err.message}`);\n    // The application side needs to perform database recovery.\n    // When err.code is 14800020, the application side needs to perform database recovery.\n    return;\n  }\n  console.info('Get RdbStore successfully.');\n})",
     "API information": [
       {
         "API": "function getRdbStore(context: Context, config: StoreConfig, callback: AsyncCallback<RdbStore>): void;",
-        "before": "在根密钥和工作密钥不匹配场景下，不会抛出错误码，业务侧无法恢复数据库。",
-        "after": "在根密钥和工作密钥不匹配场景下，会抛出14800020错误码，此错误码可用于业务侧进行恢复重建数据库。",
+        "before": "In a scenario where the root key and working key do not match, no error code is thrown, and the business side cannot recover the database.",
+        "after": "In a scenario where the root key and working key do not match, error code 14800020 is thrown, which can be used by the business side to recover and rebuild the database.",
         "API level": "9"
       },
       {
         "API": "function getRdbStore(context: Context, config: StoreConfig): Promise<RdbStore>;",
-        "before": "在根密钥和工作密钥不匹配场景下，不会抛出错误码，业务侧无法恢复数据库。",
-        "after": "在根密钥和工作密钥不匹配场景下，会抛出14800020错误码，此错误码可用于业务侧进行恢复重建数据库。",
+        "before": "In a scenario where the root key and working key do not match, no error code is thrown, and the business side cannot recover the database.",
+        "after": "In a scenario where the root key and working key do not match, error code 14800020 is thrown, which can be used by the business side to recover and rebuild the database.",
         "API level": "9"
       }
     ],
     "kit": "ArkData",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#关系型数据管理@ohos.data.relationalStore.d.ts中getRdbStore接口新增错误码14800020，用于业务侧进行恢复重建数据库"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#%E5%85%B3%E7%B3%BB%E5%9E%8B%E6%95%B0%E6%8D%AE%E7%AE%A1%E7%90%86@ohos.data.relationalStore.d.ts%E4%B8%ADgetRdbStore%E6%8E%A5%E5%8F%A3%E6%96%B0%E5%A2%9E%E9%94%99%E8%AF%AF%E7%A0%8114800020%EF%BC%8C%E7%94%A8%E4%BA%8E%E4%B8%9A%E5%8A%A1%E4%BE%A7%E8%BF%9B%E8%A1%8C%E6%81%A2%E5%A4%8D%E9%87%8D%E5%BB%BA%E6%95%B0%E6%8D%AE%E5%BA%93"
   },
   {
-    "title": "String.prototype.lastIndexOf接口查找空字符串行为变更",
-    "reason": "String.prototype.lastIndexOf接口查找空字符串时返回值为-1，与ECMAScript® 2021 Language Specification描述不符。",
-    "advice": "排查是否有使用String.prototype.lastIndexOf接口查找空字符串的场景。\n\n例如：\n\nconsole.log(\"abcde\".lastIndexOf(\"\").toString())\n\n未变更前该用例输出为：\n\n-1\n\n变更后该用例输出为:\n\n5\n\n本变更修复该问题，String.prototype.lastIndexOf查找空串的结果是最后一个字符的位置加1。",
+    "title": "Behavior change of String.prototype.lastIndexOf when searching for an empty string",
+    "reason": "String.prototype.lastIndexOf returns -1 when searching for an empty string, which does not conform to the ECMAScript® 2021 Language Specification.",
+    "advice": "Check whether String.prototype.lastIndexOf is used to search for an empty string.\n\nFor example:\n\nconsole.log(\"abcde\".lastIndexOf(\"\").toString())\n\nBefore the change, this case outputs:\n\n-1\n\nAfter the change, this case outputs:\n\n5\n\nThis change fixes the issue so that searching for an empty string with String.prototype.lastIndexOf returns the index of the last character plus 1.",
     "API information": [
       {
         "API": "String.prototype.lastIndexOf",
-        "before": "String.prototype.lastIndexOf接口查找字符串为空时返回值为-1。",
-        "after": "String.prototype.lastIndexOf接口查找字符串为空时返回值为最后一个字符的位置加1。",
+        "before": "String.prototype.lastIndexOf returns -1 when searching for an empty string.",
+        "after": "String.prototype.lastIndexOf returns the index of the last character plus 1 when searching for an empty string.",
         "API level": "6"
       }
     ],
     "kit": "ArkTS",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#String.prototype.lastIndexOf接口查找空字符串行为变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#String.prototype.lastIndexOf%E6%8E%A5%E5%8F%A3%E6%9F%A5%E6%89%BE%E7%A9%BA%E5%AD%97%E7%AC%A6%E4%B8%B2%E8%A1%8C%E4%B8%BA%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "ImageAttributeModifier支持new方式创建ColorFilter对象传入colorFilter接口变更",
-    "reason": "ImageAttributeModifier不支持new方式创建ColorFilter对象传入colorFilter接口，修复后即可增加colorFilter接口的支持范围，并且ColorFilter在业务代码中传递更加便捷。",
-    "advice": "已知bug修复，无需适配。使用ImageAttributeModifier的colorFilter接口时，已经支持new方式创建ColorFilter对象传入接口中。示例如下:\nimport { ImageModifier } from '@kit.ArkUI'\n\nclass SelfImageModifier extends ImageModifier {\n  applyNormalAttribute(instance: ImageAttribute): void {\n    let colorFilter = new ColorFilter([0.5, 0.5, 0.5, 0, 0.1, 0.2, 0.2, 0.2, 0, 0.1, 0.1, 0.1, 0.1, 0, 0.1, 0.8, 0.8, 0.8, 0, 0.3])\n    instance.colorFilter(colorFilter)\n  }\n}\n\n@Entry\n@Component\nstruct ColorFilters {\n  @State modifier: ImageModifier = new SelfImageModifier()\n\n  build() {\n    Column() {\n      Image($r('app.media.startIcon'))\n        .width(100)\n        .height(100)\n        .attributeModifier(this.modifier)\n    }\n    .height('100%')\n    .width('100%')\n  }\n}",
+    "title": "Change to support passing a ColorFilter object created with new to the colorFilter API in ImageAttributeModifier",
+    "reason": "ImageAttributeModifier did not support passing a ColorFilter object created with new to the colorFilter API. Fixing this expands the support scope of the colorFilter API and makes passing ColorFilter in business code more convenient.",
+    "advice": "Known bug fixed; no adaptation required. When using the colorFilter API of ImageAttributeModifier, creating a ColorFilter object with new and passing it into the API is now supported. Example:\nimport { ImageModifier } from '@kit.ArkUI'\n\nclass SelfImageModifier extends ImageModifier {\n  applyNormalAttribute(instance: ImageAttribute): void {\n    let colorFilter = new ColorFilter([0.5, 0.5, 0.5, 0, 0.1, 0.2, 0.2, 0.2, 0, 0.1, 0.1, 0.1, 0.1, 0, 0.1, 0.8, 0.8, 0.8, 0, 0.3])\n    instance.colorFilter(colorFilter)\n  }\n}\n\n@Entry\n@Component\nstruct ColorFilters {\n  @State modifier: ImageModifier = new SelfImageModifier()\n\n  build() {\n    Column() {\n      Image($r('app.media.startIcon'))\n        .width(100)\n        .height(100)\n        .attributeModifier(this.modifier)\n    }\n    .height('100%')\n    .width('100%')\n  }\n}",
     "API information": [
       {
         "API": "ImageAttributeModifier.colorFilter",
-        "before": "ImageAttributeModifier不支持new方式创建ColorFilter对象传入colorFilter接口",
-        "after": "ImageAttributeModifier支持new方式创建ColorFilter对象传入colorFilter接口",
+        "before": "ImageAttributeModifier does not support passing a ColorFilter object created with new to the colorFilter API",
+        "after": "ImageAttributeModifier supports passing a ColorFilter object created with new to the colorFilter API",
         "API level": "9"
       }
     ],
     "kit": "ArkUI",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#ImageAttributeModifier支持new方式创建ColorFilter对象传入colorFilter接口变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#ImageAttributeModifier%E6%94%AF%E6%8C%81new%E6%96%B9%E5%BC%8F%E5%88%9B%E5%BB%BAColorFilter%E5%AF%B9%E8%B1%A1%E4%BC%A0%E5%85%A5colorFilter%E6%8E%A5%E5%8F%A3%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "List组件首次创建布局时，Scroller控制器的跳转方法优先级变更为高于initialIndex的优先级",
-    "reason": "initialIndex仅支持设定起始index，并默认将列表头部对齐，这使得开发者无法自定义对齐策略。scrollToIndex允许指定index与对齐方式，然而其效果会被initialIndex覆盖。因此，需要提升scrollToIndex的优先级，使其高于initialIndex。这样一来，在组件初次布局时，如果开发者希望设定起始index并同时指定对齐方式，即可通过使用scrollToIndex来达成目标。",
-    "advice": "需要对使用List组件的页面进行排查，检查是否在onAppear或其他List组件首次布局之前的阶段，同时设置了initialIndex并调用了scrollToIndex,、scrollToItemInGroup或scrollEdge接口。在变更后，initialIndex的生效优先级将低于scrollToIndex、scrollToItemInGroup或scrollEdge的优先级。",
+    "title": "During the initial layout creation of the List component, the priority of Scroller jump methods is changed to be higher than initialIndex",
+    "reason": "initialIndex only supports setting the starting index and aligns items to the start of the list by default, preventing developers from customizing the alignment strategy. scrollToIndex allows specifying both the index and alignment, but its effect was overridden by initialIndex. Therefore, the priority of scrollToIndex needs to be raised above initialIndex so that during initial component layout, developers can set both the starting index and alignment using scrollToIndex.",
+    "advice": "Pages using the List component must be inspected to check whether initialIndex is set while also calling scrollToIndex, scrollToItemInGroup, or scrollEdge during onAppear or any stage prior to the List component's initial layout. After the change, initialIndex will take lower precedence than scrollToIndex, scrollToItemInGroup, or scrollEdge.",
     "API information": [
       {
         "API": "initialIndex",
-        "before": "List首次布局将从index为0的ListItem开始布局。List首次布局将展示在顶部，即index为0的ListItem处于顶部。",
-        "after": "List首次布局将从index为1的ListItem开始布局。List首次布局将展示在底部，即index为最大值的ListItem处于底部。",
+        "before": "The initial layout of List starts from the ListItem at index 0. The initial layout of List is displayed at the top, meaning the ListItem at index 0 is positioned at the top.",
+        "after": "The initial layout of List starts from the ListItem at index 1. The initial layout of List is displayed at the bottom, meaning the ListItem with the maximum index is positioned at the bottom.",
         "API level": "7"
       },
       {
         "API": "scrollToIndex",
-        "before": "List首次布局将从index为0的ListItem开始布局。List首次布局将展示在顶部，即index为0的ListItem处于顶部。",
-        "after": "List首次布局将从index为1的ListItem开始布局。List首次布局将展示在底部，即index为最大值的ListItem处于底部。",
+        "before": "The initial layout of List starts from the ListItem at index 0. The initial layout of List is displayed at the top, meaning the ListItem at index 0 is positioned at the top.",
+        "after": "The initial layout of List starts from the ListItem at index 1. The initial layout of List is displayed at the bottom, meaning the ListItem with the maximum index is positioned at the bottom.",
         "API level": "7"
       },
       {
         "API": "scrollToItemInGroup",
-        "before": "List首次布局将从index为0的ListItem开始布局。List首次布局将展示在顶部，即index为0的ListItem处于顶部。",
-        "after": "List首次布局将从index为1的ListItem开始布局。List首次布局将展示在底部，即index为最大值的ListItem处于底部。",
+        "before": "The initial layout of List starts from the ListItem at index 0. The initial layout of List is displayed at the top, meaning the ListItem at index 0 is positioned at the top.",
+        "after": "The initial layout of List starts from the ListItem at index 1. The initial layout of List is displayed at the bottom, meaning the ListItem with the maximum index is positioned at the bottom.",
         "API level": "7"
       },
       {
         "API": "scrollEdge",
-        "before": "List首次布局将从index为0的ListItem开始布局。List首次布局将展示在顶部，即index为0的ListItem处于顶部。",
-        "after": "List首次布局将从index为1的ListItem开始布局。List首次布局将展示在底部，即index为最大值的ListItem处于底部。",
+        "before": "The initial layout of List starts from the ListItem at index 0. The initial layout of List is displayed at the top, meaning the ListItem at index 0 is positioned at the top.",
+        "after": "The initial layout of List starts from the ListItem at index 1. The initial layout of List is displayed at the bottom, meaning the ListItem with the maximum index is positioned at the bottom.",
         "API level": "7"
       }
     ],
     "kit": "ArkUI",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#List组件首次创建布局时，Scroller控制器的跳转方法优先级变更为高于initialIndex的优先级"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#List%E7%BB%84%E4%BB%B6%E9%A6%96%E6%AC%A1%E5%88%9B%E5%BB%BA%E5%B8%83%E5%B1%80%E6%97%B6%EF%BC%8CScroller%E6%8E%A7%E5%88%B6%E5%99%A8%E7%9A%84%E8%B7%B3%E8%BD%AC%E6%96%B9%E6%B3%95%E4%BC%98%E5%85%88%E7%BA%A7%E5%8F%98%E6%9B%B4%E4%B8%BA%E9%AB%98%E4%BA%8EinitialIndex%E7%9A%84%E4%BC%98%E5%85%88%E7%BA%A7"
   },
   {
-    "title": "Image组件的borderRadius接口支持动态修改",
-    "reason": "为了增强功能的灵活性，Image组件的borderRadius接口支持动态修改。动态修改可以实时更新borderRadius的值，灵活地调整图片的圆角效果。例如，可根据用户交互或状态变化即时改变圆角半径。",
-    "advice": "如果应用需要动态修改borderRadius接口，可以在运行时灵活调整圆角效果以响应用户交互或其他状态变化。\n\n如果应用不需要动态修改borderRadius接口，例如：避免在运行时改变圆角效果。borderRadius接口的参数建议设置为固定值，例如：borderRadius('5px')。",
+    "title": "The borderRadius API of the Image component supports dynamic modification",
+    "reason": "To enhance functional flexibility, the Image component's borderRadius API supports dynamic modification. Dynamic modification updates the borderRadius value in real time to flexibly adjust the image's rounded corner effect—for example, changing the corner radius immediately based on user interaction or state changes.",
+    "advice": "If the application needs to dynamically modify the borderRadius API, it can flexibly adjust the rounded corner effect at runtime in response to user interactions or other state changes.\n\nIf the application does not need to dynamically modify the borderRadius API, for example to avoid changing the rounded corner effect at runtime, it is recommended to set the borderRadius API parameter to a fixed value, such as borderRadius('5px').",
     "API information": [
       {
         "API": "borderRadius()",
-        "before": "Image组件的borderRadius接口动态修改不生效",
-        "after": "Image组件的borderRadius接口动态修改生效",
+        "before": "Dynamic modification of the borderRadius API on the Image component does not take effect",
+        "after": "Dynamic modification of the borderRadius API on the Image component takes effect",
         "API level": "7"
       }
     ],
     "kit": "ArkUI",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#Image组件的borderRadius接口支持动态修改"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#Image%E7%BB%84%E4%BB%B6%E7%9A%84borderRadius%E6%8E%A5%E5%8F%A3%E6%94%AF%E6%8C%81%E5%8A%A8%E6%80%81%E4%BF%AE%E6%94%B9"
   },
   {
-    "title": "RichEditor（富文本）在光标处于文本起始位置情况时向前删除空文本onWillChange回调变更",
-    "reason": "RichEditorController构造的富文本：光标位于文本起始位置时向前删除，触发onWillChange回调范围是[-1, -1]，不符合接口定义。\nRichEditorStyledStringController构造的富文本：光标位于文本起始位置时向前删除，触发onWillChange回调范围是[0, 1]，不符合接口定义。",
-    "advice": "默认行为变更，应注意变更后的行为是否对整体应用逻辑产生影响。",
+    "title": "Change to the onWillChange callback in RichEditor when deleting empty text forward with the cursor at the beginning of the text",
+    "reason": "Rich text constructed with RichEditorController: when deleting forward with the cursor at the beginning of the text, the triggered onWillChange callback range is [-1, -1], which does not conform to the API definition.\nRich text constructed with RichEditorStyledStringController: when deleting forward with the cursor at the beginning of the text, the triggered onWillChange callback range is [0, 1], which does not conform to the API definition.",
+    "advice": "Default behavior change; you should check whether the new behavior affects the overall application logic.",
     "API information": [
       {
         "API": "RichEditor.onWillChange",
-        "before": "光标位于文本起始位置时向前删除，触发onWillChange回调范围是[-1, -1]",
-        "after": "光标位于文本起始位置时向前删除，触发onWillChange回调范围是[0, 0]",
+        "before": "When performing a backward delete with the cursor at the beginning of the text, the triggered onWillChange callback range is [-1, -1].",
+        "after": "When performing a backward delete with the cursor at the beginning of the text, the triggered onWillChange callback range is [0, 0].",
         "API level": "12"
       }
     ],
     "kit": "ArkUI",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#RichEditor（富文本）在光标处于文本起始位置情况时向前删除空文本onWillChange回调变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#RichEditor%EF%BC%88%E5%AF%8C%E6%96%87%E6%9C%AC%EF%BC%89%E5%9C%A8%E5%85%89%E6%A0%87%E5%A4%84%E4%BA%8E%E6%96%87%E6%9C%AC%E8%B5%B7%E5%A7%8B%E4%BD%8D%E7%BD%AE%E6%83%85%E5%86%B5%E6%97%B6%E5%90%91%E5%89%8D%E5%88%A0%E9%99%A4%E7%A9%BA%E6%96%87%E6%9C%AConWillChange%E5%9B%9E%E8%B0%83%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "修复zIndex接口会影响组件在3D变换中的透视效果的错误行为",
-    "reason": "zIndex接口在3D变换场景与translateZ耦合，导致zIndex值的改变会影响3D变换时的透视效果。",
-    "advice": "如仍需要实现变更前近大远小的透视效果，可以使用translate接口并设置z向平移实现近大远小的透视效果，示例代码如下：\n@Entry\n@Preview\n@Component\nstruct zIndexTest {\n  build() {\n    Column() {\n      Stack() {\n        Column()\n          .backgroundColor(\"rgb(213, 213, 213)\")\n          .width('600px')\n          .height('600px')\n        Column()\n          .backgroundColor(\"rgb(0, 74, 175)\")\n          .width('600px')\n          .height('600px')\n          .rotate({\n            y: 1,\n            angle: 45\n          })\n          .translate({ x: 0, y: 0, z: 66 })    // 使用translate接口并设置Z向移动，实现3D变换中的近大远小透视效果\n      }.margin({ top: 80 })\n    }\n    .width('100%')\n    .height('100%')\n  }\n}",
+    "title": "Fixes incorrect behavior where the zIndex API affected the perspective effect of a component during 3D transforms.",
+    "reason": "The zIndex API was coupled with translateZ in 3D transformation scenarios, causing changes to zIndex to affect the perspective effect during 3D transformations.",
+    "advice": "If you still need to achieve the perspective effect (near objects appearing larger and far objects smaller) as before the change, you can use the translate API and set a z-axis translation to achieve this perspective effect. Sample code is as follows:\n@Entry\n@Preview\n@Component\nstruct zIndexTest {\n  build() {\n    Column() {\n      Stack() {\n        Column()\n          .backgroundColor(\"rgb(213, 213, 213)\")\n          .width('600px')\n          .height('600px')\n        Column()\n          .backgroundColor(\"rgb(0, 74, 175)\")\n          .width('600px')\n          .height('600px')\n          .rotate({\n            y: 1,\n            angle: 45\n          })\n          .translate({ x: 0, y: 0, z: 66 })    // Use the translate API with Z-axis translation to achieve the perspective effect in 3D transformations\n      }.margin({ top: 80 })\n    }\n    .width('100%')\n    .height('100%')\n  }\n}",
     "API information": [
       {
         "API": "zIndex",
-        "before": "开发者在3D变换中使用zIndex接口，zIndex接口的数值会影响近大远小的透视效果。",
-        "after": "开发者在3D变换中使用zIndex接口，zIndex接口的数值不会影响近大远小的透视效果。",
+        "before": "When developers use the zIndex API in 3D transformations, the value of the zIndex API affects the perspective effect (objects closer appearing larger and farther smaller).",
+        "after": "When developers use the zIndex API in 3D transformations, the value of the zIndex API does not affect the perspective effect (objects closer appearing larger and farther smaller).",
         "API level": "7"
       }
     ],
     "kit": "ArkUI",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#修复zIndex接口会影响组件在3D变换中的透视效果的错误行为"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#%E4%BF%AE%E5%A4%8DzIndex%E6%8E%A5%E5%8F%A3%E4%BC%9A%E5%BD%B1%E5%93%8D%E7%BB%84%E4%BB%B6%E5%9C%A83D%E5%8F%98%E6%8D%A2%E4%B8%AD%E7%9A%84%E9%80%8F%E8%A7%86%E6%95%88%E6%9E%9C%E7%9A%84%E9%94%99%E8%AF%AF%E8%A1%8C%E4%B8%BA"
   },
   {
-    "title": "屏幕Display对象rotation和orientation属性变更",
-    "reason": "手机、平板等不同设备，电子器件贴片方向具有差异，传感器自然方向与屏幕的物理方向具有偏差，导致平板上屏幕Display对象中的rotation和orientation的变化方向和手机不统一，给用户带来困扰，需要针对设备类型做特殊处理，影响使用。",
-    "advice": "平板上监听横竖屏状态变更：业务方通过display.on('change')监听屏幕属性变化，从Display对象获取的rotation、orientation值。业务方如果在平板上判断rotation、orientation是否为某个横竖屏状态再处理相应业务，需要注意该值的变更。以充电口朝下方向（此时rotation为0）为准，顺时针旋转0、90、180、270度，平板设备上对应的rotation和orientation对照表如下所示：",
+    "title": "Changes to the rotation and orientation properties of the screen Display object",
+    "reason": "On different devices such as phones and tablets, electronic components are mounted with different orientations, causing a discrepancy between the sensor's natural orientation and the physical orientation of the screen. Consequently, the change directions of rotation and orientation in the screen Display object on tablets are inconsistent with those on phones, causing confusion for users and requiring device-type-specific handling, which impacts usability.",
+    "advice": "Listening for portrait/landscape orientation changes on tablets: Business logic listens for screen property changes via display.on('change') and obtains the rotation and orientation values from the Display object. If business logic on a tablet checks whether rotation or orientation matches a specific portrait/landscape state before handling operations, note the changes to these values. Using the charging port facing downward as the reference (where rotation is 0) and rotating clockwise by 0, 90, 180, and 270 degrees, the corresponding mapping table of rotation and orientation on tablet devices is as follows:",
     "API information": [
       {
         "API": "rotation",
-        "before": "变更后平板上获取屏幕的横竖屏状态时，方向会与更改前不同，与手机保持一致。",
-        "after": "变更后平板上获取屏幕的横竖屏状态时，方向会与更改前不同，与手机保持一致。",
+        "before": "After the change, when obtaining the screen's portrait/landscape orientation on tablets, the orientation differs from before the change and remains consistent with that on phones.",
+        "after": "After the change, when obtaining the screen's portrait/landscape orientation on tablets, the orientation differs from before the change and remains consistent with that on phones.",
         "API level": "7"
       },
       {
         "API": "orientation",
-        "before": "变更后平板上获取屏幕的横竖屏状态时，方向会与更改前不同，与手机保持一致。",
-        "after": "变更后平板上获取屏幕的横竖屏状态时，方向会与更改前不同，与手机保持一致。",
+        "before": "After the change, when obtaining the screen's portrait/landscape orientation on tablets, the orientation differs from before the change and remains consistent with that on phones.",
+        "after": "After the change, when obtaining the screen's portrait/landscape orientation on tablets, the orientation differs from before the change and remains consistent with that on phones.",
         "API level": "7"
       }
     ],
     "kit": "ArkUI",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#屏幕Display对象rotation和orientation属性变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#%E5%B1%8F%E5%B9%95Display%E5%AF%B9%E8%B1%A1rotation%E5%92%8Corientation%E5%B1%9E%E6%80%A7%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "@ohos.arkui.uiExtension中uiExtension命名空间下新增properties必选属性",
-    "reason": "EmbeddedComponent所在的应用窗口移动的场景下，无法获取该组件的大小和位置信息，不满足开发者业务诉求。",
-    "advice": "升级到API14后，如果应用在自己的业务中实现WindowProxy这个Interface，则需要在自定义的实现中新增必选属性properties。",
+    "title": "Added mandatory attribute properties under the uiExtension namespace in @ohos.arkui.uiExtension",
+    "reason": "When the application window hosting EmbeddedComponent moves, the size and position of the component cannot be obtained, failing to meet developer business requirements.",
+    "advice": "After upgrading to API 14, if the application implements the WindowProxy interface in its own business logic, the required property properties must be added to the custom implementation.",
     "API information": [
       {
         "API": "WindowProxy.properties",
-        "before": "uiExtension命名空间下的WindowProxy无必选属性properties。",
-        "after": "uiExtension命名空间下的WindowProxy有必选属性properties。",
+        "before": "WindowProxy under the uiExtension namespace does not have the mandatory property properties.",
+        "after": "WindowProxy under the uiExtension namespace has the mandatory property properties.",
         "API level": "14"
       }
     ],
     "kit": "ArkUI",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#@ohos.arkui.uiExtension中uiExtension命名空间下新增properties必选属性"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#@ohos.arkui.uiExtension%E4%B8%ADuiExtension%E5%91%BD%E5%90%8D%E7%A9%BA%E9%97%B4%E4%B8%8B%E6%96%B0%E5%A2%9Eproperties%E5%BF%85%E9%80%89%E5%B1%9E%E6%80%A7"
   },
   {
-    "title": "Navigation的menus接口、NavDestination的title和menus接口支持Resource类型资源",
-    "reason": "基础能力增强，Navigationd的menus接口、NavDestination的title和menus接口支持Resource类型资源。",
-    "advice": "// navigation.ets\n// 使用resource类型资源赋值给Navigation/NavDestination的title及menu接口\nNavigation() {\n    // xxx\n}\n// $r('app.string.MyTestNavigationTitle')需要替换为开发者所需的资源文件\n.title($r('app.string.MyTestNavigationTitle'))  // 可直接将resource类型资源传递给title接口\n// menus内的item设置可直接支持resource类型资源\n.menus([\n  {\n    // $r(\"app.string.MyTestMenuValue1\")和$r(\"app.media.1\")需要替换为开发者所需的资源文件\n    value: $r(\"app.string.MyTestMenuValue1\"),\n    icon: $r(\"app.media.1\")\n  },\n  {\n    // $r(\"app.string.MyTestMenuValue2\")和$r(\"app.media.2\")需要替换为开发者所需的资源文件\n    value: $r(\"app.string.MyTestMenuValue2\"),\n    icon: $r(\"app.media.2\")\n  },\n  {\n    // $r(\"app.string.MyTestMenuValue3\")和$r(\"app.media.3\")需要替换为开发者所需的资源文件\n    value: $r(\"app.string.MyTestMenuValue3\"),\n    icon: $r(\"app.media.3\")\n  }\n])\n\n// navDestination.ets\n// Navigation及NavDestination的CommonTitle类型，支持设置resource资源\n// 需要替换为开发者所需的资源文件\n@State commonTitle: NavDestinationCommonTitle = { main: $r('app.string.MyTestNavigationTitle'), sub: $r('app.string.MyTestNavigationTitle')}\nNavDestination() {\n    // xxx\n}\n.menus([\n  {\n    // $r(\"app.string.MyTestMenuValue1\")和$r(\"app.media.4\")需要替换为开发者所需的资源文件\n    value: $r(\"app.string.MyTestMenuValue1\"),\n    icon: $r(\"app.media.4\")\n  },\n  {\n    // $r(\"app.string.MyTestMenuValue2\")和$r(\"app.media.5\")需要替换为开发者所需的资源文件\n    value: $r(\"app.string.MyTestMenuValue2\"),\n    icon: $r(\"app.media.5\")\n  },\n  {\n    // $r(\"app.string.MyTestMenuValue3\")和$r(\"app.media.6\")需要替换为开发者所需的资源文件\n    value: $r(\"app.string.MyTestMenuValue3\"),\n    icon: $r(\"app.media.6\")\n  }\n])\n.title(this.commonTitle)",
+    "title": "The menus API of Navigation and the title and menus APIs of NavDestination support Resource-type resources",
+    "reason": "Enhanced basic capabilities: Navigation's menus API and NavDestination's title and menus APIs now support Resource type resources.",
+    "advice": "// navigation.ets\n// Assign resource-type values to the title and menu APIs of Navigation/NavDestination\nNavigation() {\n    // xxx\n}\n// $r('app.string.MyTestNavigationTitle') needs to be replaced with the resource file required by the developer\n.title($r('app.string.MyTestNavigationTitle'))  // Resource-type values can be passed directly to the title API\n// Item settings in menus directly support resource-type values\n.menus([\n  {\n    // $r(\"app.string.MyTestMenuValue1\") and $r(\"app.media.1\") need to be replaced with the resource files required by the developer\n    value: $r(\"app.string.MyTestMenuValue1\"),\n    icon: $r(\"app.media.1\")\n  },\n  {\n    // $r(\"app.string.MyTestMenuValue2\") and $r(\"app.media.2\") need to be replaced with the resource files required by the developer\n    value: $r(\"app.string.MyTestMenuValue2\"),\n    icon: $r(\"app.media.2\")\n  },\n  {\n    // $r(\"app.string.MyTestMenuValue3\") and $r(\"app.media.3\") need to be replaced with the resource files required by the developer\n    value: $r(\"app.string.MyTestMenuValue3\"),\n    icon: $r(\"app.media.3\")\n  }\n])\n\n// navDestination.ets\n// CommonTitle type of Navigation and NavDestination supports setting resource values\n// Needs to be replaced with the resource file required by the developer\n@State commonTitle: NavDestinationCommonTitle = { main: $r('app.string.MyTestNavigationTitle'), sub: $r('app.string.MyTestNavigationTitle')}\nNavDestination() {\n    // xxx\n}\n.menus([\n  {\n    // $r(\"app.string.MyTestMenuValue1\") and $r(\"app.media.4\") need to be replaced with the resource files required by the developer\n    value: $r(\"app.string.MyTestMenuValue1\"),\n    icon: $r(\"app.media.4\")\n  },\n  {\n    // $r(\"app.string.MyTestMenuValue2\") and $r(\"app.media.5\") need to be replaced with the resource files required by the developer\n    value: $r(\"app.string.MyTestMenuValue2\"),\n    icon: $r(\"app.media.5\")\n  },\n  {\n    // $r(\"app.string.MyTestMenuValue3\") and $r(\"app.media.6\") need to be replaced with the resource files required by the developer\n    value: $r(\"app.string.MyTestMenuValue3\"),\n    icon: $r(\"app.media.6\")\n  }\n])\n.title(this.commonTitle)",
     "API information": [
       {
         "API": "Navigation.menus()",
-        "before": "NavigationMenuItem变量类型为string",
-        "after": "NavigationMenuItem变量类型变更为 string | Resource",
+        "before": "The variable type in NavigationMenuItem is string",
+        "after": "The variable type in NavigationMenuItem is changed to string | Resource",
         "API level": "9"
       },
       {
         "API": "NavDestination.title()",
-        "before": "不支持Resource类型资源",
-        "after": "支持Resource类型资源",
+        "before": "Resource-type assets are not supported",
+        "after": "Supports Resource-type resources",
         "API level": "9"
       },
       {
         "API": "NavDestination.menus()",
-        "before": "NavigationMenuItem变量类型为string",
-        "after": "NavigationMenuItem变量类型变更为 string | Resource",
+        "before": "The variable type in NavigationMenuItem is string",
+        "after": "The variable type in NavigationMenuItem is changed to string | Resource",
         "API level": "9"
       }
     ],
     "kit": "ArkUI",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#Navigation的menus接口、NavDestination的title和menus接口支持Resource类型资源"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#Navigation%E7%9A%84menus%E6%8E%A5%E5%8F%A3%E3%80%81NavDestination%E7%9A%84title%E5%92%8Cmenus%E6%8E%A5%E5%8F%A3%E6%94%AF%E6%8C%81Resource%E7%B1%BB%E5%9E%8B%E8%B5%84%E6%BA%90"
   },
   {
-    "title": "setWindowLayoutFullScreen、setImmersiveModeEnabledState接口在PC/2in1设备的自由多窗模式上禁用",
-    "reason": "因为phone设备上的沉浸式是应用布局全屏且窗口与系统状态栏与导航条交叠，而PC/2in1设备上的沉浸式是应用布局全屏且隐藏系统状态栏和Dock栏，行为与phone设备不一致。所以在PC/2in1设备的自由多窗模式上禁用setWindowLayoutFullScreen、setImmersiveModeEnabledState接口，只能调用maximize接口设置进入/退出沉浸式，在进入最大化时通过maximize接口的入参控制状态栏和Dock栏的隐藏/显示状态。",
-    "advice": "PC/2in1设备的自由多窗模式上需要调用maximize接口实现窗口沉浸式状态设置。\n\n当调用setWindowLayoutFullScreen接口时，建议同时调用setWindowLayoutFullScreen和maximize接口。\n\n当调用setImmersiveModeEnabledState接口时，建议同时调用setImmersiveModeEnabledState和maximize接口。\n\n示例：\n\n// EntryAbility.ets\nimport { BusinessError } from '@kit.BasicServicesKit';\n\nexport default class EntryAbility extends UIAbility {\n  // ...\n  onWindowStageCreate(windowStage: window.WindowStage): void {\n    console.info('onWindowStageCreate');\n    let windowClass: window.Window | undefined = undefined;\n    windowStage.getMainWindow((err: BusinessError, data) => {\n      const errCode: number = err.code;\n      if (errCode) {\n        console.error(`Failed to obtain the main window. Cause code: ${err.code}, message: ${err.message}`);\n        return;\n      }\n      windowClass = data;\n      let isLayoutFullScreen = true;\n      try {\n        let promise = windowClass.setWindowLayoutFullScreen(isLayoutFullScreen);\n        promise.then(() => {\n          console.info('Succeeded in setting the window layout to full-screen mode.');\n        }).catch((err: BusinessError) => {\n          console.error(`Failed to set the window layout to full-screen mode. Cause code: ${err.code}, message: ${err.message}`);\n        });\n      } catch (exception) {\n        console.error(`Failed to set the window layout to full-screen mode. Cause code: ${exception.code}, message: ${exception.message}`);\n      }\n\n      try {\n        let promise = windowClass.maximize(window.MaximizePresentation.ENTER_IMMERSIVE);\n        promise.then(() => {\n          console.info('Succeeded in maximizing the window.');\n        }).catch((err: BusinessError) => {\n          console.error(`Failed to maximize the window. Cause code: ${err.code}, message: ${err.message}`);\n        });\n      } catch (exception) {\n        console.error(`Failed to maximize the window. Cause code: ${exception.code}, message: ${exception.message}`);\n      }\n    });\n  }\n}\n\n// EntryAbility.ets\nimport { BusinessError } from '@kit.BasicServicesKit';\n\nexport default class EntryAbility extends UIAbility {\n  // ...\n  onWindowStageCreate(windowStage: window.WindowStage): void {\n    console.info('onWindowStageCreate');\n    let windowClass: window.Window | undefined = undefined;\n    windowStage.getMainWindow((err: BusinessError, data) => {\n      const errCode: number = err.code;\n      if (errCode) {\n        console.error(`Failed to obtain the main window. Cause code: ${err.code}, message: ${err.message}`);\n        return;\n      }\n      windowClass = data;\n      try {\n        let enabled = true;\n        windowClass.setImmersiveModeEnabledState(enabled);\n      } catch (exception) {\n        console.error(`Failed to set the window immersive mode enabled status. Cause code: ${exception.code}, message: ${exception.message}`);\n      }\n\n      try {\n        let promise = windowClass.maximize(window.MaximizePresentation.ENTER_IMMERSIVE);\n        promise.then(() => {\n          console.info('Succeeded in maximizing the window.');\n        }).catch((err: BusinessError) => {\n          console.error(`Failed to maximize the window. Cause code: ${err.code}, message: ${err.message}`);\n        });\n      } catch (exception) {\n        console.error(`Failed to maximize the window. Cause code: ${exception.code}, message: ${exception.message}`);\n      }\n    });\n  }\n}",
+    "title": "The setWindowLayoutFullScreen and setImmersiveModeEnabledState APIs are disabled in freeform multi-window mode on PC/2in1 devices",
+    "reason": "Because immersive mode on phone devices means full-screen app layout with the window overlapping the system status bar and navigation bar, whereas immersive mode on PC/2in1 devices means full-screen app layout with the system status bar and Dock hidden, the behavior is inconsistent with phone devices. Therefore, in freeform multi-window mode on PC/2in1 devices, the setWindowLayoutFullScreen and setImmersiveModeEnabledState APIs are disabled; only the maximize API can be called to enter/exit immersive mode, and when entering maximized mode, the hidden/shown state of the status bar and Dock is controlled through the input parameters of the maximize API.",
+    "advice": "In free multi-window mode on PC/2in1 devices, you need to call the maximize API to set the window to immersive mode.\n\nWhen calling the setWindowLayoutFullScreen API, it is recommended to call both setWindowLayoutFullScreen and maximize.\n\nWhen calling the setImmersiveModeEnabledState API, it is recommended to call both setImmersiveModeEnabledState and maximize.\n\nExample:\n\n// EntryAbility.ets\nimport { BusinessError } from '@kit.BasicServicesKit';\n\nexport default class EntryAbility extends UIAbility {\n  // ...\n  onWindowStageCreate(windowStage: window.WindowStage): void {\n    console.info('onWindowStageCreate');\n    let windowClass: window.Window | undefined = undefined;\n    windowStage.getMainWindow((err: BusinessError, data) => {\n      const errCode: number = err.code;\n      if (errCode) {\n        console.error(`Failed to obtain the main window. Cause code: ${err.code}, message: ${err.message}`);\n        return;\n      }\n      windowClass = data;\n      let isLayoutFullScreen = true;\n      try {\n        let promise = windowClass.setWindowLayoutFullScreen(isLayoutFullScreen);\n        promise.then(() => {\n          console.info('Succeeded in setting the window layout to full-screen mode.');\n        }).catch((err: BusinessError) => {\n          console.error(`Failed to set the window layout to full-screen mode. Cause code: ${err.code}, message: ${err.message}`);\n        });\n      } catch (exception) {\n        console.error(`Failed to set the window layout to full-screen mode. Cause code: ${exception.code}, message: ${exception.message}`);\n      }\n\n      try {\n        let promise = windowClass.maximize(window.MaximizePresentation.ENTER_IMMERSIVE);\n        promise.then(() => {\n          console.info('Succeeded in maximizing the window.');\n        }).catch((err: BusinessError) => {\n          console.error(`Failed to maximize the window. Cause code: ${err.code}, message: ${err.message}`);\n        });\n      } catch (exception) {\n        console.error(`Failed to maximize the window. Cause code: ${exception.code}, message: ${exception.message}`);\n      }\n    });\n  }\n}\n\n// EntryAbility.ets\nimport { BusinessError } from '@kit.BasicServicesKit';\n\nexport default class EntryAbility extends UIAbility {\n  // ...\n  onWindowStageCreate(windowStage: window.WindowStage): void {\n    console.info('onWindowStageCreate');\n    let windowClass: window.Window | undefined = undefined;\n    windowStage.getMainWindow((err: BusinessError, data) => {\n      const errCode: number = err.code;\n      if (errCode) {\n        console.error(`Failed to obtain the main window. Cause code: ${err.code}, message: ${err.message}`);\n        return;\n      }\n      windowClass = data;\n      try {\n        let enabled = true;\n        windowClass.setImmersiveModeEnabledState(enabled);\n      } catch (exception) {\n        console.error(`Failed to set the window immersive mode enabled status. Cause code: ${exception.code}, message: ${exception.message}`);\n      }\n\n      try {\n        let promise = windowClass.maximize(window.MaximizePresentation.ENTER_IMMERSIVE);\n        promise.then(() => {\n          console.info('Succeeded in maximizing the window.');\n        }).catch((err: BusinessError) => {\n          console.error(`Failed to maximize the window. Cause code: ${err.code}, message: ${err.message}`);\n        });\n      } catch (exception) {\n        console.error(`Failed to maximize the window. Cause code: ${exception.code}, message: ${exception.message}`);\n      }\n    });\n  }\n}",
     "API information": [
       {
         "API": "setWindowLayoutFullScreen(isLayoutFullScreen)",
-        "before": "PC/2in1设备的自由多窗模式上调用setWindowLayoutFullScreen、setImmersiveModeEnabledState接口，窗口进入/退出沉浸式。",
-        "after": "PC/2in1设备的自由多窗模式上调用setWindowLayoutFullScreen、setImmersiveModeEnabledState接口不生效。",
+        "before": "Calling the setWindowLayoutFullScreen and setImmersiveModeEnabledState APIs in free multi-window mode on PC/2in1 devices causes the window to enter or exit immersive mode.",
+        "after": "Calling the setWindowLayoutFullScreen and setImmersiveModeEnabledState APIs in free multi-window mode on PC/2in1 devices does not take effect.",
         "API level": "9"
       },
       {
         "API": "setImmersiveModeEnabledState(enabled)",
-        "before": "PC/2in1设备的自由多窗模式上调用setWindowLayoutFullScreen、setImmersiveModeEnabledState接口，窗口进入/退出沉浸式。",
-        "after": "PC/2in1设备的自由多窗模式上调用setWindowLayoutFullScreen、setImmersiveModeEnabledState接口不生效。",
+        "before": "Calling the setWindowLayoutFullScreen and setImmersiveModeEnabledState APIs in free multi-window mode on PC/2in1 devices causes the window to enter or exit immersive mode.",
+        "after": "Calling the setWindowLayoutFullScreen and setImmersiveModeEnabledState APIs in free multi-window mode on PC/2in1 devices does not take effect.",
         "API level": "12"
       }
     ],
     "kit": "ArkUI",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#setWindowLayoutFullScreen、setImmersiveModeEnabledState接口在PC/2in1设备的自由多窗模式上禁用"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#setWindowLayoutFullScreen%E3%80%81setImmersiveModeEnabledState%E6%8E%A5%E5%8F%A3%E5%9C%A8PC/2in1%E8%AE%BE%E5%A4%87%E7%9A%84%E8%87%AA%E7%94%B1%E5%A4%9A%E7%AA%97%E6%A8%A1%E5%BC%8F%E4%B8%8A%E7%A6%81%E7%94%A8"
   },
   {
-    "title": "setWindowBrightness在PC/2in1设备的行为变更",
-    "reason": "PC/2in1设备下，在视频播放页面，通过快捷键调节屏幕亮度不生效，原因是快捷键调节系统亮度，而在视频播放页面屏幕亮度跟随窗口亮度值。",
-    "advice": "默认行为变更，无需适配。",
+    "title": "Behavior changes for setWindowBrightness on PC/2in1 devices",
+    "reason": "On PC/2in1 devices, adjusting screen brightness via shortcut keys on a video playback page does not take effect because shortcut keys adjust system brightness while screen brightness on the video playback page follows the window brightness value.",
+    "advice": "Default behavior change; no adaptation required.",
     "API information": [
       {
         "API": "setWindowBrightness",
-        "before": "PC/2in1设备下，窗口设置屏幕亮度生效时，控制中心和快捷键不可以调整系统屏幕亮度，窗口恢复默认系统亮度之后，控制中心和快捷键可以调整屏幕亮度。",
-        "after": "PC/2in1设备下，窗口设置屏幕亮度生效时，控制中心和快捷键也可以调整系统屏幕亮度。",
+        "before": "On PC/2in1 devices, while window-specific screen brightness is in effect, Control Center and shortcut keys cannot adjust system screen brightness; after the window restores default system brightness, Control Center and shortcut keys can adjust screen brightness.",
+        "after": "On PC/2in1 devices, even while window-specific screen brightness is in effect, Control Center and shortcut keys can still adjust system screen brightness.",
         "API level": "9"
       }
     ],
     "kit": "ArkUI",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#setWindowBrightness在PC/2in1设备的行为变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#setWindowBrightness%E5%9C%A8PC/2in1%E8%AE%BE%E5%A4%87%E7%9A%84%E8%A1%8C%E4%B8%BA%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "setAppAccess错误码变更",
-    "reason": "为防止资源浪费，禁止应用无限制地通过调用该接口授予三方应用权限，当授权应用数量超过1024个时，返回新增的错误码（12400005）。",
-    "advice": "调用setAppAccess接口新增12400005错误码,示例如下:\nimport { BusinessError } from '@ohos.base';\nimport account_appAccount from '@ohos.account.appAccount';\n\nlet appAccountManager: account_appAccount.AppAccountManager = account_appAccount.createAppAccountManager();\n\ntry {\n  appAccountManager.setAppAccess('ZhangSan', 'com.example.accountjsdemo', true, (err: BusinessError) => {\n    if (err.code === 12400005) {\n      //处理授权应用数量超过上限异常，比如对之前已授权的应用取消授权\n    } else if (err) {\n      console.log('setAppAccess failed: ' + JSON.stringify(err));\n    } else {\n      console.log('setAppAccess successfully');\n    }\n  });\n} catch (err) {\n  console.log('setAppAccess exception: ' + JSON.stringify(err));\n}",
+    "title": "Error code changes for setAppAccess",
+    "reason": "To prevent resource waste, applications are prohibited from granting permissions to third-party applications without limit by calling this API; when the number of authorized applications exceeds 1024, the newly added error code (12400005) is returned.",
+    "advice": "Calling the setAppAccess API adds error code 12400005. An example is as follows:\nimport { BusinessError } from '@ohos.base';\nimport account_appAccount from '@ohos.account.appAccount';\n\nlet appAccountManager: account_appAccount.AppAccountManager = account_appAccount.createAppAccountManager();\n\ntry {\n  appAccountManager.setAppAccess('ZhangSan', 'com.example.accountjsdemo', true, (err: BusinessError) => {\n    if (err.code === 12400005) {\n      // Handle the exception where the number of authorized apps exceeds the upper limit, e.g., revoke authorization from previously authorized apps\n    } else if (err) {\n      console.log('setAppAccess failed: ' + JSON.stringify(err));\n    } else {\n      console.log('setAppAccess successfully');\n    }\n  });\n} catch (err) {\n  console.log('setAppAccess exception: ' + JSON.stringify(err));\n}",
     "API information": [
       {
         "API": "setAppAccess(name: string, bundleName: string, isAccessible: boolean, callback: AsyncCallback<void>): void",
-        "before": "setAppAccess传入的第三方应用包名未安装时，返回错误码12400001提示应用未找到。",
-        "after": "setAppAccess传入的第三方应用包名未安装时，当已授权的应用列表未超过限制数量时返回成功，当已授权的应用列表超过了限制数量，返回错误码12400005提示授权应用数量超过了上限。",
+        "before": "When a third-party application bundle name passed to setAppAccess is not installed, error code 12400001 is returned indicating that the application is not found.",
+        "after": "When a third-party application bundle name passed to setAppAccess is not installed, success is returned if the authorized application list does not exceed the limit; if the authorized application list exceeds the limit, error code 12400005 is returned indicating that the number of authorized applications exceeds the upper limit.",
         "API level": "9"
       },
       {
         "API": "setAppAccess(name: string, bundleName: string, isAccessible: boolean): Promise<void>",
-        "before": "setAppAccess传入的第三方应用包名未安装时，返回错误码12400001提示应用未找到。",
-        "after": "setAppAccess传入的第三方应用包名未安装时，当已授权的应用列表未超过限制数量时返回成功，当已授权的应用列表超过了限制数量，返回错误码12400005提示授权应用数量超过了上限。",
+        "before": "When a third-party application bundle name passed to setAppAccess is not installed, error code 12400001 is returned indicating that the application is not found.",
+        "after": "When a third-party application bundle name passed to setAppAccess is not installed, success is returned if the authorized application list does not exceed the limit; if the authorized application list exceeds the limit, error code 12400005 is returned indicating that the number of authorized applications exceeds the upper limit.",
         "API level": "9"
       }
     ],
     "kit": "Basic Service Kit",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#setAppAccess错误码变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#setAppAccess%E9%94%99%E8%AF%AF%E7%A0%81%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "kit.CallKit.d.ts文件废弃，替换为kit.CallServiceKit.d.ts文件访问级别",
-    "reason": "命名优化",
-    "advice": "以导入voipCall为例，导入voipCall时，需要使用新的kit文件，其他代码不需要修改：变更前：import { voipCall } from '@kit.CallKit';变更后：import { voipCall } from '@kit.CallServiceKit';",
+    "title": "Deprecation of kit.CallKit.d.ts and replacement with kit.CallServiceKit.d.ts access level",
+    "reason": "Naming optimization",
+    "advice": "Taking importing voipCall as an example, a new kit file must be used when importing voipCall, while other code requires no changes: Before: import { voipCall } from '@kit.CallKit'; After: import { voipCall } from '@kit.CallServiceKit';",
     "API information": [
       {
         "API": "kit.CallKit.d.ts",
-        "before": "应用导入依赖时，强烈建议使用更名后的kit，即kit.CallServiceKit.d.ts。如继续使用kit.CallKit.d.ts，可能会在后续版本出现错误。",
-        "after": "应用导入依赖时，强烈建议使用更名后的kit，即kit.CallServiceKit.d.ts。如继续使用kit.CallKit.d.ts，可能会在后续版本出现错误。",
+        "before": "When importing dependencies in an application, it is strongly recommended to use the renamed kit, namely kit.CallServiceKit.d.ts. Continuing to use kit.CallKit.d.ts may cause errors in future versions.",
+        "after": "When importing dependencies in an application, it is strongly recommended to use the renamed kit, namely kit.CallServiceKit.d.ts. Continuing to use kit.CallKit.d.ts may cause errors in future versions.",
         "API level": "4.1.0(11)"
       },
       {
         "API": "kit.CallServiceKit.d.ts",
-        "before": "应用导入依赖时，强烈建议使用更名后的kit，即kit.CallServiceKit.d.ts。如继续使用kit.CallKit.d.ts，可能会在后续版本出现错误。",
-        "after": "应用导入依赖时，强烈建议使用更名后的kit，即kit.CallServiceKit.d.ts。如继续使用kit.CallKit.d.ts，可能会在后续版本出现错误。",
+        "before": "When importing dependencies in an application, it is strongly recommended to use the renamed kit, namely kit.CallServiceKit.d.ts. Continuing to use kit.CallKit.d.ts may cause errors in future versions.",
+        "after": "When importing dependencies in an application, it is strongly recommended to use the renamed kit, namely kit.CallServiceKit.d.ts. Continuing to use kit.CallKit.d.ts may cause errors in future versions.",
         "API level": "4.1.0(11)"
       }
     ],
     "kit": "Call Service Kit",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#kit.CallKit.d.ts文件废弃，替换为kit.CallServiceKit.d.ts文件访问级别"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#kit.CallKit.d.ts%E6%96%87%E4%BB%B6%E5%BA%9F%E5%BC%83%EF%BC%8C%E6%9B%BF%E6%8D%A2%E4%B8%BAkit.CallServiceKit.d.ts%E6%96%87%E4%BB%B6%E8%AE%BF%E9%97%AE%E7%BA%A7%E5%88%AB"
   },
   {
-    "title": "持久化权限激活接口实现从sandbox_manager模块切换到UPMS模块",
-    "reason": "sandbox_manager权限清理存在时序问题，需要在临时授权中添加时间戳，所有的临时授权调节到UPMS统一添加时间戳处理。",
-    "advice": "开发者在使用时无需重新适配，接口内部处理流程更新。\n\n如果开发者在应用退出阶段调用了激活接口：\n\n变更前：会激活成功。\n\n变更后：返回13900001错误码，提示不允许操作。\n\n由于该阶段的激活属于无效操作，因此建议开发者删除此阶段的激活操作或者忽略此阶段的激活失败。",
+    "title": "Switched the implementation of the persistent permission activation API from the sandbox_manager module to the UPMS module",
+    "reason": "Permission cleanup in sandbox_manager has timing issues; timestamps need to be added to temporary authorizations, and all temporary authorizations are routed to UPMS for unified timestamp handling.",
+    "advice": "Developers do not need to re-adapt when using this API, as its internal processing flow has been updated.\n\nIf developers call the activation API during the application exit phase:\n\nBefore change: Activation succeeded.\n\nAfter change: Error code 13900001 is returned, indicating that the operation is not permitted.\n\nSince activation during this phase is an invalid operation, developers are advised to remove the activation call in this phase or ignore the activation failure.",
     "API information": [
       {
         "API": "ohos.fileshare.activatePermission",
-        "before": "fileShare.activatePermission和OH_FileShare_ActivatePermission激活接口调用sandbox_manager接口能力实现激活功能，应用退出阶段可以进行激活持久化权限。",
-        "after": "fileShare.activatePermission和OH_FileShare_ActivatePermission激活接口调用UPMS接口能力实现激活功能，且在应用退出阶段不能进行持久化权限激活操作（退出阶段激活的权限在退出之后也会进行权限回收，这个阶段的激活操作实际没有意义）。",
+        "before": "The activation APIs fileShare.activatePermission and OH_FileShare_ActivatePermission invoke sandbox_manager API capabilities to implement activation, allowing persistent permissions to be activated during the application exit phase.",
+        "after": "The activation APIs fileShare.activatePermission and OH_FileShare_ActivatePermission invoke UPMS API capabilities to implement activation, and persistent permission activation cannot be performed during the application exit phase (permissions activated during the exit phase will still be revoked after exit, making activation at this stage meaningless).",
         "API level": "11"
       },
       {
         "API": "OH_FileShare_ActivatePermission",
-        "before": "fileShare.activatePermission和OH_FileShare_ActivatePermission激活接口调用sandbox_manager接口能力实现激活功能，应用退出阶段可以进行激活持久化权限。",
-        "after": "fileShare.activatePermission和OH_FileShare_ActivatePermission激活接口调用UPMS接口能力实现激活功能，且在应用退出阶段不能进行持久化权限激活操作（退出阶段激活的权限在退出之后也会进行权限回收，这个阶段的激活操作实际没有意义）。",
+        "before": "The activation APIs fileShare.activatePermission and OH_FileShare_ActivatePermission invoke sandbox_manager API capabilities to implement activation, allowing persistent permissions to be activated during the application exit phase.",
+        "after": "The activation APIs fileShare.activatePermission and OH_FileShare_ActivatePermission invoke UPMS API capabilities to implement activation, and persistent permission activation cannot be performed during the application exit phase (permissions activated during the exit phase will still be revoked after exit, making activation at this stage meaningless).",
         "API level": "11"
       }
     ],
     "kit": "Core File Kit",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#持久化权限激活接口实现从sandbox_manager模块切换到UPMS模块"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#%E6%8C%81%E4%B9%85%E5%8C%96%E6%9D%83%E9%99%90%E6%BF%80%E6%B4%BB%E6%8E%A5%E5%8F%A3%E5%AE%9E%E7%8E%B0%E4%BB%8Esandbox_manager%E6%A8%A1%E5%9D%97%E5%88%87%E6%8D%A2%E5%88%B0UPMS%E6%A8%A1%E5%9D%97"
   },
   {
-    "title": "@hms.ai.vision.objectDetection.d.ts和@hms.ai.vision.skeletonDetection.d.ts方法文件变更",
-    "reason": "错误信息表述有误。",
-    "advice": "无需特殊适配，实现未进行变更，不影响开发者实际对涉及接口的使用。",
+    "title": "Changes to method files @hms.ai.vision.objectDetection.d.ts and @hms.ai.vision.skeletonDetection.d.ts",
+    "reason": "The error message wording is inaccurate.",
+    "advice": "No special adaptation is required. The implementation has not changed and does not affect developers' actual use of the involved APIs.",
     "API information": [
       {
         "API": "static create(): Promise<ObjectDetector>",
-        "before": "在多目标识别与骨骼点检测SDK中，错误码1011000001和1011000002错误信息写反。* @throws { BusinessError } 1011000001 - The service is abnormal.* @throws { BusinessError } 1011000002 - Failed to run, please try again.",
-        "after": "错误码1011000001和1011000002错误信息与实际实现以及资料保持一致。* @throws { BusinessError } 1011000001 - Failed to run, please try again.* @throws { BusinessError } 1011000002 - The service is abnormal.",
+        "before": "In the multi-object recognition and skeleton keypoint detection SDK, the error messages for error codes 1011000001 and 1011000002 are swapped. * @throws { BusinessError } 1011000001 - The service is abnormal.* @throws { BusinessError } 1011000002 - Failed to run, please try again.",
+        "after": "Error messages for error codes 1011000001 and 1011000002 are aligned with the actual implementation and documentation.* @throws { BusinessError } 1011000001 - Failed to run, please try again.* @throws { BusinessError } 1011000002 - The service is abnormal.",
         "API level": "5.0.0(12)"
       },
       {
         "API": "process(request: visionBase.Request): Promise<ObjectDetectionResponse>",
-        "before": "在多目标识别与骨骼点检测SDK中，错误码1011000001和1011000002错误信息写反。* @throws { BusinessError } 1011000001 - The service is abnormal.* @throws { BusinessError } 1011000002 - Failed to run, please try again.",
-        "after": "错误码1011000001和1011000002错误信息与实际实现以及资料保持一致。* @throws { BusinessError } 1011000001 - Failed to run, please try again.* @throws { BusinessError } 1011000002 - The service is abnormal.",
+        "before": "In the multi-object recognition and skeleton keypoint detection SDK, the error messages for error codes 1011000001 and 1011000002 are swapped. * @throws { BusinessError } 1011000001 - The service is abnormal.* @throws { BusinessError } 1011000002 - Failed to run, please try again.",
+        "after": "Error messages for error codes 1011000001 and 1011000002 are aligned with the actual implementation and documentation.* @throws { BusinessError } 1011000001 - Failed to run, please try again.* @throws { BusinessError } 1011000002 - The service is abnormal.",
         "API level": "5.0.0(12)"
       },
       {
         "API": "static create(): Promise<SkeletonDetector>",
-        "before": "在多目标识别与骨骼点检测SDK中，错误码1011000001和1011000002错误信息写反。* @throws { BusinessError } 1011000001 - The service is abnormal.* @throws { BusinessError } 1011000002 - Failed to run, please try again.",
-        "after": "错误码1011000001和1011000002错误信息与实际实现以及资料保持一致。* @throws { BusinessError } 1011000001 - Failed to run, please try again.* @throws { BusinessError } 1011000002 - The service is abnormal.",
+        "before": "In the multi-object recognition and skeleton keypoint detection SDK, the error messages for error codes 1011000001 and 1011000002 are swapped. * @throws { BusinessError } 1011000001 - The service is abnormal.* @throws { BusinessError } 1011000002 - Failed to run, please try again.",
+        "after": "Error messages for error codes 1011000001 and 1011000002 are aligned with the actual implementation and documentation.* @throws { BusinessError } 1011000001 - Failed to run, please try again.* @throws { BusinessError } 1011000002 - The service is abnormal.",
         "API level": "5.0.0(12)"
       },
       {
         "API": "process(request: visionBase.Request): Promise<SkeletonDetectionResponse>",
-        "before": "在多目标识别与骨骼点检测SDK中，错误码1011000001和1011000002错误信息写反。* @throws { BusinessError } 1011000001 - The service is abnormal.* @throws { BusinessError } 1011000002 - Failed to run, please try again.",
-        "after": "错误码1011000001和1011000002错误信息与实际实现以及资料保持一致。* @throws { BusinessError } 1011000001 - Failed to run, please try again.* @throws { BusinessError } 1011000002 - The service is abnormal.",
+        "before": "In the multi-object recognition and skeleton keypoint detection SDK, the error messages for error codes 1011000001 and 1011000002 are swapped. * @throws { BusinessError } 1011000001 - The service is abnormal.* @throws { BusinessError } 1011000002 - Failed to run, please try again.",
+        "after": "Error messages for error codes 1011000001 and 1011000002 are aligned with the actual implementation and documentation.* @throws { BusinessError } 1011000001 - Failed to run, please try again.* @throws { BusinessError } 1011000002 - The service is abnormal.",
         "API level": "5.0.0(12)"
       }
     ],
     "kit": "Core Vision Kit",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#@hms.ai.vision.objectDetection.d.ts和@hms.ai.vision.skeletonDetection.d.ts方法文件变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#@hms.ai.vision.objectDetection.d.ts%E5%92%8C@hms.ai.vision.skeletonDetection.d.ts%E6%96%B9%E6%B3%95%E6%96%87%E4%BB%B6%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "FormLink的router事件允许拉起Ability类型范围变更",
-    "reason": "FormLink的router事件当前未对被拉起的Ability类型进行校验，但实际此事件应只允许拉起UIAbility，针对使用router事件拉起非UIAbility的场景，需要做安全加固。",
-    "advice": "应用侧使用FormLink接口的router事件拉起Ability时，需确保拉起的目标Ability属于UIAbility。若需要拉起其他类型的Ability，建议通过其他类型的事件，例如message事件，跳转到FormExtensionAbility内处理。",
+    "title": "Change in the range of Ability types allowed to be launched by the router event of FormLink",
+    "reason": "The router event of FormLink currently does not validate the type of the Ability being launched, whereas it should only be allowed to launch a UIAbility. Security hardening is required for scenarios where the router event is used to launch a non-UIAbility.",
+    "advice": "When the application side uses the router event of the FormLink API to launch an Ability, ensure that the target Ability belongs to UIAbility. To launch other types of Abilities, it is recommended to use another event type, such as a message event, to route to FormExtensionAbility for handling.",
     "API information": [
       {
         "API": "FormLink",
-        "before": "通过FormLink接口的router事件，可以拉起所有类型的Ability。",
-        "after": "通过FormLink接口的router事件，仅允许拉起UIAbility。",
+        "before": "Through the router event of the FormLink API, all types of Abilities can be launched.",
+        "after": "Through the router event of the FormLink API, only UIAbility is allowed to be launched.",
         "API level": "9"
       }
     ],
     "kit": "Form Kit",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#FormLink的router事件允许拉起Ability类型范围变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#FormLink%E7%9A%84router%E4%BA%8B%E4%BB%B6%E5%85%81%E8%AE%B8%E6%8B%89%E8%B5%B7Ability%E7%B1%BB%E5%9E%8B%E8%8C%83%E5%9B%B4%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "image.ImageSource.DecodingOptionsForPicture接口的desiredAuxiliaryPictures属性系统能力变更",
-    "reason": "接口DecodingOptionsForPicture与属性desiredAuxiliaryPictures归属的系统能力不一致，会影响对接口支持系统能力情况的判断，需要将desiredAuxiliaryPictures的SystemCapability中的SystemCapability.Multimedia.Image.Core改为SystemCapability.Multimedia.Image.ImageSource。",
-    "advice": "接口中属性的SystemCapability正常应该与对应接口的SystemCapability一致。但如果代码中涉及调用canIUse()方法对本次变更涉及接口支持情况进行判断，则应修改canIUse()方法传入的SystemCapability，判断设备是否支持图片源解码解析能力需使用canIUse(\"SystemCapability.Multimedia.Image.ImageSource\")。",
+    "title": "SystemCapability change of the desiredAuxiliaryPictures property in image.ImageSource.DecodingOptionsForPicture",
+    "reason": "The DecodingOptionsForPicture interface and the desiredAuxiliaryPictures property belong to inconsistent SystemCapabilities, which affects capability support checks. The SystemCapability of desiredAuxiliaryPictures needs to be changed from SystemCapability.Multimedia.Image.Core to SystemCapability.Multimedia.Image.ImageSource.",
+    "advice": "Normally, the SystemCapability of a property in an interface should match that of the corresponding interface. However, if your code calls canIUse() to check whether the API involved in this change is supported, update the SystemCapability passed to canIUse(); to check whether the device supports image source decoding and parsing, use canIUse(\"SystemCapability.Multimedia.Image.ImageSource\").",
     "API information": [
       {
         "API": "image.ImageSource.DecodingOptionsForPicture.desiredAuxiliaryPictures",
-        "before": "变更前：DecodingOptionsForPicture接口的系统能力要求为\"SystemCapability.Multimedia.Image.Core\"。",
-        "after": "变更后：DecodingOptionsForPicture接口的系统能力要求为\"SystemCapability.Multimedia.Image.ImageSource\"。",
+        "before": "Before the change: the SystemCapability requirement for the DecodingOptionsForPicture API was \"SystemCapability.Multimedia.Image.Core\".",
+        "after": "After the change: the SystemCapability requirement for the DecodingOptionsForPicture API is \"SystemCapability.Multimedia.Image.ImageSource\".",
         "API level": "13"
       }
     ],
     "kit": "Image Kit",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#image.ImageSource.DecodingOptionsForPicture接口的desiredAuxiliaryPictures属性系统能力变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#image.ImageSource.DecodingOptionsForPicture%E6%8E%A5%E5%8F%A3%E7%9A%84desiredAuxiliaryPictures%E5%B1%9E%E6%80%A7%E7%B3%BB%E7%BB%9F%E8%83%BD%E5%8A%9B%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "image.Component.setAuxiliaryPictureInfo接口行为变更",
-    "reason": "通过setAuxiliaryPictureInfo设置辅助图信息时，会将辅助图信息中的size、pixelFormat等信息同步到pixelMap的ImageInfo中，需要对size和pixelFormat信息做合法校验，防止对pixelMap像素数据信息的越界访问。",
-    "advice": "设置辅助图信息时，如果将存储像素字节数变大，则设置不成功，返回错误码401。\n\nimport { image } from '@kit.ImageKit';\nimport { colorSpaceManager } from '@kit.ArkGraphics2D';\nasync function setAuxiliaryPitcutreInfo() {\n  const array: ArrayBuffer = new ArrayBuffer(100);\n  let imageSource: image.ImageSource = image.createImageSource(array);\n  let options: image.DecodingOptionsForPicture = {\n    desiredAuxiliaryPictures: [image.AuxiliaryPictureType.FRAGMENT_MAP]\n  };\n  try {\n    let picture: image.Picture = await imageSource.createPicture(options);\n    let auxiliaryPicture = picture.getAuxiliaryPicture(image.AuxiliaryPictureType.FRAGMENT_MAP);\n    let originInfo = auxiliaryPicture?.getAuxiliaryPictureInfo();\n    console.info(\"CreatePicture\", 'originInfo = ' + JSON.stringify(originInfo));\n    let changedInfo: image.AuxiliaryPictureInfo = {\n      auxiliaryPictureType: image.AuxiliaryPictureType.FRAGMENT_MAP,\n      size: { height: 410, width: 3072 },\n      rowStride: 3072 * 8,\n      pixelFormat: image.PixelMapFormat.RGBA_F16,\n      colorSpace: colorSpaceManager.create(colorSpaceManager.ColorSpace.DCI_P3),\n    };\n    try {\n      auxiliaryPicture?.setAuxiliaryPictureInfo(changedInfo);\n      console.info(\"CreatePicture\", `changedInfo us ${changedInfo}`);\n    } catch (error) {\n      console.error(\"CreatePicture\", `setAuxiliaryPictureInfo, error.code is ${error.code}, error.message is ${error.message}`);\n    }\n  } catch (err) {\n    console.error(\"CreatePicture\", ' decode Picture failed !!!');\n  }\n}",
+    "title": "Behavioral change of the image.Component.setAuxiliaryPictureInfo API",
+    "reason": "When setting auxiliary picture info via setAuxiliaryPictureInfo, information such as size and pixelFormat in the auxiliary picture info is synchronized to the pixelMap's ImageInfo; size and pixelFormat must be validated to prevent out-of-bounds access to pixelMap pixel data.",
+    "advice": "When setting auxiliary picture information, if the number of bytes per pixel is increased, the setting fails and returns error code 401.\n\nimport { image } from '@kit.ImageKit';\nimport { colorSpaceManager } from '@kit.ArkGraphics2D';\nasync function setAuxiliaryPitcutreInfo() {\n  const array: ArrayBuffer = new ArrayBuffer(100);\n  let imageSource: image.ImageSource = image.createImageSource(array);\n  let options: image.DecodingOptionsForPicture = {\n    desiredAuxiliaryPictures: [image.AuxiliaryPictureType.FRAGMENT_MAP]\n  };\n  try {\n    let picture: image.Picture = await imageSource.createPicture(options);\n    let auxiliaryPicture = picture.getAuxiliaryPicture(image.AuxiliaryPictureType.FRAGMENT_MAP);\n    let originInfo = auxiliaryPicture?.getAuxiliaryPictureInfo();\n    console.info(\"CreatePicture\", 'originInfo = ' + JSON.stringify(originInfo));\n    let changedInfo: image.AuxiliaryPictureInfo = {\n      auxiliaryPictureType: image.AuxiliaryPictureType.FRAGMENT_MAP,\n      size: { height: 410, width: 3072 },\n      rowStride: 3072 * 8,\n      pixelFormat: image.PixelMapFormat.RGBA_F16,\n      colorSpace: colorSpaceManager.create(colorSpaceManager.ColorSpace.DCI_P3),\n    };\n    try {\n      auxiliaryPicture?.setAuxiliaryPictureInfo(changedInfo);\n      console.info(\"CreatePicture\", `changedInfo us ${changedInfo}`);\n    } catch (error) {\n      console.error(\"CreatePicture\", `setAuxiliaryPictureInfo, error.code is ${error.code}, error.message is ${error.message}`);\n    }\n  } catch (err) {\n    console.error(\"CreatePicture\", ' decode Picture failed !!!');\n  }\n}",
     "API information": [
       {
         "API": "setAuxiliaryPictureInfo(info: AuxiliaryPictureInfo): void",
-        "before": "setAuxiliaryPictureInfo()接口设置辅助图信息时，对pixelFormat没有校验，都可以设置成功。",
-        "after": "setAuxiliaryPictureInfo()接口设置辅助图信息时，若将存储像素字节数变大，则设置不成功，返回错误码401。例如将pixelFormat从RGBA_8888设置为RGBA_F16。",
+        "before": "When setting auxiliary picture information via setAuxiliaryPictureInfo(), pixelFormat is not validated and any value can be set successfully.",
+        "after": "When setting auxiliary picture information via setAuxiliaryPictureInfo(), if the byte size per stored pixel increases, the setting fails and returns error code 401. For example, changing pixelFormat from RGBA_8888 to RGBA_F16.",
         "API level": "13"
       }
     ],
     "kit": "Image Kit",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#image.Component.setAuxiliaryPictureInfo接口行为变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#image.Component.setAuxiliaryPictureInfo%E6%8E%A5%E5%8F%A3%E8%A1%8C%E4%B8%BA%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "image.Component.OH_AuxiliaryPictureNative_SetInfo()接口行为变更",
-    "reason": "通过OH_AuxiliaryPictureNative_SetInfo设置辅助图信息时，会将辅助图信息中的size、pixelFormat等信息同步到pixelMap的ImageInfo中，需要对size和pixelFormat信息做合法校验，防止对pixelMap像素数据信息的越界访问。",
-    "advice": "设置辅助图信息时，如果将存储像素字节数变大，则设置不成功，返回错误码401。\n#include <hilog/log.h>\n#include <multimedia/image_framework/image/image_native.h>\n#include <multimedia/image_framework/image/image_packer_native.h>\n#include <multimedia/image_framework/image/image_source_native.h>\n#include <multimedia/image_framework/image/picture_native.h>\nImage_ErrorCode SetAuxiliaryPictureInfoTest() {\n    size_t filePathSize = 1024;\n    OH_ImageSourceNative* imageSource = nullptr;\n    Image_ErrorCode image_ErrorCode = OH_ImageSourceNative_CreateFromUri(\"test.jpg\", filePathSize, &imageSource);\n    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || imageSource == nullptr) {\n        OH_LOG_ERROR(LOG_APP, \"OH_ImageSourceNative_CreateFromUri failed.\");\n    }\n    OH_DecodingOptionsForPicture *opts = nullptr;\n    OH_DecodingOptionsForPicture_Create(&opts);\n    OH_PictureNative *picture = nullptr;\n    image_ErrorCode = OH_ImageSourceNative_CreatePicture(imageSource, opts, &picture);\n    OH_ImageSourceNative_Release(imageSource);\n    OH_DecodingOptionsForPicture_Release(opts);\n    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || picture == nullptr) {\n        OH_LOG_ERROR(LOG_APP, \"OH_ImageSourceNative_CreatePicture failed. image_ErrorCode=%{public}d\", image_ErrorCode);\n    }\n    OH_AuxiliaryPictureNative *auxiliaryPicture = nullptr;\n    image_ErrorCode = OH_PictureNative_GetAuxiliaryPicture(\n        picture, Image_AuxiliaryPictureType::AUXILIARY_PICTURE_TYPE_FRAGMENT_MAP, &auxiliaryPicture);\n    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || auxiliaryPicture == nullptr) {\n       OH_LOG_ERROR(LOG_APP, \"OH_PictureNative_GetAuxiliaryPicture failed. image_ErrorCode=%{public}d\", image_ErrorCode);\n    }\n    OH_AuxiliaryPictureInfo *auxInfo = nullptr;\n    image_ErrorCode = OH_AuxiliaryPictureNative_GetInfo(auxiliaryPicture, &auxInfo);\n    PIXEL_FORMAT newPixelFormat = PIXEL_FORMAT_RGBA_F16;\n    OH_AuxiliaryPictureInfo_SetPixelFormat(auxInfo, newPixelFormat);\n    image_ErrorCode = OH_AuxiliaryPictureNative_SetInfo(auxiliaryPicture, auxInfo);\n    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || auxInfo == nullptr) {\n       OH_LOG_ERROR(LOG_APP, \"OH_AuxiliaryPictureNative_SetInfo failed. image_ErrorCode=%{public}d\", image_ErrorCode);\n    }\n    OH_AuxiliaryPictureInfo_Release(auxInfo);\n    OH_AuxiliaryPictureNative_Release(auxiliaryPicture);\n    return IMAGE_SUCCESS;\n}",
+    "title": "Behavioral change of the image.Component.OH_AuxiliaryPictureNative_SetInfo() API",
+    "reason": "When setting auxiliary picture info via OH_AuxiliaryPictureNative_SetInfo, information such as size and pixelFormat in the auxiliary picture info is synchronized to the pixelMap's ImageInfo; size and pixelFormat must be validated to prevent out-of-bounds access to pixelMap pixel data.",
+    "advice": "When setting auxiliary picture information, if the number of bytes per pixel is increased, the setting fails and returns error code 401.\n#include <hilog/log.h>\n#include <multimedia/image_framework/image/image_native.h>\n#include <multimedia/image_framework/image/image_packer_native.h>\n#include <multimedia/image_framework/image/image_source_native.h>\n#include <multimedia/image_framework/image/picture_native.h>\nImage_ErrorCode SetAuxiliaryPictureInfoTest() {\n    size_t filePathSize = 1024;\n    OH_ImageSourceNative* imageSource = nullptr;\n    Image_ErrorCode image_ErrorCode = OH_ImageSourceNative_CreateFromUri(\"test.jpg\", filePathSize, &imageSource);\n    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || imageSource == nullptr) {\n        OH_LOG_ERROR(LOG_APP, \"OH_ImageSourceNative_CreateFromUri failed.\");\n    }\n    OH_DecodingOptionsForPicture *opts = nullptr;\n    OH_DecodingOptionsForPicture_Create(&opts);\n    OH_PictureNative *picture = nullptr;\n    image_ErrorCode = OH_ImageSourceNative_CreatePicture(imageSource, opts, &picture);\n    OH_ImageSourceNative_Release(imageSource);\n    OH_DecodingOptionsForPicture_Release(opts);\n    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || picture == nullptr) {\n        OH_LOG_ERROR(LOG_APP, \"OH_ImageSourceNative_CreatePicture failed. image_ErrorCode=%{public}d\", image_ErrorCode);\n    }\n    OH_AuxiliaryPictureNative *auxiliaryPicture = nullptr;\n    image_ErrorCode = OH_PictureNative_GetAuxiliaryPicture(\n        picture, Image_AuxiliaryPictureType::AUXILIARY_PICTURE_TYPE_FRAGMENT_MAP, &auxiliaryPicture);\n    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || auxiliaryPicture == nullptr) {\n       OH_LOG_ERROR(LOG_APP, \"OH_PictureNative_GetAuxiliaryPicture failed. image_ErrorCode=%{public}d\", image_ErrorCode);\n    }\n    OH_AuxiliaryPictureInfo *auxInfo = nullptr;\n    image_ErrorCode = OH_AuxiliaryPictureNative_GetInfo(auxiliaryPicture, &auxInfo);\n    PIXEL_FORMAT newPixelFormat = PIXEL_FORMAT_RGBA_F16;\n    OH_AuxiliaryPictureInfo_SetPixelFormat(auxInfo, newPixelFormat);\n    image_ErrorCode = OH_AuxiliaryPictureNative_SetInfo(auxiliaryPicture, auxInfo);\n    if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS || auxInfo == nullptr) {\n       OH_LOG_ERROR(LOG_APP, \"OH_AuxiliaryPictureNative_SetInfo failed. image_ErrorCode=%{public}d\", image_ErrorCode);\n    }\n    OH_AuxiliaryPictureInfo_Release(auxInfo);\n    OH_AuxiliaryPictureNative_Release(auxiliaryPicture);\n    return IMAGE_SUCCESS;\n}",
     "API information": [
       {
         "API": "Image_ErrorCode OH_AuxiliaryPictureNative_SetInfo(OH_AuxiliaryPictureNative *auxiliaryPicture, OH_AuxiliaryPictureInfo *info)",
-        "before": "OH_AuxiliaryPictureNative_SetInfo()接口设置辅助图信息时，对pixelFormat没有校验，都可以设置成功。",
-        "after": "OH_AuxiliaryPictureNative_SetInfo()接口设置辅助图信息时，若将存储像素字节数变大，则设置不成功，返回错误码401。例如将pixelFormat从RGBA_8888设置为RGBA_F16。",
+        "before": "When OH_AuxiliaryPictureNative_SetInfo() sets auxiliary picture information, pixelFormat is not validated and any value can be set successfully.",
+        "after": "When OH_AuxiliaryPictureNative_SetInfo() sets auxiliary picture information, if the byte size per pixel increases, the operation fails and returns error code 401. For example, changing pixelFormat from RGBA_8888 to RGBA_F16.",
         "API level": "13"
       }
     ],
     "kit": "Image Kit",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#image.Component.OH_AuxiliaryPictureNative_SetInfo()接口行为变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#image.Component.OH_AuxiliaryPictureNative_SetInfo()%E6%8E%A5%E5%8F%A3%E8%A1%8C%E4%B8%BA%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "image接口Heif格式类型变更",
-    "reason": "相机Heif编码时，使用图片标准定义image/heic参数编码失败，当前版本Image中的格式参数定义为image/heif，不符合图片标准定义，为提升规范性，将Heif格式图片mimeType变更为image/heic。",
-    "advice": "1. 调用OH_PackingOptions_SetMimeType(OH_PackingOptions *options, Image_MimeType *format)设置Heif格式图片mimeType时，需要将传入的format参数更新为image/heic。\n2. 调用OH_PackingOptions_GetMimeType(OH_PackingOptions *options, Image_MimeType *format)获取Heif格式图片mimeType时，返回的format为image/heic，开发者需检视应用的示例工程，根据实际情况修改。\n3. 调用ImageSource实例提供的supportedFormatsImageSource实例提供的查询设备的解码类型时，开发者调用行为不变，如果设备支持Heif类型，返回值将由image/heif变更为image/heic。\n4. 调用ImagePacker实例提供的supportedFormatsImageSource实例提供的查询设备的编码类型时，开发者调用行为不变，如果设备支持Heif类型，返回值将由image/heif变更为image/heic。\n5. 调用image.PackingOption进行Heif图片编码时，开发者调用参数可以使用变更前的image/heif类型，也可以使用image/heic类型。\n6. 调用OH_PackingOptions进行Heif图片编码时，开发者调用参数可以使用变更前的image/heif类型，也可以使用image/heic类型。",
+    "title": "Heif format type change in image APIs",
+    "reason": "During camera HEIF encoding, encoding fails when using the standard image parameter image/heic. In the current version, the format parameter in Image is defined as image/heif, which does not conform to the image standard definition; to improve standardization, the mimeType for HEIF format images is changed to image/heic.",
+    "advice": "1. When calling OH_PackingOptions_SetMimeType(OH_PackingOptions *options, Image_MimeType *format) to set the mimeType of a Heif image, the passed format parameter needs to be updated to image/heic.\n2. When calling OH_PackingOptions_GetMimeType(OH_PackingOptions *options, Image_MimeType *format) to get the mimeType of a Heif image, the returned format is image/heic; developers need to review the application's sample project and modify it according to actual conditions.\n3. When calling supportedFormats provided by an ImageSource instance to query the device's supported decoding formats, the developer's calling behavior remains unchanged; if the device supports Heif, the return value changes from image/heif to image/heic.\n4. When calling supportedFormats provided by an ImagePacker instance to query the device's supported encoding formats, the developer's calling behavior remains unchanged; if the device supports Heif, the return value changes from image/heif to image/heic.\n5. When calling image.PackingOption for Heif image encoding, developers can use either the previous image/heif type or the image/heic type in the parameter.\n6. When calling OH_PackingOptions for Heif image encoding, developers can use either the previous image/heif type or the image/heic type in the parameter.",
     "API information": [
       {
         "API": "OH_PackingOptions_SetMimeType(OH_PackingOptions *options, Image_MimeType *format)",
-        "before": "设置Heif格式图片mimeType传入参数为image/heif",
-        "after": "设置Heif格式图片mimeType传入参数为image/heic",
+        "before": "When setting the mimeType of a HEIF format image, the passed parameter is image/heif",
+        "after": "When setting the mimeType of a HEIF format image, the passed parameter is image/heic",
         "API level": "12"
       },
       {
         "API": "OH_PackingOptions_GetMimeType(OH_PackingOptions *options, Image_MimeType *format)",
-        "before": "获取Heif格式图片mimeType为image/heif",
-        "after": "获取Heif格式图片mimeType为image/heic",
+        "before": "When obtaining the mimeType of a HEIF format image, it is image/heif",
+        "after": "When obtaining the mimeType of a HEIF format image, it is image/heic",
         "API level": "12"
       },
       {
         "API": "imagePacker.supportedFormats: Array<string>",
-        "before": "查询设备支持的编码类型Heif格式返回值为image/heif",
-        "after": "查询设备支持的编码类型Heif格式返回值为image/heic",
+        "before": "Querying the device's supported encoding types for HEIF format returns image/heif.",
+        "after": "Querying the device's supported encoding types for HEIF format returns image/heic.",
         "API level": "10"
       },
       {
         "API": "imageSource.supportedFormats: Array<string>",
-        "before": "查询设备支持的解码类型Heif格式返回值为image/heif",
-        "after": "查询设备支持的解码类型Heif格式返回值为image/heic",
+        "before": "Querying the device's supported decoding types for HEIF format returns image/heif.",
+        "after": "Querying the device's supported decoding types for HEIF format returns image/heic.",
         "API level": "10"
       },
       {
         "API": "image.PackingOption",
-        "before": "Heif格式图片编码参数的mimeType类型为image/heif",
-        "after": "Heif格式图片编码参数的mimeType类型为image/heif或者image/heic",
+        "before": "The mimeType of encoding parameters for Heif format images is image/heif",
+        "after": "The mimeType of encoding parameters for Heif format images is image/heif or image/heic",
         "API level": "11"
       },
       {
         "API": "struct OH_PackingOptions",
-        "before": "Heif格式图片编码参数的mimeType类型为image/heif",
-        "after": "Heif格式图片编码参数的mimeType类型为image/heif或者image/heic",
+        "before": "The mimeType of encoding parameters for Heif format images is image/heif",
+        "after": "The mimeType of encoding parameters for Heif format images is image/heif or image/heic",
         "API level": "12"
       }
     ],
     "kit": "Image Kit",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#image接口Heif格式类型变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#image%E6%8E%A5%E5%8F%A3Heif%E6%A0%BC%E5%BC%8F%E7%B1%BB%E5%9E%8B%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "AVErrorCode枚举值变更",
-    "reason": "播放器当前上报的IO错误码只有一个，为了帮助开发者更好地了解播放失败的原因，本次细化了IO相关错误，提升生态应用友好度。",
-    "advice": "变更后，应用监听IO相关错误时，需新增5411001 ~ 5411011内的错误码监听。参考Media错误码说明文档。",
+    "title": "Changes to AVErrorCode enum values",
+    "reason": "Currently, the player reports only a single IO error code. To help developers better understand the reasons for playback failures, IO-related errors have been refined in this update to improve ecosystem application friendliness.",
+    "advice": "After the change, when applications listen for IO-related errors, they must also listen for error codes in the range 5411001 ~ 5411011. Refer to the Media error code documentation.",
     "API information": [
       {
         "API": "AVPlayer.on(type: 'error', callback: ErrorCallback)",
         "before": "AVERR_IO = 5400103",
-        "after": "网络场景原有错误码废弃，返回细化后的错误码5411001 ~ 5411011，其余场景不变。",
+        "after": "Original error codes for network scenarios are deprecated, returning refined error codes 5411001 ~ 5411011 while other scenarios remain unchanged.",
         "API level": "9"
       },
       {
         "API": "void (*OH_AVPlayerOnErrorCallback)(OH_AVPlayer *player, int32_t errorCode, const char *errorMsg)",
         "before": "AV_ERR_IO = 4",
-        "after": "网络场景原有错误码废弃，返回细化后的错误码5411001 ~ 5411011，其余场景不变。",
+        "after": "Original error codes for network scenarios are deprecated, returning refined error codes 5411001 ~ 5411011 while other scenarios remain unchanged.",
         "API level": "9"
       }
     ],
     "kit": "Media Kit",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#AVErrorCode枚举值变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#AVErrorCode%E6%9E%9A%E4%B8%BE%E5%80%BC%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "自定义界面扫码权限校验误码变更",
-    "reason": "按照错误码规范要求，权限不足时报201错误码。",
-    "advice": "无需特殊适配，如果有根据错误码去申请相机权限的场景，需要将错误码从1000500001变更为201。",
+    "title": "Error code change for custom UI barcode scanning permission verification",
+    "reason": "In accordance with error code specifications, error code 201 is reported when permissions are insufficient.",
+    "advice": "No special adaptation is required. If there is a scenario where camera permission is requested based on the error code, change the error code from 1000500001 to 201.",
     "API information": [
       {
         "API": "init(options?: scanBarcode.ScanOptions):void;",
-        "before": "在未申请相机权限时调用customScan模块init接口，返回错误码1000500001。customScan模块start接口未作相机权限检验，会检验init接口调用状态，init接口调用失败返回错误码1000500001。",
-        "after": "在未申请相机权限时调用customScan模块init接口和start接口，返回错误码201。",
+        "before": "When calling the init API of the customScan module without requesting camera permission, error code 1000500001 is returned. The start API of the customScan module does not check camera permission directly; instead, it checks the invocation status of the init API, and if the init API call failed, it returns error code 1000500001.",
+        "after": "When calling the init and start APIs of the customScan module without requesting camera permission, error code 201 is returned.",
         "API level": "4.1.0(11)"
       },
       {
         "API": "start(viewControl: ViewControl, callback: AsyncCallback<Array<scanBarcode.ScanResult>>, frameCallback?: AsyncCallback<ScanFrame>): void;",
-        "before": "在未申请相机权限时调用customScan模块init接口，返回错误码1000500001。customScan模块start接口未作相机权限检验，会检验init接口调用状态，init接口调用失败返回错误码1000500001。",
-        "after": "在未申请相机权限时调用customScan模块init接口和start接口，返回错误码201。",
+        "before": "When calling the init API of the customScan module without requesting camera permission, error code 1000500001 is returned. The start API of the customScan module does not check camera permission directly; instead, it checks the invocation status of the init API, and if the init API call failed, it returns error code 1000500001.",
+        "after": "When calling the init and start APIs of the customScan module without requesting camera permission, error code 201 is returned.",
         "API level": "4.1.0(11)"
       },
       {
         "API": "start(viewControl: ViewControl): Promise<Array<scanBarcode.ScanResult>>;",
-        "before": "在未申请相机权限时调用customScan模块init接口，返回错误码1000500001。customScan模块start接口未作相机权限检验，会检验init接口调用状态，init接口调用失败返回错误码1000500001。",
-        "after": "在未申请相机权限时调用customScan模块init接口和start接口，返回错误码201。",
+        "before": "When calling the init API of the customScan module without requesting camera permission, error code 1000500001 is returned. The start API of the customScan module does not check camera permission directly; instead, it checks the invocation status of the init API, and if the init API call failed, it returns error code 1000500001.",
+        "after": "When calling the init and start APIs of the customScan module without requesting camera permission, error code 201 is returned.",
         "API level": "4.1.0(11)"
       }
     ],
     "kit": "Scan Kit",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#自定义界面扫码权限校验误码变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#%E8%87%AA%E5%AE%9A%E4%B9%89%E7%95%8C%E9%9D%A2%E6%89%AB%E7%A0%81%E6%9D%83%E9%99%90%E6%A0%A1%E9%AA%8C%E8%AF%AF%E7%A0%81%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "集成自定义界面扫码应用适配窗口子系统属性变更",
-    "reason": "窗口子系统屏幕Display对象rotation和orientation属性变更，会导致集成自定义界面扫码的应用相机预览画面和码图位置出现错误，影响用户使用。",
-    "advice": "业务方需要获取Display对象并读取其rotation属性值，根据rotation值、XComponent宽高和位置计算自定义扫码识别结果码图位置，请参考示例代码。",
+    "title": "Applications integrating custom-UI barcode scanning adapt to window subsystem property changes",
+    "reason": "Changes to the rotation and orientation properties of the window subsystem screen Display object will cause incorrect camera preview screens and barcode positions in applications integrating custom-UI barcode scanning, affecting user experience.",
+    "advice": "Callers need to obtain the Display object, read its rotation property value, and calculate the custom barcode scan result position based on the rotation value and the width, height, and position of the XComponent. Please refer to the sample code.",
     "API information": [
       {
         "API": "rotation",
-        "before": "手机和平板旋转同样的角度，从屏幕Display对象中的rotation和orientation获取的值不一致，业务方处理相机预览画面和码图位置时，需要针对设备类型做特殊适配。",
-        "after": "手机和平板旋转同样的角度，从屏幕Display对象中的rotation和orientation获取的值保持一致，业务方使用变更前的适配方案会导致平板相机预览画面和码图位置错误，需要统一使用Display对象的rotation属性处理手机和平板设备。",
+        "before": "When phones and tablets rotate by the same angle, the values obtained from rotation and orientation of the screen Display object are inconsistent. When handling camera preview frames and barcode positions, applications need to implement special adaptation for each device type.",
+        "after": "When phones and tablets rotate by the same angle, the values obtained from rotation and orientation of the screen Display object remain consistent. Using the pre-change adaptation solution will cause incorrect camera preview frames and barcode positions on tablets; applications need to uniformly use the Display object's rotation property for both phones and tablets.",
         "API level": "4.1.0(11)"
       },
       {
         "API": "orientation",
-        "before": "手机和平板旋转同样的角度，从屏幕Display对象中的rotation和orientation获取的值不一致，业务方处理相机预览画面和码图位置时，需要针对设备类型做特殊适配。",
-        "after": "手机和平板旋转同样的角度，从屏幕Display对象中的rotation和orientation获取的值保持一致，业务方使用变更前的适配方案会导致平板相机预览画面和码图位置错误，需要统一使用Display对象的rotation属性处理手机和平板设备。",
+        "before": "When phones and tablets rotate by the same angle, the values obtained from rotation and orientation of the screen Display object are inconsistent. When handling camera preview frames and barcode positions, applications need to implement special adaptation for each device type.",
+        "after": "When phones and tablets rotate by the same angle, the values obtained from rotation and orientation of the screen Display object remain consistent. Using the pre-change adaptation solution will cause incorrect camera preview frames and barcode positions on tablets; applications need to uniformly use the Display object's rotation property for both phones and tablets.",
         "API level": "4.1.0(11)"
       }
     ],
     "kit": "Scan Kit",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#集成自定义界面扫码应用适配窗口子系统属性变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#%E9%9B%86%E6%88%90%E8%87%AA%E5%AE%9A%E4%B9%89%E7%95%8C%E9%9D%A2%E6%89%AB%E7%A0%81%E5%BA%94%E7%94%A8%E9%80%82%E9%85%8D%E7%AA%97%E5%8F%A3%E5%AD%90%E7%B3%BB%E7%BB%9F%E5%B1%9E%E6%80%A7%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "hdc file recv命令不支持操作媒体库目录",
-    "reason": "由于业务演进方向不同，媒体和文档目录需要不同的权限策略，变更后禁止通过hdc file recv命令将媒体库目录内文件从远端设备接收至本地。",
-    "advice": "媒体库目录包含 /storage/cloud/<USERID>/files/Photo /storage/media/<USERID>/local/files/Photo 通过如下两步操作可以将媒体库文件接收到本地： 1. 通过mediatool recv命令将指定uri对应的媒体库资源的源文件内容导出到定的设备路径下（/data/local/tmp），具体操作说明可阅读mediatool参考文档。 > mediatool recv file://media/Photo/3 /data/local/tmp/out.jpg Table Name: Photos /data/local/tmp/out.jpg  2. 通过hdc file recv命令将媒体文件从远端设备接收文件至本地。 > hdc file recv /data/local/tmp/out.jpg ./out.jpg ",
+    "title": "The hdc file recv command does not support operating on media library directories",
+    "reason": "Due to different business evolution directions, media and document directories require different permission policies. After the change, receiving files inside the media library directory from a remote device to local storage via the hdc file recv command is prohibited.",
+    "advice": "Media library directories include /storage/cloud/<USERID>/files/Photo and /storage/media/<USERID>/local/files/Photo. You can retrieve media library files to the local machine in the following two steps: 1. Use the mediatool recv command to export the source file content of the media library resource corresponding to the specified URI to a specified device path (/data/local/tmp); refer to the mediatool documentation for details. > mediatool recv file://media/Photo/3 /data/local/tmp/out.jpg Table Name: Photos /data/local/tmp/out.jpg  2. Use the hdc file recv command to retrieve the media file from the remote device to the local machine. > hdc file recv /data/local/tmp/out.jpg ./out.jpg ",
     "API information": [
       {
         "API": "hdc file recv",
-        "before": "hdc命令中file recv（接收）命令可以操作媒体库目录内文件从远端设备接收至本地。",
-        "after": "hdc命令中file recv（接收）命令无法操作媒体库目录内文件从远端设备接收至本地。",
-        "API level": "不涉及"
+        "before": "The file recv (receive) subcommand in hdc can transfer files inside media library directories from a remote device to the local machine.",
+        "after": "The file recv (receive) subcommand in hdc cannot transfer files inside media library directories from a remote device to the local machine.",
+        "API level": "Not applicable"
       }
     ],
-    "kit": "调试工具",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#hdc file recv命令不支持操作媒体库目录"
+    "kit": "Debug tools",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#hdc%20file%20recv%E5%91%BD%E4%BB%A4%E4%B8%8D%E6%94%AF%E6%8C%81%E6%93%8D%E4%BD%9C%E5%AA%92%E4%BD%93%E5%BA%93%E7%9B%AE%E5%BD%95"
   },
   {
-    "title": "安装的应用是已卸载的预置应用时校验签名是否一致",
-    "reason": "预置应用被卸载后可以安装一个bundleName相同、签名不同的hap仿冒，有安全风险。",
-    "advice": "预置应用使用hdc命令安装时，安装hap的签名应该与预置hap的签名一致。",
+    "title": "Verify whether the signature matches when the installed app is a previously uninstalled pre-installed app",
+    "reason": "After a pre-installed application is uninstalled, a HAP with the same bundleName but a different signature could be installed to spoof it, posing a security risk.",
+    "advice": "When installing a pre-installed application using the hdc command, the signature of the installed HAP must match the signature of the pre-installed HAP.",
     "API information": [
       {
-        "API": "bm工具安装命令",
-        "before": "预置应用被卸载后安装一个bundleName相同、签名不同的hap会安装成功。",
-        "after": "预置应用被卸载后安装一个bundleName相同、签名不同的hap会安装失败。",
+        "API": "bm install command",
+        "before": "After a pre-installed application is uninstalled, installing a HAP with the same bundleName but a different signature will succeed.",
+        "after": "After a pre-installed application is uninstalled, installing a HAP with the same bundleName but a different signature will fail.",
         "API level": "7"
       }
     ],
-    "kit": "调试工具",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#安装的应用是已卸载的预置应用时校验签名是否一致"
+    "kit": "Debug tools",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-b123sp16#%E5%AE%89%E8%A3%85%E7%9A%84%E5%BA%94%E7%94%A8%E6%98%AF%E5%B7%B2%E5%8D%B8%E8%BD%BD%E7%9A%84%E9%A2%84%E7%BD%AE%E5%BA%94%E7%94%A8%E6%97%B6%E6%A0%A1%E9%AA%8C%E7%AD%BE%E5%90%8D%E6%98%AF%E5%90%A6%E4%B8%80%E8%87%B4"
   }
 ]

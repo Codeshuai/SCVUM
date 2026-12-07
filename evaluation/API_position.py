@@ -23,7 +23,7 @@ def _get_deepseek_client():
     ).strip()
     if not api_key:
         raise RuntimeError(
-            "Missing LLM API key. Please set DEEPSEEK_API_KEY (or SCVUM_LLM_API_KEY / OPENAI_API_KEY) in your environment or .env file."
+            "Missing LLM API key. Please set AMOVE_LLM_API_KEY or DEEPSEEK_API_KEY in your environment or .env file."
         )
     base_url = os.environ.get("DEEPSEEK_BASE_URL") or os.environ.get("APIPILOT_LLM_BASE_URL") or "https://api.deepseek.com"
     return OpenAI(api_key=api_key, base_url=base_url)
@@ -49,14 +49,15 @@ def read_API_list(start_level, end_level, resource_path):
     else:
         start = start_num + 1
     for i in range(start, end_num + 1):
-        if i!= 16 and i!= 17 and i!=19:
+        if i != 16 and i != 17 and i != 19:
             with open(os.path.join(resource_path, f"API{i}_list.txt"), 'r', encoding='utf-8') as file:
                 lines = file.readlines()
                 lines = [line.strip() for line in lines]
                 API_list.extend(lines)
-            for level in range(len(lines)):
+            for _level in range(len(lines)):
                 API_level_list.append(i)
     return [API_list, API_level_list]
+
 
 def call_llm(system_prompt, user_input):
     client1 = _get_deepseek_client()
@@ -70,32 +71,29 @@ def call_llm(system_prompt, user_input):
     )
     return response.choices[0].message.content
 
-# qwen
+
 def call_llm_qwen(system_prompt, user_input):
     client2 = _get_qwen_client()
     completion = client2.chat.completions.create(
-        # 模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
         model="qwen3-next-80b-a3b-instruct",
         messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_input},
         ],
-        # Qwen3模型通过enable_thinking参数控制思考过程（开源版默认True，商业版默认False）
-        # 使用Qwen3开源版模型时，若未启用流式输出，请将下行取消注释，否则会报错
+        # Disable thinking mode for non-streaming Qwen3 inference
         extra_body={"enable_thinking": False}
     )
     return completion.choices[0].message.content
+
 
 def get_data_from_txt(txt_path):
     with open(txt_path, 'r', encoding='utf-8') as f:
         data = f.read()
     return data
 
-# 定位API所在的行号、列号，为代码中的每一行代码注释行号。
+
+# Locate candidate API line/column positions and annotate each source line with its 1-based line number.
 def locate_api_in_code(code, target_api):
-    # api_pattern = r'([.?\':(]*' + re.escape(target_api) + r'[.?:)]*\b)'
-    # api_pattern_1 = r'([.?\':(]*' + re.escape(target_api) + r'[^a-zA-Z\s\b])'
-    # api_pattern_2 = r'([^a-zA-Z\s\b]*' + re.escape(target_api) + r'[.?:)])'
     api_pattern_1 = rf"(?<=[_.?\':(]){re.escape(target_api)}(?![A-Za-z])"
     api_pattern_2 = rf"(?<![A-Za-z]){re.escape(target_api)}(?=[_.?:()])"
     api_pattern = f"({api_pattern_1}|{api_pattern_2})"
@@ -105,25 +103,21 @@ def locate_api_in_code(code, target_api):
         code_num = len(lines)
     else:
         code_num = 0
-    # 计算行号需要的宽度（用于对齐）
     line_count = len(lines)
     num_width = len(str(line_count))
-    # 为每一行添加行号注释
     numbered_lines = ""
     for line_num, line in enumerate(lines, start=1):
         for match in re.finditer(api_pattern, line):
             matched_text = match.group(0)
-            if matched_text.strip('?.:\'_()') == target_api:    # 判断是否完全匹配，不是包含关系
-                start_col = match.start() + 1  # 转换为1-based列号
-                end_col = match.end() + 1  # 转换为1-based列号
+            if matched_text.strip('?.:\'_()') == target_api:  # Require exact token match rather than substring containment
+                start_col = match.start() + 1  # Convert to 1-based column number
+                end_col = match.end() + 1
                 matches.append({
                     "line": line_num,
                     "start_col": start_col,
                     "end_col": end_col,
                 })
-        # 移除行尾的换行符（如果有的话）
         line = line.rstrip('\n\r')
-        # 添加行号注释
         numbered_line = f"{line}  # {line_num:>{num_width}}"
         numbered_lines = numbered_lines + numbered_line + '\n'
     code_lines = []
@@ -134,12 +128,14 @@ def locate_api_in_code(code, target_api):
             code_lines.append(get_lines_around(numbered_lines, match.get("line"), before=10, after=100))
     return matches, code_lines, code_num, numbered_lines
 
+
 def get_lines_around(code, n, before=5, after=100):
     lines = code.splitlines()
-    start_line = max(0, n - 1 - before)  # n-1 因为索引从0开始
-    end_line = min(len(lines), n - 1 + after + 1)  # +1 因为切片不包含结束位置
+    start_line = max(0, n - 1 - before)  # n - 1 because list indexing is 0-based
+    end_line = min(len(lines), n - 1 + after + 1)  # +1 because Python slice end is exclusive
     result_lines = lines[start_line:end_line]
     return '\n'.join(result_lines)
+
 
 def API_name_filter(text):
     first_part = text.split('(', 1)[0]
@@ -147,13 +143,13 @@ def API_name_filter(text):
     result = pre_first_part.rsplit('.', 1)[-1].strip()
     return result
 
+
 def step_API_search(start_level, end_level, directory_path, resource_path):
-    allowed_extensions = {'.ets', '.cpp'}
+    allowed_extensions = {'.ets', '.ts', '.js', '.cpp', '.c', '.h', '.java', '.kt'}
     API_list = read_API_list(start_level, end_level, resource_path)
     API_file_list, num_codes = [], []
     for root, dirs, files in os.walk(directory_path):
         for file in tqdm(files):
-            # 获取文件扩展名
             file_extension = os.path.splitext(file)[1].lower()
             if file_extension in allowed_extensions:
                 file_path = os.path.join(root, file)
@@ -162,16 +158,16 @@ def step_API_search(start_level, end_level, directory_path, resource_path):
                     API_file_list.extend(location_list1)
                     num_codes.extend(location_list2)
                 except UnicodeDecodeError:
-                    # 处理编码问题
                     try:
                         location_list1, location_list2 = API_location(file_path, 'latin-1', API_list)
                         API_file_list.extend(location_list1)
                         num_codes.extend(location_list2)
-                    except:
-                        print(f"无法读取文件: {file_path}")
+                    except Exception:
+                        print(f"Unable to decode file: {file_path}")
                 except Exception as e:
-                    print(f"读取文件 {file_path} 时出错: {str(e)}")
+                    print(f"Error reading file {file_path}: {str(e)}")
     return API_file_list, num_codes
+
 
 def API_location(file_path, encoding, API_list):
     API_file_list = []
@@ -187,8 +183,9 @@ def API_location(file_path, encoding, API_list):
                     num_codes.append(num_code)
     return API_file_list, num_codes
 
+
 def check_simple_api_in_content(simple_API, content):
-    """检查simple_API是否以特定方式出现在content中"""
+    """Check whether simple_API appears at valid identifier boundaries in content."""
     pattern1 = rf"(?<=[_.?\':(]){re.escape(simple_API)}(?![A-Za-z])"
     pattern2 = rf"(?<![A-Za-z]){re.escape(simple_API)}(?=[_.?:()])"
     if not re.search(re.escape(simple_API), content):
@@ -200,6 +197,7 @@ def check_simple_api_in_content(simple_API, content):
     else:
         return False
 
+
 def extract_code_blocks(text):
     pattern = r'```json(.*?)```'
     matches = re.findall(pattern, text, re.DOTALL)
@@ -208,51 +206,53 @@ def extract_code_blocks(text):
         json_content = json.loads(content)
         return json_content
     except (IndexError, json.JSONDecodeError) as e:
-        print(f"llm JSON解析错误: {e}")
+        print(f"LLM JSON parsing error: {e}")
         print(text)
         return_content = json.loads(text)
         return return_content
 
+
 def get_line(location_information):
     line_str = ''
     for infor in location_information:
-        line_str = line_str + str(infor['line']) + '、'
-    line_str = line_str.rstrip('、')
+        line_str = line_str + str(infor['line']) + ', '
+    line_str = line_str.rstrip(', ')
     return line_str
+
 
 def step_code_search(API_file_list, new_code):
     API_code_list = [['API', 'code', 'file_path', 'API_level', 'API position', 'code lines', 'code_lstrip']]
     for id, item in enumerate(tqdm(API_file_list)):
         if item[4] != 0:
-            new_prompt = f"""[Command-1] 阅读给定的鸿蒙代码，请你帮忙判断这段代码是否使用了API：{item[0]}。请注意，类名、函数名、属性、枚举类型以及枚举值都属于API的范畴。判断结果有两个：“有使用”和“没有使用”
-            [Constraint-1] 判断依据，满足以下条件被认为是“有使用”：（1）代码中包含该API名称；（2）如果API制定了参数，代码中API的参数类型和数量保持一致。否则是“没有使用”
-            [IF 判断结果是“没有使用”]
-                [Command-2] 仅输出“没有使用”四个字
+            new_prompt = f"""[Command-1] Read the supplied mobile application source code and determine whether it genuinely uses the SDK API: {item[0]}. Note that class names, method/function names, properties, enum types, and enum constants all qualify as APIs. The decision has two possible outcomes: "Used" or "Not Used".
+            [Constraint-1] Decision criteria — classify as "Used" only if: (1) the code references the API identifier; and (2) when parameter signatures are specified, the argument types and arity in the code conform to the API signature. Otherwise classify as "Not Used".
+            [IF the decision is "Not Used"]
+                [Command-2] Output ONLY the exact string "Not Used"
             [ELSE]
-                [Command-3] 仅输出“有使用”三个字
+                [Command-3] Output ONLY the exact string "Used"
             """
             match = call_llm(new_prompt, new_code[id])
-            if match != '没有使用':
+            if match.strip() != 'Not Used':
                 for location in tqdm(item[3]):
                     API_code_list.append([item[0], new_code[id], item[1], item[2], location, f"1-{item[4]}", -1])
         else:
-            print(">100")
+            print(">100 lines: running bounded context extraction")
             prompt = """
-[Command-1] 阅读给定的鸿蒙代码，每一行代码末尾#后面的数字代表该行代码的行号。请你帮忙判断这段代码在第{{line}}行是否使用了API：{{API}}。请注意，类名、函数名、属性、枚举类型以及枚举值都属于API的范畴。判断结果有两个：“有使用”和“没有使用”
-[Constraint-1] 判断依据，满足以下条件被认为是“有使用”：（1）代码中包含该API名称；（2）如果API制定了参数，代码中API的参数类型和数量保持一致。否则是“没有使用”
-[IF 判断结果是“没有使用”]
-    [Command-2] 仅输出“没有使用”四个字，不执行后续Command
+[Command-1] Read the supplied mobile application source code, where the integer after `#` at the end of each line indicates its 1-based line number. Determine whether line {{line}} genuinely uses the SDK API: {{API}}. Note that class names, method/function names, properties, enum types, and enum constants all qualify as APIs. The decision has two possible outcomes: "Used" or "Not Used".
+[Constraint-1] Decision criteria — classify as "Used" only if: (1) the code references the API identifier; and (2) when parameter signatures are specified, the argument types and arity in the code conform to the API signature. Otherwise classify as "Not Used".
+[IF the decision is "Not Used"]
+    [Command-2] Output ONLY the exact string "Not Used" and do not execute subsequent commands.
 [ELSE]
-    [Command-3] 筛选出{{line}}行代码及其上下文。上下文指的是：如果API发生变更，那么潜在也需要修改的那些行，一般是第{{line}}行及其上下部分组成的代码片段。筛选得到的代码片段在缩进上与原代码保持一致。
-    [Command-4] 获取到筛选得到的代码片段的起始行号和终止行号。将行号输出为如下OUTPUT中的json格式，用```json包裹起来。
-    [OUTPUT]  
+    [Command-3] Extract line {{line}} together with its minimal affected code context — i.e., surrounding statements, control flow, variable definitions, and dependent logic that may require modification if this API changes. Preserve original indentation.
+    [Command-4] Report the start and end line numbers of the extracted affected code context in the JSON format below wrapped in ```json:
+    [OUTPUT]
         {
-            "line": "起始行号-终止行号",
+            "line": "start_line-end_line"
         }
     [END_OF_OUTPUT]
 """
             for loc_id, location in enumerate(tqdm(item[3])):
-                print(f"API：{item[0]}第{loc_id + 1}次search")
+                print(f"API: {item[0]} — candidate search #{loc_id + 1}")
                 replace_dict = {
                     '{{API}}': item[0],
                     '{{line}}': str(location.get("line"))
@@ -260,7 +260,7 @@ def step_code_search(API_file_list, new_code):
                 pattern = re.compile("|".join(map(re.escape, replace_dict.keys())))
                 new_prompt = pattern.sub(lambda m: replace_dict[m.group(0)], prompt)
                 match = call_llm(new_prompt, new_code[id][loc_id])
-                if match != '没有使用':
+                if match.strip() != 'Not Used':
                     line_list = extract_code_blocks(match)
                     line_str = line_list['line']
                     lines = line_str.split('-')
@@ -273,6 +273,7 @@ def step_code_search(API_file_list, new_code):
                     API_code_list.append([item[0], clear_code, item[1], item[2], location, line_str, lstrip])
     return API_code_list
 
+
 def get_lineDef_num(API_line, start_line):
     if API_line < 11:
         code_line = 1
@@ -281,39 +282,38 @@ def get_lineDef_num(API_line, start_line):
     dif = start_line - code_line + 1
     return dif
 
+
 def get_lines_from_text(text, start, end):
-    lines = text.splitlines(keepends=True)  # keepends=True保留换行符
+    lines = text.splitlines(keepends=True)
     if start < 1 or end < start or start > len(lines):
         return ""
-    # 确保结束行号不超过文本行数
     end = min(end, len(lines))
-    # 提取指定范围的行
     selected_lines = lines[start - 1:end]
     return ''.join(selected_lines)
+
 
 def get_code_lstrip(code, ignore_comments=True, tab_width=4):
     lines = code.split('\n')
     min_indent = len(lines[0]) - len(lines[0].lstrip())
-    for line_num, line in enumerate(lines, 1):
-        # 跳过空行
+    for _line_num, line in enumerate(lines, 1):
         if not line.strip():
             continue
-        # 跳过注释行（如果设置）
-        if line.lstrip().startswith('#'):
+        if ignore_comments and line.lstrip().startswith('#'):
             continue
-        # 计算缩进（处理制表符）
-        line = line.replace('\t', ' ' * tab_width)  # 制表符转空格
+        line = line.replace('\t', ' ' * tab_width)
         indent = len(line) - len(line.lstrip())
         if indent < min_indent:
             min_indent = indent
         return min_indent
+
 
 def get_data_from_json(json_path):
     with open(json_path, 'r', encoding='utf-8') as f:
         data = json.load(f)
     return data
 
-# API定位稳定版
+
+# Stage 1: API search, identity verification, and affected context extraction
 def run(start_level, end_level, directory_path, resource_path, output_csv=None):
     API_file_list, number_code = step_API_search(start_level, end_level, directory_path, resource_path)
     API_code_list = step_code_search(API_file_list, number_code)
@@ -328,12 +328,12 @@ def run(start_level, end_level, directory_path, resource_path, output_csv=None):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Stage 1: Candidate API localization and LLM semantic context extraction.")
-    parser.add_argument("--start-level", type=int, default=11, help="Source HarmonyOS SDK API level (default: 11)")
-    parser.add_argument("--end-level", type=int, default=20, help="Target HarmonyOS SDK API level (default: 20)")
+    parser.add_argument("--start-level", type=int, default=11, help="Source mobile OS SDK API level (default: 11)")
+    parser.add_argument("--end-level", type=int, default=20, help="Target mobile OS SDK API level (default: 20)")
     parser.add_argument(
         "--input-dir",
         default=str(PROJECT_ROOT / "data" / "example"),
-        help="Directory containing target HarmonyOS (.ets / .cpp) source files",
+        help="Directory containing target mobile application source files",
     )
     parser.add_argument(
         "--resource-dir",

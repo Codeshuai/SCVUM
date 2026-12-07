@@ -1,9 +1,9 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const state = {config:null, cases:[], projects:[], project:null, path:null, file:null, view:'source', plan:null, importing:false, poll:null, fileRequest:0, visibleLines:600, diff:null, change:-1, revealLine:null, split:false, editing:false, editBaseline:'', saving:false, dismissedProposal:null, modelSource:'system', userModel:null};
-const statusNames = {candidate:'待确认候选', detected:'已检测使用', pending:'待审阅', accepted:'已接受', rejected:'已拒绝', unchanged:'无需适配', no_changes:'无需适配', edited:'已修改', test_failed:'测试验证未通过'};
+const statusNames = {candidate:'Candidate', detected:'Detected', pending:'Pending Review', accepted:'Accepted', rejected:'Rejected', unchanged:'No Adaptation Needed', no_changes:'No Adaptation Needed', edited:'Edited', test_failed:'Validation Failed'};
 const MODEL_OPTIONS = {deepseek:['deepseek-v4-flash','deepseek-v4-pro'],glm:['glm-5.2','glm-5.3'],kimi:['kimi-k3','kimi-k2.7-code']};
-const NO_ADAPTATION_MESSAGE = '当前代码不涉及不兼容变更，无需适配';
+const NO_ADAPTATION_MESSAGE = 'No incompatible API usages detected; no adaptation required.';
 const busy = () => state.importing || ['queued','running'].includes(state.project?.job?.status);
 const activeJob = () => ['queued','running'].includes(state.project?.job?.status);
 const fileCompleted = (path=state.path) => !!path && Object.prototype.hasOwnProperty.call(state.project?.file_results||{},path);
@@ -39,11 +39,11 @@ async function api(path, options={}) {
   const headers={'X-ApiPilot':'1',...options.headers};
   if(options.body && !(options.body instanceof FormData)) { headers['Content-Type']='application/json'; options.body=JSON.stringify(options.body); }
   const response=await fetch('/api'+path,{...options,headers});
-  const data=await response.json().catch(()=>({detail:'服务返回了无效响应。'}));
+  const data=await response.json().catch(()=>({detail:'Server returned an invalid response.'}));
   if(!response.ok) {
     if(response.status===401 && !$('login-dialog').open) $('login-dialog').showModal();
-    const detail=Array.isArray(data.detail)?data.detail.map(e=>e.msg).join('；'):data.detail;
-    throw new Error(detail||'请求失败，请稍后重试。');
+    const detail=Array.isArray(data.detail)?data.detail.map(e=>e.msg).join('; '):data.detail;
+    throw new Error(detail||'Request failed; please try again shortly.');
   }
   return data;
 }
@@ -62,7 +62,7 @@ async function validateVersions() {
     if(revision!==versionRequest) return;
     state.plan=plan;
     $('version-note').classList.remove('invalid');
-    $('version-note').textContent=(plan.target!==plan.effective_target?`API ${plan.target} 无独立变更，按 API ${plan.effective_target} 的变更集处理。`:'')+plan.message;
+    $('version-note').textContent=(plan.target!==plan.effective_target?`API ${plan.target} introduces no standalone changes; evaluated using API ${plan.effective_target} change set. `:'')+plan.message;
   } catch(error) { if(revision!==versionRequest)return; $('version-note').textContent=error.message; $('version-note').classList.add('invalid'); }
   controls(); renderReview(); renderResults();
 }
@@ -73,12 +73,12 @@ function controls() {
   const ready=!!state.project && !!state.plan && !locked && supported;
   const builtinPlaceholders=state.project?.builtin_case?.cases?.some(item=>item.placeholder);
   $('run-all').disabled=!ready;
-  $('run-all').title=!supported?'Android 适配暂未支持':builtinPlaceholders?'检测已填充用例并跳过占位文件；每个用例使用各自的 SDK 区间':'检测全部源码；内置用例会分别使用各自的 SDK 区间';
+  $('run-all').title=!supported?'Android knowledge base not bundled in this demo instance':builtinPlaceholders?'Scan populated cases and skip empty templates using per-case SDK ranges':'Scan all source files in the project';
   $('run-file').disabled=!ready || !!currentBuiltinCase()?.placeholder || !state.project?.files.find(file=>file.path===state.path)?.source;
   const stoppable=activeJob() && state.project?.job?.scope==='all';
   $('stop-job').hidden=!stoppable;
   $('stop-job').disabled=!stoppable || !!state.project?.job?.cancel_requested;
-  $('stop-job').textContent=state.project?.job?.cancel_requested?'正在停止…':'■ 停止';
+  $('stop-job').textContent=state.project?.job?.cancel_requested?'Stopping...':'■ Stop';
   const hasProjectCache=!!state.project && (!!state.project.findings.length || !!Object.keys(state.project.proposals||{}).length || !!Object.keys(state.project.file_results||{}).length || !!state.project.job?.status);
   const hasFileCache=!!state.path && (!!state.project?.findings.some(item=>item.file===state.path) || !!state.project?.proposals?.[state.path] || !!state.project?.file_results?.[state.path]);
   ['upload-files','upload-folder','source-version','target-version','target-system','project-select'].forEach(id=>$(id).disabled=locked);
@@ -98,7 +98,7 @@ function controls() {
   const regressionPassed=builtin || state.file?.proposal?.regression_test?.passed===true;
   const referencePassed=!builtin || finalReferenceValidation(state.path,state.file?.proposal)?.passed===true;
   $('accept').disabled=!reviewable || !regressionPassed || !referencePassed;
-  $('accept').title=!referencePassed?'只有与固定正确结果功能等价或语义一致才能接受':!regressionPassed?'只有修复前后输入/输出回归测试通过后才能接受':'接受修复并写入当前项目副本';
+  $('accept').title=!referencePassed?'Can only be accepted when semantically equivalent to the frozen reference':!regressionPassed?'Can only be accepted after pre/post-patch I/O regression tests pass':'Accept patch and apply to workspace project copy';
   $('reject').disabled=!reviewable;
   $('edit-code').hidden=state.editing;
   $('edit-code').disabled=!state.file || state.file.binary || fileLocked;
@@ -110,9 +110,9 @@ function controls() {
 }
 function updateModelUi() {
   const custom=state.modelSource==='custom' && !!state.userModel;
-  $('model-status').textContent=custom?`${state.userModel.provider.toUpperCase()} · ${state.userModel.model}`:(state.config?.model_configured?'系统模型':'未配置');
+  $('model-status').textContent=custom?`${state.userModel.provider.toUpperCase()} · ${state.userModel.model}`:(state.config?.model_configured?'System Model':'Unconfigured');
   $('model-notice').hidden=modelAvailable();
-  $('model-notice').textContent='当前没有可用模型：可以检测 API 名称匹配候选，但不会进行语义确认或生成修复方案。请点击右上角“模型服务”配置。';
+  $('model-notice').textContent='No LLM configured: syntactic API candidate matching is available, but semantic context alignment and patch generation require an LLM. Click "Model Service" in the top bar to configure.';
   controls();
 }
 function populateModelNames(selected) {
@@ -140,11 +140,13 @@ function closeModelDialog() {
 }
 function renderProjectPicker() {
   const picker=$('project-select');picker.replaceChildren();
-  picker.add(new Option('选择内置用例目录或导入项目',''));
-  const builtin=document.createElement('optgroup');builtin.label='内置资源';
-  builtin.append(new Option(`▱ 内置测试用例（${state.cases.length} 个文件）`,'case:all'));
-  picker.append(builtin);
-  const uploaded=document.createElement('optgroup');uploaded.label='已导入项目';
+  picker.add(new Option('Select built-in cases or imported project',''));
+  if(state.cases.length) {
+    const builtin=document.createElement('optgroup');builtin.label='Built-in Resources';
+    builtin.append(new Option(`▱ Built-in Test Cases (${state.cases.length} files)`,'case:all'));
+    picker.append(builtin);
+  }
+  const uploaded=document.createElement('optgroup');uploaded.label='Imported Projects';
   state.projects.filter(project=>!project.builtin_case).forEach(project=>uploaded.append(new Option(project.name,project.id)));
   if(uploaded.children.length)picker.append(uploaded);
   picker.value=state.project?.builtin_case?'case:all':state.project?.id||'';
@@ -154,17 +156,17 @@ function renderTree() {
   const files=state.project?.files||[];
   const sourceTotal=files.filter(file=>file.source).length;
   $('file-count').textContent=files.length;
-  $('source-count').textContent=files.length?`${sourceTotal} 个可检测源码文件`:'等待导入';
+  $('source-count').textContent=files.length?`${sourceTotal} scannable source file(s)`:'Awaiting import';
   $('source-count').disabled=!sourceTotal;
-  $('project-meta').textContent=state.project?`${files.length} 个文件 · 跳过 ${state.project.ignored} 个依赖/敏感文件`:'可直接选择内置测试用例，无需上传';
+  $('project-meta').textContent=state.project?`${files.length} file(s) · skipped ${state.project.ignored} dependency/sensitive file(s)`:'Upload source files/folders or load the sample project';
   const builtin=currentBuiltinCase();
   $('case-notice').hidden=!builtin;
   if(builtin) {
     $('case-title').textContent=`${builtin.id} · ${builtin.title}`;
-    $('case-hint').textContent=builtin.placeholder?'当前文件尚未填充测试源码。可点击“编辑代码”填入；保存会覆盖服务器上的对应模板。':`测试版本：API ${builtin.source} → API ${builtin.target}。手动编辑并保存会覆盖对应本地模板；接受修复仍只更新当前会话副本。`;
+    $('case-hint').textContent=builtin.placeholder?'This template is currently empty. Click "Edit Code" to populate it; saving updates the local template.':`Target Transition: API ${builtin.source} -> API ${builtin.target}. Manual edits overwrite the local template; accepting a patch updates only the current session copy.`;
     $('case-notice').classList.toggle('placeholder',builtin.placeholder);
   }
-  if(!files.length) { container.innerHTML='<div class="tree-empty">导入项目后<br>在这里浏览源码</div>'; return; }
+  if(!files.length) { container.innerHTML='<div class="tree-empty">Import a project to<br>browse source files here</div>'; return; }
   const filter=$('file-search').value.toLowerCase();
   const tree={children:new Map()};
   for(const file of files.filter(file=>file.path.toLowerCase().includes(filter))) {
@@ -198,7 +200,7 @@ function renderTree() {
     }
   }
   branch(tree,container);
-  if(!tree.children.size) container.innerHTML='<div class="tree-empty">没有匹配的文件</div>';
+  if(!tree.children.size) container.innerHTML='<div class="tree-empty">No matching files</div>';
 }
 function highlight(code) {
   const pattern=/(\/\/.*|\/\*.*?\*\/)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(\b(?:import|from|export|default|class|interface|struct|const|let|var|return|if|else|for|while|new|void|private|public|async|await|try|catch|throw|this|true|false|null|undefined|extends|implements|function)\b)|(\b\d+(?:\.\d+)?\b)|(@[A-Za-z]+)/g;
@@ -220,16 +222,16 @@ function editingNeedsSave() {
 function updateEditStatus() {
   if(!state.editing)return;
   const editor=document.getElementById('source-editor'), lines=editor.value.split(/\r?\n/).length;
-  $('edit-state').textContent=state.saving?'正在保存…':editingDirty()?'未保存':state.file?.template_dirty?'待写入本地模板':'尚未修改';
+  $('edit-state').textContent=state.saving?'Saving...':editingDirty()?'Unsaved changes':state.file?.template_dirty?'Pending template write':'Unmodified';
   $('edit-state').classList.toggle('dirty',editingNeedsSave());
-  $('editor-lines').textContent=`${lines} 行　·　UTF-8　|　可编辑`;
+  $('editor-lines').textContent=`${lines} lines · UTF-8 | Editable`;
   controls();
 }
 function renderSourceEditor() {
   const container=$('editor-content');
-  container.innerHTML='<div class="source-editor-shell"><label class="sr-only" for="source-editor">编辑当前文件代码</label><textarea id="source-editor" class="source-editor" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="edit-guidance"></textarea><div class="edit-guidance" id="edit-guidance"></div></div>';
+  container.innerHTML='<div class="source-editor-shell"><label class="sr-only" for="source-editor">Edit current file source code</label><textarea id="source-editor" class="source-editor" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="edit-guidance"></textarea><div class="edit-guidance" id="edit-guidance"></div></div>';
   const editor=document.getElementById('source-editor');editor.value=state.editBaseline;
-  document.getElementById('edit-guidance').textContent=state.project?.builtin_case?'保存会覆盖服务器本地的当前内置用例模板，并清除当前文件的旧检测结果。其他已打开会话需重新载入。Ctrl / ⌘ + S 保存；Tab 插入两个空格。':'编辑的是网页项目副本，不会覆盖上传来源。保存后当前文件需要重新检测。Ctrl / ⌘ + S 保存；Tab 插入两个空格。';
+  document.getElementById('edit-guidance').textContent=state.project?.builtin_case?'Saving overwrites the local built-in template on the server and clears cached results for this file. Ctrl / Cmd + S to save; Tab inserts two spaces.':'Edits apply only to the workspace copy and never overwrite your original local files. Re-run detection after saving. Ctrl / Cmd + S to save; Tab inserts two spaces.';
   editor.oninput=updateEditStatus;
   editor.onkeydown=event=>{
     if((event.ctrlKey||event.metaKey) && event.key.toLowerCase()==='s') {event.preventDefault();saveEditing();return;}
@@ -252,7 +254,7 @@ function leaveEditing() {
 }
 function cancelEditing() {
   if(!state.editing || state.saving)return;
-  if(editingDirty() && !confirm('放弃当前文件尚未保存的修改？'))return;
+  if(editingDirty() && !confirm('Discard unsaved edits to the current file?'))return;
   leaveEditing();renderCode(null);renderTree();renderResults();renderReview();controls();
 }
 async function saveEditing() {
@@ -267,9 +269,9 @@ async function saveEditing() {
     leaveEditing();renderProjectPicker();renderTree();renderResults();renderReview();
     await openFile(path);
     const saved=project.saved_file;
-    if(saved.template_changed) toast('代码已保存，并覆盖内置用例本地模板。其他已打开会话需重新载入。');
-    else if(saved.changed) toast('代码已保存到网页项目副本，请重新检测当前文件。');
-    else toast(saved.local_template?'内置用例本地模板已是最新内容。':'代码没有变化。');
+    if(saved.template_changed) toast('Code saved and local built-in template updated.');
+    else if(saved.changed) toast('Code saved to workspace copy; please re-run detection on this file.');
+    else toast(saved.local_template?'Local built-in template is already up to date.':'No changes made.');
   } catch(error) {state.saving=false;updateEditStatus();toast(error.message,true);}
 }
 function updateDiffControls() {
@@ -277,7 +279,7 @@ function updateDiffControls() {
   const available=!!state.file?.diff;
   $('view-source').disabled=state.editing;
   $('view-diff').disabled=state.editing || !available;
-  $('view-diff').title=message || '查看本次方案的修复前后对照';
+  $('view-diff').title=message || 'Inspect before/after diff for this patch proposal';
   $('diff-notice').hidden=state.editing || !message || !state.file;
   $('diff-notice').textContent=message;
   $('diff-toolbar').hidden=state.editing || !available || state.view!=='diff';
@@ -285,8 +287,8 @@ function updateDiffControls() {
   $('diff-count').textContent=count?`(${count})`:'';
   $('diff-status').textContent=statusNames[state.file?.proposal?.status]||'';
   $('diff-status').className=`status-badge ${state.file?.proposal?.status||''}`;
-  $('diff-summary').textContent=state.diff?(count?`共 ${count} 处修改 · +${state.diff.added} 行 / −${state.diff.removed} 行`:'仅换行格式变化 · 无行级增删'):'';
-  $('change-position').textContent=count?`${state.change+1} / ${count}`:'无行级差异';
+  $('diff-summary').textContent=state.diff?(count?`${count} hunk(s) · +${state.diff.added} / −${state.diff.removed} lines`:'Line-ending change only · no line-level diff'):'';
+  $('change-position').textContent=count?`${state.change+1} / ${count}`:'No line diff';
   $('previous-change').disabled=state.change<=0;
   $('next-change').disabled=state.change<0 || state.change>=count-1;
 }
@@ -312,13 +314,13 @@ function renderCode(lineToReveal=state.revealLine) {
   $('file-tab').innerHTML='<span class="file-symbol">&lt;/&gt;</span><span>'+escapeHtml(state.path.split('/').pop())+'</span>';
   $('breadcrumbs').textContent=state.path;
   $('view-source').classList.toggle('selected',state.view==='source');
-  $('view-source').textContent='当前代码';
+  $('view-source').textContent='Source';
   $('view-diff').classList.toggle('selected',state.view==='diff');
   $('view-source').setAttribute('aria-pressed',String(state.view==='source'));
   $('view-diff').setAttribute('aria-pressed',String(state.view==='diff'));
   updateDiffControls();
   $('editor-language').textContent=state.path.endsWith('.ets')?'ArkTS':state.path.split('.').pop().toUpperCase();
-  if(state.file.binary) { container.innerHTML='<div class="editor-empty"><h2>资源文件</h2><p>此文件不支持源码预览，将原样保留在下载项目中。</p></div>'; $('editor-lines').textContent='二进制资源 · 原样保留'; return; }
+  if(state.file.binary) { container.innerHTML='<div class="editor-empty"><h2>Binary Resource</h2><p>Source preview is not available for binary assets; the file will be preserved unchanged on export.</p></div>'; $('editor-lines').textContent='Binary asset · preserved as-is'; return; }
   if(state.editing) {renderSourceEditor();return;}
   const comparing=state.view==='diff' && !!state.diff;
   state.split=comparing && container.clientWidth>=560;
@@ -334,12 +336,12 @@ function renderCode(lineToReveal=state.revealLine) {
   const textCell=row=>`<td class="line-sign">${row?.kind==='delete'?'−':row?.kind==='add'?'+':''}</td><td class="line-code">${row?(row.kind==='context'?highlight(row.text):escapeHtml(row.text)):' '} </td>`;
   const visible=rows.slice(0,state.visibleLines);
   if(state.split) {
-    const pane=(side,label)=>`<div class="diff-pane" tabindex="0" aria-label="${label}代码滚动区域">${table(visible.map(pair=>{
+    const pane=(side,label)=>`<div class="diff-pane" tabindex="0" aria-label="${label} code pane">${table(visible.map(pair=>{
       const row=pair[side];
       const focused=lineToReveal!==null && lineToReveal===pair.left?.old;
       return `<tr class="${row?.kind||'diff-gap'}${selected(pair.change)}${focused?' highlight':''}" data-change="${pair.change??''}" data-line="${pair.left?.old||''}"><td class="line-number">${(side==='left'?row?.old:row?.new)||''}</td>${textCell(row)}</tr>`;
     }).join(''),label)}</div>`;
-    container.innerHTML='<div class="diff-headings"><span>修复前 <small>− 删除</small></span><span>修复后 <small>+ 新增</small></span></div><div class="split-diff">'+pane('left','修复前')+pane('right','修复后')+'</div>';
+    container.innerHTML='<div class="diff-headings"><span>Before Patch <small>− Removed</small></span><span>After Patch <small>+ Added</small></span></div><div class="split-diff">'+pane('left','Before Patch')+pane('right','After Patch')+'</div>';
     const panes=[...container.querySelectorAll('.diff-pane')];
     // Vertical scrolling is shared; horizontal scrolling follows the active pane.
     panes.forEach((pane,index)=>pane.addEventListener('scroll',()=>{
@@ -349,10 +351,10 @@ function renderCode(lineToReveal=state.revealLine) {
       if(Math.abs(other.scrollLeft-next)>1)other.scrollLeft=next;
     }));
   } else {
-    container.innerHTML=(comparing?'<div class="unified-heading">修复前 / 修复后 <span>− 删除 · + 新增</span></div>':'')+table(visible.map(row=>`<tr class="${row.kind}${selected(row.change)}${lineToReveal!==null && lineToReveal===row.old?' highlight':''}" data-change="${row.change??''}" data-line="${row.old||''}"><td class="line-number">${row.old||''}</td>${comparing?`<td class="line-number">${row.new||''}</td>`:''}${textCell(row)}</tr>`).join(''),comparing?'修复对比（单栏）':'代码预览');
+    container.innerHTML=(comparing?'<div class="unified-heading">Before / After Patch <span>− Removed · + Added</span></div>':'')+table(visible.map(row=>`<tr class="${row.kind}${selected(row.change)}${lineToReveal!==null && lineToReveal===row.old?' highlight':''}" data-change="${row.change??''}" data-line="${row.old||''}"><td class="line-number">${row.old||''}</td>${comparing?`<td class="line-number">${row.new||''}</td>`:''}${textCell(row)}</tr>`).join(''),comparing?'Unified Patch Diff':'Source Preview');
   }
-  if(rows.length>state.visibleLines) { const more=document.createElement('div');more.className='code-more'; const button=document.createElement('button');button.className='button secondary';button.textContent=`显示更多代码（${state.visibleLines} / ${rows.length} 行）`;button.onclick=()=>{const top=container.scrollTop;state.visibleLines+=600;renderCode();container.scrollTop=top;};more.append(button);container.append(more); }
-  $('editor-lines').textContent=comparing?`${state.split?'左右对比 · 同步滚动':'单栏对比'}　|　UTF-8 · 只读`:`${state.file.content.split('\n').length} 行　 ·　 UTF-8　 |　 只读预览`;
+  if(rows.length>state.visibleLines) { const more=document.createElement('div');more.className='code-more'; const button=document.createElement('button');button.className='button secondary';button.textContent=`Show more lines (${state.visibleLines} / ${rows.length})`;button.onclick=()=>{const top=container.scrollTop;state.visibleLines+=600;renderCode();container.scrollTop=top;};more.append(button);container.append(more); }
+  $('editor-lines').textContent=comparing?`${state.split?'Side-by-side · Synced scroll':'Unified diff'} | UTF-8 · Read-only`:`${state.file.content.split('\n').length} lines · UTF-8 | Read-only`;
   if(lineToReveal!==null)scrollEditorTo(container.querySelector('.highlight'));
 }
 function renderReview() {
@@ -371,33 +373,33 @@ function renderReview() {
   if(proposal) $('advice-text').textContent=proposal.advice;
   if(regression) {
     const rate=`${(regression.match_rate*100).toFixed(2)}%`;
-    $('regression-summary').textContent=`${regression.passed?'✓ 通过':'✗ 未通过'} · ${regression.name} · ${regression.matched}/${regression.total} 场景一致`;
-    $('regression-meta').textContent=`${regression.description}\n匹配率：${rate}。${regression.calculation}\n注：这是模型生成的静态输入/输出推演；生成的代码仍需在实际 HarmonyOS 测试环境执行。`;
-    $('regression-cases').textContent=regression.cases.map(item=>`${item.matched?'✓':'✗'} ${item.name}\n输入: ${JSON.stringify(item.input)}\n修复前: ${JSON.stringify(item.original_output)}\n修复后: ${JSON.stringify(item.modified_output)}`).join('\n\n');
+    $('regression-summary').textContent=`${regression.passed?'✓ Passed':'✗ Failed'} · ${regression.name} · ${regression.matched}/${regression.total} scenario(s) matched`;
+    $('regression-meta').textContent=`${regression.description}\nMatch Rate: ${rate}. ${regression.calculation}\nNote: Model-synthesized static I/O verification; execute tests in the target mobile OS SDK environment for final confirmation.`;
+    $('regression-cases').textContent=regression.cases.map(item=>`${item.matched?'✓':'✗'} ${item.name}\nInput: ${JSON.stringify(item.input)}\nBefore Patch: ${JSON.stringify(item.original_output)}\nAfter Patch: ${JSON.stringify(item.modified_output)}`).join('\n\n');
     $('regression-code').textContent=regression.test_code;
   }
   if(validation) {
-    const confidence={high:'高',medium:'中',low:'低'}[validation.confidence]||validation.confidence;
-    $('reference-summary').textContent=`${validation.passed?'✓ 优化正确':'✗ 优化不正确'} · 固定正确结果语义对比 · ${confidence}置信度`;
-    $('reference-meta').textContent=`判定标准：${validation.criterion}\n评审方式：独立模型语义评审，不进行代码文本逐字匹配。`;
+    const confidence={high:'High',medium:'Medium',low:'Low'}[validation.confidence]||validation.confidence;
+    $('reference-summary').textContent=`${validation.passed?'✓ Equivalent':'✗ Non-Equivalent'} · Reference Semantic Check · ${confidence} Confidence`;
+    $('reference-meta').textContent=`Criterion: ${validation.criterion}\nEvaluation Mode: Independent LLM semantic equivalence check (non-verbatim).`;
     $('reference-dimensions').replaceChildren(...(validation.dimensions||[]).map(item=>{
       const row=document.createElement('div');row.className=`reference-dimension ${item.passed?'passed':'failed'}`;
       const title=document.createElement('strong');title.textContent=`${item.passed?'✓':'✗'} ${item.name}`;
       const evidence=document.createElement('span');evidence.textContent=item.evidence;
       row.append(title,evidence);return row;
     }));
-    $('reference-analysis').textContent=`综合判断\n${validation.analysis}`;
+    $('reference-analysis').textContent=`Overall Analysis\n${validation.analysis}`;
     const risks=validation.risks||[];
     $('reference-risks').hidden=!risks.length;
-    $('reference-risks').textContent=risks.length?`人工复核关注点：${risks.join('；')}`:'';
+    $('reference-risks').textContent=risks.length?`Human Review Notes: ${risks.join('; ')}`:'';
   }
   if(proposal) {
-    const titles={pending:'修复方案待确认',accepted:'已接受 · 项目副本已更新',rejected:'已拒绝 · 原代码保持不变'};
+    const titles={pending:'Patch Proposal Pending Review',accepted:'Accepted · Workspace Copy Updated',rejected:'Rejected · Original Source Retained'};
     const builtin=!!currentBuiltinCase();
     const validationFailed=builtin && validation && !validation.passed;
-    $('review-title').textContent=samePlan()?(pending && ((!builtin&&regression&&!regression.passed)||validationFailed)?'测试验证未通过 · 禁止接受':titles[proposal.status]||'无需适配'):'版本已改变，请重新检测后审阅';
+    $('review-title').textContent=samePlan()?(pending && ((!builtin&&regression&&!regression.passed)||validationFailed)?'Validation Failed · Acceptance Blocked':titles[proposal.status]||'No Adaptation Needed'):'SDK Version Range Changed · Re-run Detection';
     const passed=builtin?!validationFailed:regression?.passed;
-    $('change-stats').textContent=pending?(passed?(builtin?'固定正确结果语义对比已通过；接受后才写入当前项目副本。':'输入/输出回归测试已通过；接受后才写入当前项目副本。'):'测试验证未通过；请查看专业判定分析后拒绝或重新生成方案。'):'保留本次对比；再次检测或重新生成后替换。';
+    $('change-stats').textContent=pending?(passed?(builtin?'Reference semantic check passed; click Accept to apply to workspace copy.':'I/O regression test passed; click Accept to apply to workspace copy.'):'Validation failed; inspect analysis details and reject or regenerate.'):'Diff retained for inspection; re-run detection or regenerate to replace.';
   }
   controls();
 }
@@ -426,21 +428,21 @@ async function openFile(path,line=null,requestedView='auto') {
 function resultNotice() {
   const project=state.project,job=project?.job;
   if(!job?.status || busy())return null;
-  if(!samePlan())return {message:'SDK 版本已改变，请重新检测。',detail:'下方保留的是上次检测结果，不代表当前选择的版本。',kind:'warning'};
+  if(!samePlan())return {message:'SDK version range changed; please re-run detection.',detail:'Results shown below belong to the previous SDK version configuration.',kind:'warning'};
   const result=project.file_results?.[state.path];
   if(result?.status==='edited') {
-    return {message:'代码已手动修改，请重新检测当前文件',detail:'该文件之前的检测结果和修复方案已经清除，其他文件不受影响。',kind:'warning'};
+    return {message:'File manually edited; please re-run detection',detail:'Cached findings and proposals for this file were cleared; other files remain intact.',kind:'warning'};
   }
   if(result?.status==='test_failed') {
     const reference=result.reference_validation;
-    return {message:reference&&!reference.passed?'固定正确结果语义对比未通过':'修复前后输入/输出回归测试未通过',detail:reference?.analysis||'该方案已禁止接受；请查看测试验证详情后拒绝或重新生成。',kind:'error'};
+    return {message:reference&&!reference.passed?'Reference semantic check failed':'Pre/post-patch I/O regression test failed',detail:reference?.analysis||'Accepting this proposal is blocked; inspect validation details and reject or regenerate.',kind:'error'};
   }
   if(result?.status==='no_changes' && ['completed','partial','stopped'].includes(job.status)) {
     const plan=project.file_plans?.[state.path]||project.plan;
-    return {message:NO_ADAPTATION_MESSAGE,detail:`当前文件：${state.path} · API ${plan.source} → API ${plan.target}。结论仅覆盖所选版本的知识库规则，仍需编译验证。`,kind:'success'};
+    return {message:NO_ADAPTATION_MESSAGE,detail:`File: ${state.path} · API ${plan.source} -> API ${plan.target}. Verified against knowledge base rules for the selected SDK range.`,kind:'success'};
   }
   if(job.no_changes && job.status==='completed' && (!state.path || job.paths?.includes(state.path))) {
-    return {message:NO_ADAPTATION_MESSAGE,detail:'本次检测范围内无需修改，原始代码保持不变。',kind:'success'};
+    return {message:NO_ADAPTATION_MESSAGE,detail:'No modifications required across the scanned scope; original code preserved.',kind:'success'};
   }
   return null;
 }
@@ -450,7 +452,7 @@ function renderResults() {
   const currentOnly=$('result-scope').value==='file';
   const fileView=$('result-granularity').value==='file';
   const scoped=currentOnly?all.filter(item=>item.file===state.path):all;
-  const notice=currentOnly?resultNotice():(job?.no_changes?{message:NO_ADAPTATION_MESSAGE,detail:'本次全局检测范围内无需修改，原始代码保持不变。',kind:'success'}:null);
+  const notice=currentOnly?resultNotice():(job?.no_changes?{message:NO_ADAPTATION_MESSAGE,detail:'No modifications required across the global scan scope; original code preserved.',kind:'success'}:null);
   $('result-notice').hidden=!notice;
   if(notice) {
     $('result-notice').className=`result-notice ${notice.kind}`;
@@ -472,10 +474,10 @@ function renderResults() {
   $('result-count').textContent=fileView?fileEntriesAll.length:scoped.length+allResultOnlyEntries.length;
   const pending=fileView?fileEntriesAll.filter(([_path,result])=>result.status==='pending').length:scoped.filter(item=>item.status==='pending').length;
   const accuracy=job?.accuracy;
-  $('result-summary').textContent=state.project?.job?.status?`${currentOnly?'当前文件':fileView?`${fileEntriesAll.length} 个检测文件`:`${new Set([...scoped.map(item=>item.file),...allResultOnlyEntries.map(([path])=>path)]).size} 个关联文件`} · ${pending} 个${fileView?'文件':'位置'}待审阅${accuracy?` · 优化正确 ${accuracy.correct}/${accuracy.total} · 准确率 ${accuracy.percentage.toFixed(2)}%`:''}`:'等待开始检测';
-  $('result-primary-heading').textContent=fileView?'检测文件 / 汇总':'API / 变更说明';
-  $('result-position-heading').textContent=fileView?'检测位置':'位置';
-  $('result-detail-heading').textContent=fileView?'检测详情':'变更详情';
+  $('result-summary').textContent=state.project?.job?.status?`${currentOnly?'Current File':fileView?`${fileEntriesAll.length} scanned file(s)`:`${new Set([...scoped.map(item=>item.file),...allResultOnlyEntries.map(([path])=>path)]).size} affected file(s)`} · ${pending} ${fileView?'file(s)':'position(s)'} pending review${accuracy?` · Passed ${accuracy.correct}/${accuracy.total} (${accuracy.percentage.toFixed(2)}%)`:''}`:'Ready to scan';
+  $('result-primary-heading').textContent=fileView?'File / Summary':'API / Change Summary';
+  $('result-position-heading').textContent=fileView?'Positions':'Location';
+  $('result-detail-heading').textContent=fileView?'Details':'Change Log';
   const showAccuracy=!currentOnly && job?.scope==='all' && accuracy && ['completed','partial','stopped'].includes(job.status);
   $('accuracy-card').hidden=!showAccuracy;
   if(showAccuracy) {
@@ -484,34 +486,34 @@ function renderResults() {
     const target=Number(accuracy.target_percentage)||80;
     const reached=builtin&&(accuracy.target_reached??percentage>=target);
     $('accuracy-card').className=`accuracy-card ${builtin&&!reached?'not-reached':'reached'}`;
-    $('accuracy-title').textContent=builtin?'全局代码优化准确率':'全局回归测试通过率';
+    $('accuracy-title').textContent=builtin?'Global Optimization Accuracy':'Global Regression Pass Rate';
     $('accuracy-percentage').textContent=`${percentage.toFixed(2)}%`;
     $('accuracy-target-status').hidden=!builtin;
-    $('accuracy-target-status').textContent=builtin?(reached?`✓ 已达到 ${target}% 目标`:`✗ 未达到 ${target}% 目标`):'';
-    $('accuracy-correct-label').textContent=builtin?'优化正确':'测试通过';
-    $('accuracy-incorrect-label').textContent=builtin?'优化不正确':'测试不通过';
-    $('accuracy-total-label').textContent=builtin?'样本总数':'修复方案总数';
+    $('accuracy-target-status').textContent=builtin?(reached?`✓ Reached ${target}% target`:`✗ Below ${target}% target`):'';
+    $('accuracy-correct-label').textContent=builtin?'Equivalent':'Passed';
+    $('accuracy-incorrect-label').textContent=builtin?'Non-Equivalent':'Failed';
+    $('accuracy-total-label').textContent=builtin?'Total Samples':'Total Proposals';
     $('accuracy-correct').textContent=accuracy.correct;
     $('accuracy-incorrect').textContent=accuracy.incorrect??Math.max(0,accuracy.total-accuracy.correct);
     $('accuracy-total').textContent=accuracy.total;
     $('accuracy-progress').value=Math.max(0,Math.min(100,percentage));
     $('accuracy-target-marker').hidden=!builtin;
     $('accuracy-target-label').hidden=!builtin;
-    $('accuracy-calculation').textContent=`统计粒度：检测文件，每个文件只计分一次。${accuracy.calculation} 判定标准：${accuracy.criterion}`;
+    $('accuracy-calculation').textContent=`Granularity: per scanned file. ${accuracy.calculation} Criterion: ${accuracy.criterion}`;
   }
   const body=$('result-body');body.replaceChildren();
-  $('result-judgment-heading').textContent=state.project?.builtin_case?'准确率判定':'测试结果';
+  $('result-judgment-heading').textContent=state.project?.builtin_case?'Equivalence':'Verification';
   const resultJudgment=(path,showDecision=true)=>{
-    if(!showDecision)return '<span class="result-unavailable">见“按检测文件”</span>';
+    if(!showDecision)return '<span class="result-unavailable">See "By File" view</span>';
     if(state.project?.builtin_case) {
       const validation=finalReferenceValidation(path);
-      if(!validation)return '<span class="status-badge accuracy-pending">未评审</span>';
-      return validation.passed?'<span class="status-badge accuracy-pass">✓ 优化正确</span>':'<span class="status-badge accuracy-fail">✗ 优化不正确</span>';
+      if(!validation)return '<span class="status-badge accuracy-pending">Unverified</span>';
+      return validation.passed?'<span class="status-badge accuracy-pass">✓ Equivalent</span>':'<span class="status-badge accuracy-fail">✗ Non-Equivalent</span>';
     }
     const regression=state.project?.proposals?.[path]?.regression_test;
-    if(regression)return regression.passed?'<span class="status-badge accuracy-pass">✓ 测试通过</span>':'<span class="status-badge accuracy-fail">✗ 测试不通过</span>';
-    if(state.project?.file_results?.[path]?.status==='no_changes')return '<span class="result-unavailable">无需测试</span>';
-    return '<span class="status-badge accuracy-pending">未测试</span>';
+    if(regression)return regression.passed?'<span class="status-badge accuracy-pass">✓ Test Passed</span>':'<span class="status-badge accuracy-fail">✗ Test Failed</span>';
+    if(state.project?.file_results?.[path]?.status==='no_changes')return '<span class="result-unavailable">Not Required</span>';
+    return '<span class="status-badge accuracy-pending">Untested</span>';
   };
   const appendFileSummary=([path,result])=>{
     const findings=all.filter(item=>item.file===path);
@@ -521,7 +523,7 @@ function renderResults() {
     const name=builtin?.id||path.split('/').pop();
     const statusLabel=statusNames[result.status]||result.status;
     const tr=document.createElement('tr');
-    tr.innerHTML=`<td><button class="result-link result-jump" title="${escapeHtml(path)}"><span class="result-api">${escapeHtml(name)}</span><span class="result-subtitle">${findings.length?`检测到 ${findings.length} 项 API 变更`:'未检测到 API 变更位置'}</span></button></td><td><button class="result-link result-path result-jump" title="${escapeHtml(path)}">${escapeHtml(path.split('/').pop())}</button></td><td><span class="status-badge">${positions} 个位置</span></td><td>${findings.length?'<button class="result-link file-api-detail">查看 API 明细 →</button>':'<span class="result-unavailable">无 API 明细</span>'}</td><td><span class="status-badge">API ${plan.source??'—'} → ${plan.target??'—'}</span></td><td><span class="status-badge ${escapeHtml(result.status)}">${escapeHtml(statusLabel)}</span></td><td>${resultJudgment(path)}</td>`;
+    tr.innerHTML=`<td><button class="result-link result-jump" title="${escapeHtml(path)}"><span class="result-api">${escapeHtml(name)}</span><span class="result-subtitle">${findings.length?`${findings.length} API change match(es)`:'No affected API usages'}</span></button></td><td><button class="result-link result-path result-jump" title="${escapeHtml(path)}">${escapeHtml(path.split('/').pop())}</button></td><td><span class="status-badge">${positions} pos</span></td><td>${findings.length?'<button class="result-link file-api-detail">Inspect APIs →</button>':'<span class="result-unavailable">No API matches</span>'}</td><td><span class="status-badge">API ${plan.source??'—'} → ${plan.target??'—'}</span></td><td><span class="status-badge ${escapeHtml(result.status)}">${escapeHtml(statusLabel)}</span></td><td>${resultJudgment(path)}</td>`;
     tr.querySelectorAll('.result-jump').forEach(button=>button.onclick=protect(()=>showCurrentFileApi(path)));
     const detail=tr.querySelector('.file-api-detail');
     if(detail)detail.onclick=protect(async()=>{$('result-granularity').value='api';$('result-scope').value='file';await openFile(path,null,state.view);renderResults();});
@@ -531,11 +533,11 @@ function renderResults() {
       const plan=state.project.file_plans?.[path]||state.project.plan||{};
       const tr=document.createElement('tr');
       const noChange=result.status==='no_changes';
-      const label=noChange?'无不兼容变更':result.status==='test_failed'?'测试验证未通过':'检测或修复未完成';
-      const detail=noChange?NO_ADAPTATION_MESSAGE:(result.message||'当前样本未产生可展示的检测位置或修复方案。');
+      const label=noChange?'No Incompatible Usages':result.status==='test_failed'?'Validation Failed':'Scan Incomplete';
+      const detail=noChange?NO_ADAPTATION_MESSAGE:(result.message||'No reviewable findings or patch proposals were produced.');
       const statusLabel=statusNames[result.status]||result.status;
-      const statusCell=noChange?'<span class="status-badge no_changes">无需适配</span>':`<span class="status-badge ${escapeHtml(result.status)}">${escapeHtml(statusLabel)}</span>`;
-      tr.innerHTML=`<td><span class="result-api">${escapeHtml(label)}</span><span class="result-subtitle">${escapeHtml(detail)}</span></td><td><button class="result-link result-path result-jump" title="${escapeHtml(path)}">${escapeHtml(path.split('/').pop())}</button></td><td><span class="result-unavailable">—</span></td><td><span class="result-unavailable">${noChange?'无需变更':'查看判定分析'}</span></td><td><span class="status-badge">API ${plan.source??'—'} → ${plan.target??'—'}</span></td><td>${statusCell}</td><td>${resultJudgment(path,true)}</td>`;
+      const statusCell=noChange?'<span class="status-badge no_changes">No Adaptation Needed</span>':`<span class="status-badge ${escapeHtml(result.status)}">${escapeHtml(statusLabel)}</span>`;
+      tr.innerHTML=`<td><span class="result-api">${escapeHtml(label)}</span><span class="result-subtitle">${escapeHtml(detail)}</span></td><td><button class="result-link result-path result-jump" title="${escapeHtml(path)}">${escapeHtml(path.split('/').pop())}</button></td><td><span class="result-unavailable">—</span></td><td><span class="result-unavailable">${noChange?'No change needed':'See analysis'}</span></td><td><span class="status-badge">API ${plan.source??'—'} → ${plan.target??'—'}</span></td><td>${statusCell}</td><td>${resultJudgment(path,true)}</td>`;
       tr.querySelector('.result-jump').onclick=protect(()=>showCurrentFileApi(path));body.append(tr);
   };
   if(fileView && fileEntries.length) {
@@ -544,35 +546,35 @@ function renderResults() {
     const finished=job?.status==='completed';
     const failed=['partial','failed','interrupted'].includes(job?.status);
     const stopped=job?.status==='stopped';
-    let message='尚未检测',detail='选择 SDK 版本并开始检测，结果将显示在这里。';
-    if(currentBuiltinCase()?.placeholder) {message='测试源码待填充';detail='点击代码区域的“编辑代码”填入源码；保存会覆盖对应的服务器本地模板。';}
-    else if(['queued','running'].includes(job?.status)) {message='正在检测，请稍候…';detail='完成后将在这里显示检测结论。';}
-    else if(stopped) {message='任务已停止';detail='没有已完成的文件结果；未处理文件不会参与统计。';}
-    else if(failed) {message='检测未完整完成，请查看错误详情';detail='未完成的检测不能视为无需适配。';}
+    let message='Not Scanned Yet',detail='Select source and target SDK API levels and click Scan to view results.';
+    if(currentBuiltinCase()?.placeholder) {message='Template Source Empty';detail='Click "Edit Code" in the editor pane to populate this template before scanning.';}
+    else if(['queued','running'].includes(job?.status)) {message='Scanning in progress...';detail='Context-aligned detection results will appear here automatically.';}
+    else if(stopped) {message='Job Stopped';detail='No completed file results yet; unprocessed files are excluded from statistics.';}
+    else if(failed) {message='Scan incomplete; inspect error details';detail='Incomplete scans cannot be treated as compatible.';}
     else if(notice) {message=notice.message;detail=notice.detail;}
-    else if(finished) {message='未发现名称匹配候选';detail='当前仅完成候选检测，未进行语义确认，不能据此认定无需适配。';}
-    if(filter!=='all')message='没有符合筛选条件的结果';
+    else if(finished) {message='No candidate API matches found';detail='Syntactic candidate scan completed without semantic verification.';}
+    if(filter!=='all')message='No results match the active filter';
     body.innerHTML=`<tr><td colspan="7"><div class="results-empty"><span>◎</span>${escapeHtml(message)}<small>${escapeHtml(detail)}</small></div></td></tr>`;
   } else if(!fileView) {
     for(const item of rows.slice(0,1000)) {
       const tr=document.createElement('tr');
       const detail=officialUrl(item.url);
       const itemStatus=state.project.file_results?.[item.file]?.status==='no_changes'?'no_changes':item.status;
-      const detailLink=detail?`<a class="result-link result-detail" href="${escapeHtml(detail)}" target="_blank" rel="noopener noreferrer" title="打开 HarmonyOS 官方变更日志">查看官方日志 ↗</a>`:'<span class="result-unavailable">暂无链接</span>';
+      const detailLink=detail?`<a class="result-link result-detail" href="${escapeHtml(detail)}" target="_blank" rel="noopener noreferrer" title="Open official OS SDK changelog">Official Log ↗</a>`:'<span class="result-unavailable">No link</span>';
       tr.innerHTML=`<td><button class="result-link result-jump" title="${escapeHtml(item.title)}"><span class="result-api">${escapeHtml(item.api)}</span><span class="result-subtitle">${escapeHtml(item.title)}</span></button></td><td><button class="result-link result-path result-jump" title="${escapeHtml(item.file)}">${escapeHtml(item.file.split('/').pop())}</button></td><td><button class="result-link position-link result-jump">L${item.line}:${item.column}</button></td><td>${detailLink}</td><td><span class="status-badge">API ${item.level}</span></td><td><span class="status-badge ${escapeHtml(itemStatus)}">${escapeHtml(statusNames[itemStatus]||itemStatus)}</span></td><td>${resultJudgment(item.file,false)}</td>`;
       tr.querySelectorAll('button.result-jump').forEach(button=>button.onclick=protect(()=>showCurrentFileApi(item.file,item.line)));
       tr.querySelectorAll('button').forEach(button=>button.disabled=state.editing);
       body.append(tr);
     }
     resultOnlyEntries.forEach(appendResultOnly);
-    if(rows.length>1000) { const tr=document.createElement('tr');tr.innerHTML='<td colspan="7">仅展示前 1000 条，请导出报告查看全部结果。</td>';body.append(tr); }
+    if(rows.length>1000) { const tr=document.createElement('tr');tr.innerHTML='<td colspan="7">Showing first 1,000 entries; export the XLSX report to inspect all results.</td>';body.append(tr); }
   }
   $('job-status').hidden=!job?.status;
   if(job?.status) {
-    $('job-message').textContent=samePlan()?job.message:'版本已改变，请重新检测；当前显示上次检测结果。';
+    $('job-message').textContent=samePlan()?job.message:'SDK version range changed; showing previous run results. Please re-run detection.';
     const reviewed=(job.paths||[]).map(path=>state.project.proposals[path]).filter(proposal=>['pending','accepted','rejected'].includes(proposal?.status));
     if(samePlan() && job.status==='completed' && reviewed.length && reviewed.every(proposal=>proposal.status!=='pending')) {
-      $('job-message').textContent=`本次修复方案已审阅：${reviewed.filter(proposal=>proposal.status==='accepted').length} 个文件已接受，${reviewed.filter(proposal=>proposal.status==='rejected').length} 个已拒绝。`;
+      $('job-message').textContent=`All proposals reviewed: ${reviewed.filter(proposal=>proposal.status==='accepted').length} accepted, ${reviewed.filter(proposal=>proposal.status==='rejected').length} rejected.`;
     }
     $('job-spinner').hidden=!['running','queued'].includes(job.status);
     $('job-progress').max=job.total||1;$('job-progress').value=job.completed||0;
@@ -581,7 +583,7 @@ function renderResults() {
     $('workflow-review').classList.toggle('active',Object.keys(state.project.proposals).length>0);
   } else { $('workflow-detect').classList.remove('active');$('workflow-test').classList.remove('active');$('workflow-review').classList.remove('active'); }
   $('job-errors').hidden=!job?.errors?.length;
-  $('job-errors').textContent=(job?.errors||[]).map(item=>`${item.file}：${item.message}`).join('\n');
+  $('job-errors').textContent=(job?.errors||[]).map(item=>`${item.file}: ${item.message}`).join('\n');
 }
 async function selectProject(project) {
   clearTimeout(state.poll); ++state.fileRequest;
@@ -609,16 +611,16 @@ async function poll() {
     if(!selectedWasComplete && fileCompleted() && !state.editing && !state.saving)await openFile(state.path);
     if(['queued','running'].includes(project.job?.status)) schedulePoll();
     else { if(state.path&&!state.editing&&!state.saving)await openFile(state.path);toast(project.job.message,!['completed','stopped'].includes(project.job.status)); }
-  } catch(error) { toast('状态更新失败：'+error.message,true);if(id===state.project?.id)state.poll=setTimeout(poll,5000); }
+  } catch(error) { toast('Status poll failed: '+error.message,true);if(id===state.project?.id)state.poll=setTimeout(poll,5000); }
 }
 async function importProject(endpoint,body) {
   if(busy())return;
-  state.importing=true;controls();toast('正在导入并检查项目文件…');
+  state.importing=true;controls();toast('Importing and validating project files...');
   try {
     const project=await api(endpoint,{method:'POST',body});
     state.projects.unshift(project);
     await selectProject(project);
-    toast(`已导入 ${project.files.length} 个文件，跳过 ${project.ignored} 个依赖或敏感文件。`);
+    toast(`Imported ${project.files.length} file(s); skipped ${project.ignored} dependency or sensitive file(s).`);
   } finally { state.importing=false;controls(); }
 }
 async function openBuiltinCases(reset=false) {
@@ -630,7 +632,7 @@ async function openBuiltinCases(reset=false) {
     state.projects.unshift(project);
     await selectProject(project);
     const pending=project.builtin_case.cases.filter(item=>item.placeholder).length;
-    toast(`已打开内置测试用例目录，共 ${project.files.length} 个文件${pending?`，${pending} 个待填充`:''}。`);
+    toast(`Opened built-in test cases (${project.files.length} file(s)${pending?`, ${pending} empty template(s)`:''}).`);
   } finally {state.importing=false;controls();renderResults();}
 }
 async function uploadFiles(files) {
@@ -641,16 +643,16 @@ async function uploadFiles(files) {
     // Skip excluded dependencies before sending to avoid multipart/size limits.
     if(path.split('/').some(part=>['.git','.svn','.idea','.hvigor','.venv','node_modules','oh_modules','build','__pycache__'].includes(part.toLowerCase())) || /(^|\/)\.env[^/]*$/i.test(path) || /\.(pem|key|p12|pfx|keystore|cer)$/i.test(path) || /(^|\/)(local\.properties|id_rsa|id_ed25519)$/i.test(path)) continue;
     count++;total+=file.size;
-    if(count>1000 || total>50*1024*1024 || file.size>5*1024*1024) throw new Error('最多上传 1000 个文件、总计 50 MB；单文件最大 5 MB。');
+    if(count>1000 || total>50*1024*1024 || file.size>5*1024*1024) throw new Error('Upload limit: up to 1,000 files, 50 MB total, and 5 MB per file.');
     form.append('files',file,path);
   }
-  if(!count)throw new Error('所选内容均为依赖或敏感文件，没有可导入源码。');
+  if(!count)throw new Error('Selected items only contained excluded dependency or sensitive files.');
   form.append('client_ignored',String(files.length-count));
   await importProject('/projects/upload',form);
 }
 async function run(scope) {
-  if(!state.plan) {toast('请先选择有效版本。');return;}
-  if(targetSystem()!=='harmonyos') {toast('Android 适配知识库和修复器尚未配置，目前仅支持 HarmonyOS。',true);return;}
+  if(!state.plan) {toast('Please select a valid SDK version range first.');return;}
+  if(targetSystem()!=='harmonyos') {toast('Android knowledge base is not bundled in this web demo instance; select HarmonyOS or add Android knowledge files.',true);return;}
   if(!state.project||busy())return;
   const user_model=state.modelSource==='custom'?state.userModel:null;
   if(scope==='file') {
@@ -669,32 +671,32 @@ async function run(scope) {
 }
 async function stopJob() {
   if(!state.project || !activeJob() || state.project.job?.scope!=='all')return;
-  $('stop-job').disabled=true;$('stop-job').textContent='正在停止…';
+  $('stop-job').disabled=true;$('stop-job').textContent='Stopping...';
   state.project=await api(`/projects/${state.project.id}/stop`,{method:'POST'});
   renderResults();controls();schedulePoll();
-  toast('已请求停止；当前处理中的文件结束后将停止后续检测。');
+  toast('Stop requested; remaining queued files will be skipped once the active file finishes.');
 }
 async function review(action) {
   const proposal=state.file?.proposal;
   if(!proposal || fileOperationBlocked())return;
   state.project=await api(`/projects/${state.project.id}/review`,{method:'POST',body:{path:state.path,proposal_id:proposal.id,action}});
   renderTree();renderResults();await openFile(state.path,null,'source');
-  toast(action==='accept'?'已更新网页项目副本。请下载后编译验证。':'已拒绝修复，原代码保持不变。');
+  toast(action==='accept'?'Workspace project copy updated. Download to compile and test.':'Patch proposal rejected; original source retained.');
 }
 async function clearResultCache(path=null) {
   if(!state.project || (!path&&busy()) || (path&&fileOperationBlocked(path)))return;
-  const label=path?'当前文件':'当前项目';
-  if(!confirm(`清除${label}的全部检测结果、修复方案和回归测试缓存？源码内容不会被删除或回滚。`))return;
+  const label=path?'the current file':'the current project';
+  if(!confirm(`Clear all cached detection findings, patch proposals, and verification results for ${label}? Source files will not be deleted or reverted.`))return;
   const query=path?`?path=${encodeURIComponent(path)}`:'';
   state.project=await api(`/projects/${state.project.id}/results${query}`,{method:'DELETE'});
   state.diff=null;state.change=-1;state.revealLine=null;state.dismissedProposal=null;
   renderTree();renderResults();renderReview();controls();
   if(state.path)await openFile(state.path,null,'source');
-  toast(`已清除${label}缓存，源码保持不变。`);
+  toast(`Cleared cached results for ${label}; source files unchanged.`);
 }
 async function initialize() {
   state.config=await api('/config');
-  $('connection').textContent='服务已连接';
+  $('connection').textContent='Connected';
   if(state.config.auth_required) { $('login-dialog').showModal();return; }
   updateModelUi();
   [state.projects,state.cases]=await Promise.all([api('/projects'),api('/test-cases')]);
@@ -705,12 +707,12 @@ async function initialize() {
   controls();
 }
 for(let level=1;level<=20;level++)$('source-version').add(new Option(`API ${level}`,level));
-for(let level=12;level<=20;level++)$('target-version').add(new Option(`API ${level}${[16,17,19].includes(level)?' · 无独立变更':''}`,level));
+for(let level=12;level<=20;level++)$('target-version').add(new Option(`API ${level}${[16,17,19].includes(level)?' · no standalone changes':''}`,level));
 $('source-version').value='11';$('target-version').value='20';
 ['source-version','target-version'].forEach(id=>$(id).onchange=validateVersions);
 function updateSystemNote() {
   const harmony=targetSystem()==='harmonyos';
-  $('system-note').textContent=harmony?'HarmonyOS 兼容性知识库已就绪。':'Android 适配知识库和修复器尚未配置，相关检测操作已禁用。';
+  $('system-note').textContent=harmony?'HarmonyOS SDK compatibility knowledge base ready.':'Android knowledge base is not bundled in this web demo instance; detection actions are disabled.';
   $('system-note').classList.toggle('invalid',!harmony);
 }
 $('target-system').onchange=()=>{updateSystemNote();controls();renderReview();renderResults();};
@@ -720,12 +722,12 @@ $('upload-files').onclick=()=>$('file-input').click();$('upload-folder').onclick
 const dropzone=$('dropzone');
 dropzone.ondragover=event=>{event.preventDefault();if(!busy())dropzone.classList.add('dragging');};
 dropzone.ondragleave=()=>dropzone.classList.remove('dragging');
-dropzone.ondrop=protect(async event=>{event.preventDefault();dropzone.classList.remove('dragging');if(busy())return;const entries=[...event.dataTransfer.items].map(item=>item.webkitGetAsEntry?.());if(entries.some(item=>item?.isDirectory))throw new Error('拖放文件夹请改用“选择文件夹”，以完整保留目录结构。');await uploadFiles([...event.dataTransfer.files]);});
+dropzone.ondrop=protect(async event=>{event.preventDefault();dropzone.classList.remove('dragging');if(busy())return;const entries=[...event.dataTransfer.items].map(item=>item.webkitGetAsEntry?.());if(entries.some(item=>item?.isDirectory))throw new Error('To upload a folder with its directory structure preserved, please use "Upload Folder".');await uploadFiles([...event.dataTransfer.files]);});
 $('load-example').onclick=protect(()=>importProject('/projects/example'));
 $('project-select').onchange=protect(async event=>{const value=event.target.value;if(value==='case:all')await openBuiltinCases();else if(value)await selectProject(await api(`/projects/${value}`));});
-$('reload-case').onclick=protect(async()=>{if(state.project?.builtin_case&&!busy()&&confirm('从服务器模板重新载入全部 21 个内置用例？该目录当前会话中的修改和检测结果将重置，普通上传项目不受影响。'))await openBuiltinCases(true);});
+$('reload-case').onclick=protect(async()=>{if(state.project?.builtin_case&&!busy()&&confirm('Reload all built-in test cases from server templates? Uncommitted session changes and results for built-in cases will be reset.'))await openBuiltinCases(true);});
 $('delete-project').onclick=protect(async()=>{
-  if(!state.project||!confirm('删除当前网页项目副本及其检测结果？电脑上的原文件不会被删除。'))return;
+  if(!state.project||!confirm('Delete this workspace project copy and its detection results? Your local files will not be affected.'))return;
   await api(`/projects/${state.project.id}`,{method:'DELETE'});location.reload();
 });
 $('run-all').onclick=protect(()=>run('all'));$('run-file').onclick=protect(()=>run('file'));$('regenerate').onclick=protect(()=>run('file'));
@@ -752,14 +754,14 @@ addEventListener('beforeunload',event=>{if(editingDirty()){event.preventDefault(
 async function downloadArtifact(kind) {
   if(!state.project)return;
   const response=await fetch(`/api/projects/${state.project.id}/${kind}`);
-  if(!response.ok)throw new Error((await response.json()).detail||'下载失败');
-  const url=URL.createObjectURL(await response.blob());const a=document.createElement('a');a.href=url;a.download=kind==='download'?'ApiPilot-project.zip':'ApiPilot-report.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  if(!response.ok)throw new Error((await response.json()).detail||'Download failed');
+  const url=URL.createObjectURL(await response.blob());const a=document.createElement('a');a.href=url;a.download=kind==='download'?'AMOVE-project.zip':'AMOVE-report.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 $('download').onclick=protect(()=>downloadArtifact('download'));$('export-report').onclick=protect(()=>downloadArtifact('report.xlsx'));
 $('download-file').onclick=protect(async()=>{
   if(!state.project||!state.path)return;
   const response=await fetch(`/api/projects/${state.project.id}/download-file?path=${encodeURIComponent(state.path)}`);
-  if(!response.ok)throw new Error((await response.json()).detail||'单文件下载失败');
+  if(!response.ok)throw new Error((await response.json()).detail||'File download failed');
   const url=URL.createObjectURL(await response.blob());const a=document.createElement('a');a.href=url;a.download=state.path.split('/').pop();a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
 });
 $('model-config-button').onclick=openModelDialog;
@@ -767,16 +769,16 @@ $('close-model').onclick=closeModelDialog;
 $('model-dialog').addEventListener('cancel',event=>{event.preventDefault();closeModelDialog();});
 $('model-source').onchange=updateModelForm;
 $('model-provider').onchange=()=>populateModelNames();
-$('clear-user-model').onclick=()=>{state.modelSource='system';state.userModel=null;closeModelDialog();updateModelUi();toast('已恢复使用系统模型。');};
+$('clear-user-model').onclick=()=>{state.modelSource='system';state.userModel=null;closeModelDialog();updateModelUi();toast('Restored default system model.');};
 $('model-form').onsubmit=event=>{
   event.preventDefault();$('model-error').textContent='';
-  if($('model-source').value==='system') {state.modelSource='system';state.userModel=null;closeModelDialog();updateModelUi();toast('已切换为系统模型。');return;}
+  if($('model-source').value==='system') {state.modelSource='system';state.userModel=null;closeModelDialog();updateModelUi();toast('Switched to system model.');return;}
   const api_key=$('model-api-key').value.trim();
-  if(!api_key) {$('model-error').textContent='请输入 API Key；出于安全考虑，重新打开配置时需要再次输入。';$('model-api-key').focus();return;}
+  if(!api_key) {$('model-error').textContent='Please enter an API key; for security, keys are not persisted when reopening this dialog.';$('model-api-key').focus();return;}
   state.modelSource='custom';state.userModel={provider:$('model-provider').value,model:$('model-name').value,api_key};
-  closeModelDialog();updateModelUi();toast('自定义模型仅在当前页面内存中生效。');
+  closeModelDialog();updateModelUi();toast('Custom model active in memory for this browser tab session only.');
 };
 $('help-button').onclick=()=>$('help-dialog').showModal();$('close-help').onclick=()=>$('help-dialog').close();
 $('login-dialog').addEventListener('cancel',event=>event.preventDefault());
 $('login-form').onsubmit=async event=>{event.preventDefault();try{await api('/login',{method:'POST',body:{token:$('access-token').value}});$('access-token').value='';$('login-dialog').close();await initialize();}catch(error){$('login-error').textContent=error.message;}};
-initialize().catch(error=>{$('connection').textContent='连接失败';toast(error.message,true);});
+initialize().catch(error=>{$('connection').textContent='Disconnected';toast(error.message,true);});

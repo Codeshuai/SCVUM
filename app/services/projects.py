@@ -31,19 +31,19 @@ class ProjectService:
         try:
             return self.store.get(pid, owner)
         except KeyError:
-            raise ServiceError('项目不存在、已过期或不属于当前会话。', 404) from None
+            raise ServiceError('Project does not exist, has expired, or does not belong to the current session.', 404) from None
 
     @staticmethod
     def require_idle(project):
         if project.get('job', {}).get('status') in BUSY:
-            raise ServiceError('项目正在检测，请等待本次任务结束。', 409)
+            raise ServiceError('Project scan is currently in progress; please wait until it finishes.', 409)
 
     @staticmethod
     def require_completed_file(project, path):
         """Allow file-level work during a batch only after that file is finalized."""
         if (project.get('job', {}).get('status') in BUSY and
                 path not in project.get('file_results', {})):
-            raise ServiceError('当前文件仍在检测，请等待该文件处理完成。', 409)
+            raise ServiceError('This file is still being processed; please wait until it finishes.', 409)
 
     def create(self, entries, owner, name, client_ignored=0):
         self.store.cleanup()
@@ -80,9 +80,9 @@ class ProjectService:
                 entries.append((entry['path'], content))
             files, manifest, ignored = prepare_files(entries)
             project = {'id': existing['id'] if existing else uuid.uuid4().hex,
-                       'name': '内置测试用例', 'files': manifest, 'ignored': ignored,
+                       'name': 'Built-in Test Cases', 'files': manifest, 'ignored': ignored,
                        'findings': [], 'proposals': {}, 'file_results': {}, 'job': {},
-                       'builtin_case': {'id': 'builtin-test-cases', 'title': '内置测试用例',
+                       'builtin_case': {'id': 'builtin-test-cases', 'title': 'Built-in Test Cases',
                                         'cases': cases},
                        'plan': None, 'file_plans': {}, 'target_system': 'harmonyos',
                        'expires_at': existing['expires_at'] if existing else time.time() + TTL}
@@ -103,15 +103,15 @@ class ProjectService:
         except (ValueError, TypeError):
             loopback = False
         if not self.settings.local_roots or not loopback:
-            raise ServiceError('路径导入仅支持管理员启用的本机服务；远程使用请上传文件。', 403)
+            raise ServiceError('Local path import is restricted to administrator-enabled loopback hosts; upload files for remote use.', 403)
         raw = Path(path_text)
         if not raw.is_absolute():
-            raise ServiceError('请输入绝对路径。')
+            raise ServiceError('Please provide an absolute file path.')
         root = raw.resolve()
         if not any(root == allowed or allowed in root.parents for allowed in self.settings.local_roots):
-            raise ServiceError('路径不在管理员允许的导入目录内。', 403)
+            raise ServiceError('Path is outside the administrator-allowed import directories.', 403)
         if not root.exists():
-            raise ServiceError('路径不存在。', 404)
+            raise ServiceError('Path does not exist.', 404)
         entries, total = [], 0
         if root.is_file():
             paths = [(root.name, root)]
@@ -128,17 +128,17 @@ class ProjectService:
                         continue
                     paths.append((relative, path))
                     if len(paths) > MAX_FILES:
-                        raise ServiceError('文件数量超过 1000。', 413)
+                        raise ServiceError('File count exceeds 1,000.', 413)
         for relative, path in paths:
             resolved = path.resolve()
             if path.is_symlink() or (resolved != root and root not in resolved.parents) or not resolved.is_file():
-                raise ServiceError('不支持符号链接或越界路径。')
+                raise ServiceError('Symbolic links and out-of-bounds paths are not supported.')
             if resolved.stat().st_size > MAX_FILE:
-                raise ServiceError('文件超过 5 MB。', 413)
+                raise ServiceError('File exceeds 5 MB.', 413)
             data = resolved.read_bytes()
             total += len(data)
             if total > MAX_TOTAL:
-                raise ServiceError('项目超过 50 MB。', 413)
+                raise ServiceError('Project size exceeds 50 MB.', 413)
             entries.append((relative, data))
         return self.create(entries, owner, root.name)
 
@@ -147,7 +147,7 @@ class ProjectService:
             project = self.owned(pid, owner)
             entry = next((entry for entry in project['files'] if entry['path'] == path), None)
             if entry is None:
-                raise ServiceError('文件不存在。', 404)
+                raise ServiceError('File does not exist.', 404)
             if not entry['text']:
                 return {'path': path, 'binary': True, 'content': '', 'proposal': None}
             raw = self.store.content(pid, path)
@@ -181,36 +181,36 @@ class ProjectService:
             self.require_completed_file(project, path)
             entry = next((item for item in project['files'] if item['path'] == path), None)
             if entry is None:
-                raise ServiceError('文件不存在。', 404)
+                raise ServiceError('File does not exist.', 404)
             if not entry['text']:
-                raise ServiceError('资源文件不支持文本编辑。')
+                raise ServiceError('Binary resource files do not support text editing.')
             if '\x00' in content:
-                raise ServiceError('源码不能包含空字符。')
+                raise ServiceError('Source code cannot contain null bytes.')
             previous = self.store.content(pid, path)
             if digest(previous) != base_hash:
-                raise ServiceError('文件已被其他操作更新，请保留当前内容并重新加载后再编辑。', 409)
+                raise ServiceError('File was updated by another action; preserve your edits and reload before saving.', 409)
             previous_text = previous.decode('utf-8-sig')
             newline = '\r\n' if '\r\n' in previous_text else ('\r' if '\r' in previous_text else '\n')
             normalized = content.replace('\r\n', '\n').replace('\r', '\n').replace('\n', newline)
             bom = b'\xef\xbb\xbf' if previous.startswith(b'\xef\xbb\xbf') else b''
             updated = bom + normalized.encode('utf-8')
             if len(updated) > MAX_FILE:
-                raise ServiceError('编辑后的文件超过 5 MB，无法保存。', 413)
+                raise ServiceError('Edited file exceeds 5 MB and cannot be saved.', 413)
             project_total = sum(item['size'] for item in project['files']) - entry['size'] + len(updated)
             if project_total > MAX_TOTAL:
-                raise ServiceError('保存后项目将超过 50 MB，无法保存。', 413)
+                raise ServiceError('Project total would exceed 50 MB and cannot be saved.', 413)
             changed = updated != previous
             builtin = self.builtin_for_path(project, path)
             local_template = bool(builtin)
             if local_template and template_hash is None:
-                raise ServiceError('保存内置用例前需要重新加载模板版本。', 409)
+                raise ServiceError('Please reload the built-in template version before saving.', 409)
             if changed:
                 entry['size'] = len(updated)
                 project['findings'] = [item for item in project['findings'] if item['file'] != path]
                 project['proposals'].pop(path, None)
                 project.setdefault('file_plans', {}).pop(path, None)
                 project.setdefault('file_results', {})[path] = {
-                    'status': 'edited', 'message': '代码已手动修改，请重新检测当前文件。'}
+                    'status': 'edited', 'message': 'Source manually edited; please re-run detection on this file.'}
                 if project.get('job'):
                     project['job']['errors'] = [error for error in project['job'].get('errors', [])
                                                 if error.get('file') != path]
@@ -225,7 +225,7 @@ class ProjectService:
                                 not project['job']['errors'] and not remaining_failed):
                             project['job']['status'] = 'completed'
                         project['job'].update(no_changes=False, reason='source_edited', edited_path=path,
-                                              message='代码已手动修改，当前文件的旧检测结果已清除。')
+                                              message='Source manually edited; cached detection results for this file were cleared.')
                 if local_template:
                     builtin['placeholder'] = not mask_comments(normalized).strip()
             previous_template = None
@@ -243,7 +243,7 @@ class ProjectService:
                     except ServiceError:
                         pass
                 if isinstance(error, ValueError):
-                    raise ServiceError('文件已被其他操作更新，请保留当前内容并重新加载后再编辑。', 409) from None
+                    raise ServiceError('File was updated by another action; preserve your edits and reload before saving.', 409) from None
                 raise
             saved_file = {'path': path, 'changed': changed}
             if local_template:
@@ -265,7 +265,7 @@ class ProjectService:
             else:
                 self.require_completed_file(project, path)
                 if not any(item['path'] == path for item in project['files']):
-                    raise ServiceError('文件不存在。', 404)
+                    raise ServiceError('File does not exist.', 404)
                 project['findings'] = [item for item in project['findings'] if item['file'] != path]
                 project['proposals'].pop(path, None)
                 project.setdefault('file_results', {}).pop(path, None)
@@ -316,7 +316,7 @@ class ProjectService:
                             job['accuracy'] = None
                     elif old_accuracy:
                         job['accuracy'] = None
-                    job['message'] = '已清除当前文件缓存，其他文件结果保持不变。'
+                    job['message'] = 'Cleared cached results for the current file; other file results remain unchanged.'
                 else:
                     project['job'] = {}
                     project['plan'] = None
@@ -329,17 +329,17 @@ class ProjectService:
             self.require_completed_file(project, path)
             proposal = project['proposals'].get(path)
             if not proposal or proposal.get('id') != proposal_id or proposal.get('status') != 'pending':
-                raise ServiceError('方案已处理或已过期，请刷新后重试。', 409)
+                raise ServiceError('Proposal has already been reviewed or expired; refresh and retry.', 409)
             if action == 'accept':
                 builtin = self.builtin_for_path(project, path)
                 if builtin:
                     validation = proposal.get('reference_validation') or {}
                     if not validation.get('passed'):
-                        raise ServiceError('生成代码与固定正确结果的语义对比未通过，不能接受该方案。', 409)
+                        raise ServiceError('Semantic equivalence check against the frozen reference failed; proposal cannot be accepted.', 409)
                 else:
                     regression = proposal.get('regression_test') or {}
                     if not regression.get('passed'):
-                        raise ServiceError('修复前后输入/输出回归测试未通过，不能接受该方案。', 409)
+                        raise ServiceError('Pre/post-patch I/O regression test failed; proposal cannot be accepted.', 409)
                 self.store.accept(project, path, proposal)
             elif action == 'reject':
                 proposal['status'] = 'rejected'
@@ -348,7 +348,7 @@ class ProjectService:
                         item['status'] = 'rejected'
                 self.store.save(project)
             else:
-                raise ServiceError('无效的审阅操作。')
+                raise ServiceError('Invalid review action.')
             return public_project(project)
 
     def delete(self, pid, owner):
@@ -371,23 +371,23 @@ class ProjectService:
         with self.store.lock:
             project = self.owned(pid, owner)
             if not any(entry['path'] == path for entry in project['files']):
-                raise ServiceError('文件不存在。', 404)
+                raise ServiceError('File does not exist.', 404)
             return self.store.content(pid, path)
 
     def report_xlsx(self, pid, owner):
         project = self.owned(pid, owner)
         builtin = bool(project.get('builtin_case'))
-        common_headers = ['API', '文件', '变更版本', '行', '列', '状态', '变更说明', '适配建议']
+        common_headers = ['API', 'File', 'Target SDK', 'Line', 'Column', 'Status', 'Change Summary', 'Adaptation Advice']
         headers = common_headers + (
-            ['固定正确结果语义判定', '判定置信度', '专业判定分析', '评审维度',
-             '优化正确数', '内置样本总数', '代码优化准确率', '准确率计算方式', '判定标准']
+            ['Reference Judgment', 'Confidence', 'Semantic Analysis', 'Evaluation Dimensions',
+             'Correct Samples', 'Total Built-in Samples', 'Optimization Accuracy', 'Accuracy Formula', 'Criterion']
             if builtin else
-            ['回归测试', '回归通过', '匹配场景', '场景总数', '匹配率', '回归计算方式'])
+            ['Regression Test', 'Regression Passed', 'Matched Scenarios', 'Total Scenarios', 'Match Rate', 'Regression Formula'])
         status_names = {
-            'candidate': '待确认候选', 'detected': '已检测使用', 'pending': '待审阅',
-            'accepted': '已接受', 'rejected': '已拒绝', 'no_changes': '无需适配',
-            'test_failed': '固定正确结果语义评审未通过' if builtin else '回归测试未通过',
-            'edited': '已修改',
+            'candidate': 'Candidate', 'detected': 'Detected', 'pending': 'Pending Review',
+            'accepted': 'Accepted', 'rejected': 'Rejected', 'no_changes': 'No Adaptation Needed',
+            'test_failed': 'Reference Evaluation Failed' if builtin else 'Regression Test Failed',
+            'edited': 'Edited',
         }
         rows = []
         finding_files = set()
@@ -405,9 +405,9 @@ class ProjectService:
                 item.get('title', ''), item.get('advice', '')]
             if builtin:
                 extra = [
-                    ('优化正确' if validation.get('passed') else '优化不正确') if validation else '',
+                    ('Correct' if validation.get('passed') else 'Incorrect') if validation else '',
                     validation.get('confidence', ''), validation.get('analysis', ''),
-                    '\n'.join(f"{'通过' if dimension.get('passed') else '未通过'}：{dimension.get('name', '')}——{dimension.get('evidence', '')}"
+                    '\n'.join(f"{'PASS' if dimension.get('passed') else 'FAIL'}: {dimension.get('name', '')} - {dimension.get('evidence', '')}"
                               for dimension in validation.get('dimensions', [])),
                     accuracy.get('correct', ''), accuracy.get('total', ''),
                     (f"{accuracy['rate']:.2%}" if 'rate' in accuracy else ''),
@@ -425,19 +425,19 @@ class ProjectService:
             plan = project.get('file_plans', {}).get(path) or project.get('plan') or {}
             no_changes = result.get('status') == 'no_changes'
             common = [
-                ('无不兼容变更' if no_changes else '未生成检测位置或修复方案'), path,
-                f"API {plan.get('source', '')} → API {plan.get('target', '')}",
+                ('No Incompatible Changes' if no_changes else 'No Finding or Patch Generated'), path,
+                f"API {plan.get('source', '')} -> API {plan.get('target', '')}",
                 '', '', status_names.get(result.get('status'), result.get('status', '')),
-                ('当前代码不涉及不兼容变更，无需适配' if no_changes else result.get('message', '')),
-                ('无需变更' if no_changes else '查看最终判定分析'),
+                ('No incompatible API usages detected; no adaptation required.' if no_changes else result.get('message', '')),
+                ('No modification needed' if no_changes else 'See final judgment analysis'),
             ]
             if builtin:
                 validation = result.get('reference_validation') or {}
                 accuracy = project.get('job', {}).get('accuracy') or {}
                 extra = [
-                    ('优化正确' if validation.get('passed') else '优化不正确') if validation else '',
+                    ('Correct' if validation.get('passed') else 'Incorrect') if validation else '',
                     validation.get('confidence', ''), validation.get('analysis', ''),
-                    '\n'.join(f"{'通过' if dimension.get('passed') else '未通过'}：{dimension.get('name', '')}——{dimension.get('evidence', '')}"
+                    '\n'.join(f"{'PASS' if dimension.get('passed') else 'FAIL'}: {dimension.get('name', '')} - {dimension.get('evidence', '')}"
                               for dimension in validation.get('dimensions', [])),
                     accuracy.get('correct', ''), accuracy.get('total', ''),
                     (f"{accuracy['rate']:.2%}" if 'rate' in accuracy else ''),

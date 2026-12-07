@@ -18,12 +18,12 @@ def main(host=HOST, port=PORT):
         if error.name != 'uvicorn':
             raise
         raise SystemExit(
-            '当前 Python 环境没有安装项目依赖。\n'
-            '请在 IDE 中选择项目的虚拟环境解释器：\n'
+            'Project dependencies are not installed in the current Python environment.\n'
+            'Please select the project virtual environment interpreter in your IDE:\n'
             '  Windows: .venv/Scripts/python.exe\n'
             '  Ubuntu:  .venv/bin/python\n'
-            f'当前解释器：{sys.executable}\n'
-            '首次使用需要在所选环境安装 requirements.txt 中的依赖。'
+            f'Current interpreter: {sys.executable}\n'
+            'For first-time setup, install the dependencies from requirements.txt in the selected environment.'
         ) from None
 
     # Check before loading create_app: a second instance must not reset job state.
@@ -32,16 +32,16 @@ def main(host=HOST, port=PORT):
             probe.bind((host, port))
     except OSError:
         raise SystemExit(
-            f'无法使用 {host}:{port}，端口可能已被占用或当前地址不可用。\n'
-            '若 ApiPilot 已经启动，可以直接在浏览器访问它。\n'
-            '否则，请停止旧服务，或修改启动文件中的 HOST / PORT 后再运行。'
+            f'Cannot bind to {host}:{port}; the port may already be in use or the address is unavailable.\n'
+            'If AMOVE is already running, you can access it directly in your browser.\n'
+            'Otherwise, stop the existing server or update HOST / PORT in the launcher before retrying.'
         ) from None
 
     # IDEs can choose a different working directory; keep relative data paths stable.
     os.chdir(ROOT)
     url_host = '127.0.0.1' if host == '0.0.0.0' else host
-    print(f'ApiPilot（FastAPI）启动中，浏览器访问：http://{url_host}:{port}')
-    print('停止服务：点击 IDE 的停止按钮，或在运行窗口按 Ctrl+C。')
+    print(f'Starting AMOVE (FastAPI); open in browser: http://{url_host}:{port}')
+    print('To stop the server: click the Stop button in your IDE, or press Ctrl+C in the terminal.')
     uvicorn.run('main:app', host=host, port=port, workers=1)
 
 

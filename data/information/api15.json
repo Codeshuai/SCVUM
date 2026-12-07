@@ -1,140 +1,140 @@
 [
   {
-    "title": "C API轴事件接口OH_ArkUI_UIInputEvent_GetSourceType和OH_ArkUI_UIInputEvent_GetToolType接口返回值变更",
-    "reason": "通过鼠标滚轮或触控板触发的轴事件无法正确获取到触发源设备类型。",
-    "advice": "当应用程序通过native_interface_xcomponent.h中的OH_NativeXComponent_RegisterUIInputEventCallback接口来接收和处理轴事件时，如果回调函数中已使用ToolType类型进行了判断，则无需进一步适配。但如果仅通过UNKNOWN类型处理业务，则需适配，以确保通过具体的目标类型进行区分。\n\n例如以下示例：\n\nif (toolType != UI_INPUT_EVENT_TOOL_TYPE_UNKNOWN) {\n    // 应用业务逻辑\n}\n\n建议以明确的目标类型进行区分，修改为如下代码实现：\n\nif (toolType != UI_INPUT_EVENT_TOOL_TYPE_MOUSE) { // 是鼠标滚轮尝试的轴事件，数值单位为角度\n    // 鼠标滚轮只有竖向轴，获取滚动角度\n    double degree = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);\n    // 将角度映射为距离像素值\n    // 控制UI进行位移更新\n} else if (toolType != UI_INPUT_EVENT_TOOL_TYPE_TOUCHPAD) {\n    // 触控板上操作，用户即可横向滑动，也可竖向滑动，需要都获取分量\n    double offsetX = OH_ArkUI_AxisEvent_GetHorizontalAxisValue(event);\n    double offsetY = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);\n    if (offsetX == 0) {\n        // 横向分量为0，说明为竖向滑动\n        // 处理UI竖向滑动\n    } else {\n        // 横向滑动\n        // 处理UI横向滚动\n    }\n} else {\n    // 异常情况，应忽略\n}",
+    "title": "Return value changes for C API axis event interfaces OH_ArkUI_UIInputEvent_GetSourceType and OH_ArkUI_UIInputEvent_GetToolType",
+    "reason": "Axis events triggered via mouse wheel or touchpad cannot properly obtain the triggering source device type.",
+    "advice": "When an application receives and processes axis events via the OH_NativeXComponent_RegisterUIInputEventCallback API in native_interface_xcomponent.h, no further adaptation is needed if the callback already checks specific ToolType values. However, if business logic relies solely on the UNKNOWN type, adaptation is required to distinguish specific target types.\n\nFor example:\n\nif (toolType != UI_INPUT_EVENT_TOOL_TYPE_UNKNOWN) {\n    // Application business logic\n}\n\nIt is recommended to distinguish explicit target types and update the implementation as follows:\n\nif (toolType != UI_INPUT_EVENT_TOOL_TYPE_MOUSE) { // Axis event triggered by mouse wheel, value in degrees\n    // Mouse wheel only has a vertical axis; retrieve the scroll angle\n    double degree = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);\n    // Map the angle to a pixel distance value\n    // Control UI displacement updates\n} else if (toolType != UI_INPUT_EVENT_TOOL_TYPE_TOUCHPAD) {\n    // Touchpad operation: user can swipe horizontally or vertically, so retrieve both components\n    double offsetX = OH_ArkUI_AxisEvent_GetHorizontalAxisValue(event);\n    double offsetY = OH_ArkUI_AxisEvent_GetVerticalAxisValue(event);\n    if (offsetX == 0) {\n        // Horizontal component is 0, indicating a vertical swipe\n        // Handle vertical UI swipe\n    } else {\n        // Horizontal swipe\n        // Handle horizontal UI scroll\n    }\n} else {\n    // Abnormal case, should be ignored\n}",
     "API information": [
       {
         "API": "OH_ArkUI_UIInputEvent_GetSourceType",
-        "before": "在使用鼠标滚轮或触控板的双指滑动操作时，应用程序无法通过OH_ArkUI_UIInputEvent_GetSourceType和OH_ArkUI_UIInputEvent_GetToolType准确获取触发源的类型，返回值为UNKNOWN",
-        "after": "在使用鼠标滚轮或触控板的双指滑动操作时，应用程序可以通过调用OH_ArkUI_UIInputEvent_GetSourceType和OH_ArkUI_UIInputEvent_GetToolType来获取正确的触发源类型。对于鼠标滚轮操作，获取的SourceType和ToolType均为MOUSE；而针对触控板操作，虽然得到的SourceType仍为MOUSE，但ToolType为TOUCHPAD",
+        "before": "During mouse wheel scrolling or two-finger touchpad swipe operations, applications cannot accurately obtain the trigger source type via OH_ArkUI_UIInputEvent_GetSourceType and OH_ArkUI_UIInputEvent_GetToolType, and the return value is UNKNOWN.",
+        "after": "During mouse wheel scrolling or two-finger touchpad swipe operations, applications can obtain the correct trigger source type by calling OH_ArkUI_UIInputEvent_GetSourceType and OH_ArkUI_UIInputEvent_GetToolType. For mouse wheel operations, both the retrieved SourceType and ToolType are MOUSE; for touchpad operations, although the retrieved SourceType is still MOUSE, the ToolType is TOUCHPAD.",
         "API level": "12"
       },
       {
         "API": "OH_ArkUI_UIInputEvent_GetToolType",
-        "before": "在使用鼠标滚轮或触控板的双指滑动操作时，应用程序无法通过OH_ArkUI_UIInputEvent_GetSourceType和OH_ArkUI_UIInputEvent_GetToolType准确获取触发源的类型，返回值为UNKNOWN",
-        "after": "在使用鼠标滚轮或触控板的双指滑动操作时，应用程序可以通过调用OH_ArkUI_UIInputEvent_GetSourceType和OH_ArkUI_UIInputEvent_GetToolType来获取正确的触发源类型。对于鼠标滚轮操作，获取的SourceType和ToolType均为MOUSE；而针对触控板操作，虽然得到的SourceType仍为MOUSE，但ToolType为TOUCHPAD",
+        "before": "During mouse wheel scrolling or two-finger touchpad swipe operations, applications cannot accurately obtain the trigger source type via OH_ArkUI_UIInputEvent_GetSourceType and OH_ArkUI_UIInputEvent_GetToolType, and the return value is UNKNOWN.",
+        "after": "During mouse wheel scrolling or two-finger touchpad swipe operations, applications can obtain the correct trigger source type by calling OH_ArkUI_UIInputEvent_GetSourceType and OH_ArkUI_UIInputEvent_GetToolType. For mouse wheel operations, both the retrieved SourceType and ToolType are MOUSE; for touchpad operations, although the retrieved SourceType is still MOUSE, the ToolType is TOUCHPAD.",
         "API level": "12"
       }
     ],
     "kit": "ArkUI",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5033#C API轴事件接口OH_ArkUI_UIInputEvent_GetSourceType和OH_ArkUI_UIInputEvent_GetToolType接口返回值变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5033#C%20API%E8%BD%B4%E4%BA%8B%E4%BB%B6%E6%8E%A5%E5%8F%A3OH_ArkUI_UIInputEvent_GetSourceType%E5%92%8COH_ArkUI_UIInputEvent_GetToolType%E6%8E%A5%E5%8F%A3%E8%BF%94%E5%9B%9E%E5%80%BC%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "Image、Text和ListItem组件onDragStart接口默认行为变更",
-    "reason": "Image、Text和ListItem组件存在设置onDragStart接口DragItemInfo返回值中的builder属性后，返回值中pixelMap和extraInfo属性不生效的问题。",
-    "advice": "onDragStart接口的返回值用于指定拖拽过程中显示的图片(pixelMap，builder)以及拖拽过程中组件携带的额外信息(extraInfo)。变更后，pixelMap属性能够正常解析。由于pixelMap的优先级高于builder，如果同时设置了pixelMap和builder，应移除返回值中的pixelMap属性。同样，若不打算传递extraInfo，也应删除该属性。具体实现代码如下：\n@Entry\n@Component\nstruct SlideExample {\n  build() {\n    Row() {\n      Image()\n      .onDragStart((event) => {\n        return {\n          builder: () => { this.pixelMapBuilder() },\n          // 若需要拖拽显示builder，需要移除掉pixelMap属性的赋值。\n          // pixelMap:this.pixelMap,\n          // 若设置了builder并且不需要传递extraInfo，需要移除掉extraInfo属性的赋值。\n          // extraInfo: \"test\"\n        }\n      })\n    }.height('100%')\n  }\n}",
+    "title": "Default behavior change of the onDragStart API for Image, Text, and ListItem components",
+    "reason": "In Image, Text, and ListItem components, setting the builder property in the DragItemInfo return value of the onDragStart API caused the pixelMap and extraInfo properties in the return value not to take effect.",
+    "advice": "The return value of the onDragStart API specifies the image displayed during dragging (pixelMap, builder) and additional information carried by the component during dragging (extraInfo). After the change, the pixelMap property can be properly parsed. Since pixelMap has a higher priority than builder, if both pixelMap and builder are set, you should remove the pixelMap property from the return value. Similarly, if you do not intend to pass extraInfo, you should delete that property as well. The implementation code is as follows:\n@Entry\n@Component\nstruct SlideExample {\n  build() {\n    Row() {\n      Image()\n      .onDragStart((event) => {\n        return {\n          builder: () => { this.pixelMapBuilder() },\n          // Remove the pixelMap property assignment if you want to display builder during dragging.\n          // pixelMap:this.pixelMap,\n          // Remove the extraInfo property assignment if builder is set and extraInfo does not need to be passed.\n          // extraInfo: \"test\"\n        }\n      })\n    }.height('100%')\n  }\n}",
     "API information": [
       {
         "API": "onDragStart(event: (event: DragEvent, extraParams?: string) => CustomBuilder | DragItemInfo)",
-        "before": "onDragStart接口设置返回值中的builder属性后，无法解析pixelMap和extraInfo属性。同时设置了builder和pixelMap时，拖拽显示的是builder的预览图。onDrop回调中无法获取extraParams参数的值（对应extraInfo）。",
-        "after": "onDragStart接口设置返回值中的builder属性后，能够解析pixelMap和extraInfo属性。同时设置了builder和pixelMap时，拖拽显示的是pixelMap的预览图。onDrop回调中能够获取extraParams参数的值（对应extraInfo）。",
+        "before": "After setting the builder property in the return value of onDragStart, the pixelMap and extraInfo properties cannot be parsed. When both builder and pixelMap are set, the builder preview image is displayed during dragging, and the value of extraParams (corresponding to extraInfo) cannot be obtained in the onDrop callback.",
+        "after": "After setting the builder property in the return value of onDragStart, the pixelMap and extraInfo properties can be parsed. When both builder and pixelMap are set, the pixelMap preview image is displayed during dragging, and the value of extraParams (corresponding to extraInfo) can be obtained in the onDrop callback.",
         "API level": "11"
       }
     ],
     "kit": "ArkUI",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5032#Image、Text和ListItem组件onDragStart接口默认行为变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5032#Image%E3%80%81Text%E5%92%8CListItem%E7%BB%84%E4%BB%B6onDragStart%E6%8E%A5%E5%8F%A3%E9%BB%98%E8%AE%A4%E8%A1%8C%E4%B8%BA%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "TextController的SetStyledString接口支持保存设置的属性字符串信息到调用的TextController中",
-    "reason": "优化属性字符串与Text组件的绑定时机。",
-    "advice": "变更后对setStyledString的接口的调用可以更加灵活，Text能够正确地显示出属性字符串。\n\n@Entry\n@Component\nstruct StyledStringExample {\n  controller: TextController = new TextController()\n\n  aboutToAppear(): void {\n    this.controller.setStyledString(new StyledString(\"123456\")) // 变更前，由于此时controller还未和Text绑定，此次设置不生效。变更后，属性字符串可以正确的显示\n  }\n\n  build() {\n    Row() {\n      Column() {\n        Text(undefined, {controller: this.controller})\n      }.width('100%')\n    }.height('100%')\n  }\n}",
+    "title": "The SetStyledString API of TextController supports saving the configured styled string information into the invoking TextController",
+    "reason": "Optimizes the binding timing between StyledString and the Text component.",
+    "advice": "After the change, calling setStyledString becomes more flexible and Text can properly display the styled string.\n\n@Entry\n@Component\nstruct StyledStringExample {\n  controller: TextController = new TextController()\n\n  aboutToAppear(): void {\n    this.controller.setStyledString(new StyledString(\"123456\")) // Before the change, since controller was not yet bound to Text, this setting did not take effect. After the change, the styled string displays properly\n  }\n\n  build() {\n    Row() {\n      Column() {\n        Text(undefined, {controller: this.controller})\n      }.width('100%')\n    }.height('100%')\n  }\n}",
     "API information": [
       {
         "API": "setStyledString(StyledString)",
-        "before": "开发者调用TextController的setStyledString接口设置属性字符串时，如果调用时TextController还未绑定对应的Text，则此次设置无效。",
-        "after": "开发者调用TextController的setStyledString接口时，调用的TextController会保存设置的属性字符串。当TextController和Text绑定时，如果TextController中已经存储之前调用setStyledString接口保存的属性字符串，则Text会自动设置保存的属性字符串，显示出对应的属性字符串。",
+        "before": "When developers call the setStyledString API of TextController to set a styled string, if the TextController is not yet bound to a corresponding Text component at the time of the call, the setting does not take effect.",
+        "after": "When developers call the setStyledString API of TextController, the TextController saves the configured styled string. When the TextController is bound to a Text component, if the TextController already stores a styled string saved from a previous setStyledString call, the Text component automatically applies and displays the saved styled string.",
         "API level": "12"
       }
     ],
     "kit": "ArkUI",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5032#TextController的SetStyledString接口支持保存设置的属性字符串信息到调用的TextController中"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5032#TextController%E7%9A%84SetStyledString%E6%8E%A5%E5%8F%A3%E6%94%AF%E6%8C%81%E4%BF%9D%E5%AD%98%E8%AE%BE%E7%BD%AE%E7%9A%84%E5%B1%9E%E6%80%A7%E5%AD%97%E7%AC%A6%E4%B8%B2%E4%BF%A1%E6%81%AF%E5%88%B0%E8%B0%83%E7%94%A8%E7%9A%84TextController%E4%B8%AD"
   },
   {
-    "title": "通话应用在前台时不显示通话胶囊",
-    "reason": "通话体验优化。",
-    "advice": "通话中，如果应用是非通话界面在前台，则需要显示画中画界面用于返回通话界面，详见在应用程序中使用画中画功能。",
+    "title": "The call capsule is not displayed when the call application is in the foreground",
+    "reason": "Call experience optimization.",
+    "advice": "During a call, if a non-call screen of the application is in the foreground, a Picture-in-Picture (PiP) window must be displayed for returning to the call screen; see Using Picture-in-Picture in Applications for details.",
     "API information": [
       {
         "API": "voipCall.reportIncomingCall",
-        "before": "通话中，即使应用在前台，也会显示通话胶囊，点击通话胶囊可以返回通话界面。",
-        "after": "通话中，如果应用在前台，不会显示通话胶囊；如果应用在前台，但不在通话界面，则需要应用通过显示画中画界面自行实现返回通话界面的功能",
+        "before": "During a call, even if the application is in the foreground, the call capsule is displayed; tapping the call capsule returns to the call screen.",
+        "after": "During a call, if the application is in the foreground, the call capsule is not displayed; if the application is in the foreground but not on the call screen, the application needs to implement returning to the call screen itself by displaying a Picture-in-Picture (PiP) window",
         "API level": "4.1.0(11)"
       },
       {
         "API": "voipCall.reportOutgoingCall",
-        "before": "通话中，即使应用在前台，也会显示通话胶囊，点击通话胶囊可以返回通话界面。",
-        "after": "通话中，如果应用在前台，不会显示通话胶囊；如果应用在前台，但不在通话界面，则需要应用通过显示画中画界面自行实现返回通话界面的功能",
+        "before": "During a call, even if the application is in the foreground, the call capsule is displayed; tapping the call capsule returns to the call screen.",
+        "after": "During a call, if the application is in the foreground, the call capsule is not displayed; if the application is in the foreground but not on the call screen, the application needs to implement returning to the call screen itself by displaying a Picture-in-Picture (PiP) window",
         "API level": "4.1.0(11)"
       }
     ],
     "kit": "Call Service Kit",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5032#通话应用在前台时不显示通话胶囊"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5032#%E9%80%9A%E8%AF%9D%E5%BA%94%E7%94%A8%E5%9C%A8%E5%89%8D%E5%8F%B0%E6%97%B6%E4%B8%8D%E6%98%BE%E7%A4%BA%E9%80%9A%E8%AF%9D%E8%83%B6%E5%9B%8A"
   },
   {
-    "title": "kit.StoreKit.d.ts文件废弃，替换为kit.AppGalleryKit.d.ts文件",
-    "reason": "命名优化",
-    "advice": "以导入moduleInstallManager为例，导入moduleInstallManager时，需要使用新的kit文件，其他代码不需要修改：变更前：import { moduleInstallManager } from '@kit.StoreKit';变更后：import { moduleInstallManager } from '@kit.AppGalleryKit';",
+    "title": "Deprecation of kit.StoreKit.d.ts and replacement with kit.AppGalleryKit.d.ts",
+    "reason": "Naming optimization",
+    "advice": "Taking importing moduleInstallManager as an example, a new kit file must be used when importing moduleInstallManager, while other code requires no changes: Before: import { moduleInstallManager } from '@kit.StoreKit'; After: import { moduleInstallManager } from '@kit.AppGalleryKit';",
     "API information": [
       {
-        "API": "kit.StoreKit.d.ts文件",
-        "before": "变更前：kit.StoreKit.d.ts文件",
-        "after": "变更后：kit.AppGalleryKit.d.ts文件",
+        "API": "kit.StoreKit.d.ts",
+        "before": "Before the change: the kit.StoreKit.d.ts file",
+        "after": "After the change: the kit.AppGalleryKit.d.ts file",
         "API level": "11"
       }
     ],
     "kit": "AppGallery Kit",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5031#kit.StoreKit.d.ts文件废弃，替换为kit.AppGalleryKit.d.ts文件"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5031#kit.StoreKit.d.ts%E6%96%87%E4%BB%B6%E5%BA%9F%E5%BC%83%EF%BC%8C%E6%9B%BF%E6%8D%A2%E4%B8%BAkit.AppGalleryKit.d.ts%E6%96%87%E4%BB%B6"
   },
   {
-    "title": "信号处理方法注册接口sigaction支持SA_RESETHAND标志位变更",
-    "reason": "sigaction是由C库提供的用于注册信号处理方法的接口，开发者可通过调用此接口,指定应用在接收到特定信号时采取的处理方式。本次变更是对齐POSIX标准，信号处理方法注册接口sigaction支持SA_RESETHAND标志位。",
-    "advice": "1. 全局搜索sigaction接口调用，查看设置信号处理方法相关代码。\n2. 排查入参sigaction结构体中sa_flags中是否指定了SA_RESETHAND标志位(SA_RESETHAND是POSIX标准名字，SA_ONESHOT是过时的非标准名字，二者作用一致)。\n3. 若应用的预期是信号处理方法只生效一次，需要显式指定SA_RESETHAND标志位，若应用预期信号处理方法多次生效，则移除SA_RESETHAND标志位，避免该标志位使能后信号处理方法恢复为默认值SIG_DFL，对应用造成闪退影响。\n4. 在调用sigaction方法前，请按需设置sa_flags标志位，避免未初始化的随机值(可能包含SA_RESETHAND标志位)产生应用预期外的行为。\n示例代码：\n// 情况一：若应用预期是信号处理方法注册后只生效一次，其后恢复为默认值SIG_DFL，需要显式指定SA_RESETHAND标志位\nstruct sigaction sa;\n\n// 请重点排查sigaction结构体的sa_flags标志位，该示例中显式指定SA_RESETHAND标志位，此处可根据业务需要，合理添加其它标志位\nsa.sa.sa_flags = SA_RESETHAND;\nsa.sa_handler = func;\nret = sigaction(SIGUSR1, &sa, NULL);\nif (ret < 0) {\n    perror(\"sigaction error\");\n    return -1;\n}\n\n//情况二：若应用预期是信号处理方法注册后持续生效，则sa_flags不允许包含SA_RESETHAND标志位\nstruct sigaction sa;\n\n// 请重点排查sigaction结构体的sa_flags标志位，确保不包含SA_RESETHAND标志位，此处可根据业务需要，合理添加其它标志位，此处示例为0\nsa.sa_flags = 0              \nsa.sa_handler = func;\nret = sigaction(SIGUSR1, &sa, NULL);\nif (ret < 0) {\n    perror(\"sigaction error\");\n    return -1;\n}",
+    "title": "Change to support the SA_RESETHAND flag in the signal handler registration API sigaction",
+    "reason": "sigaction is an API provided by the C library for registering signal handlers. Developers can call this API to specify how an application handles a specific signal upon receipt. This change aligns with the POSIX standard by adding support for the SA_RESETHAND flag in the sigaction signal handler registration API.",
+    "advice": "1. Globally search for sigaction API calls and inspect the code related to setting signal handling methods.\n2. Check whether the SA_RESETHAND flag is specified in sa_flags of the input sigaction struct (SA_RESETHAND is the POSIX standard name, and SA_ONESHOT is an obsolete non-standard name; both have the same effect).\n3. If the application expects the signal handler to take effect only once, explicitly specify the SA_RESETHAND flag. If the application expects the signal handler to take effect multiple times, remove the SA_RESETHAND flag to avoid resetting the signal handler to the default SIG_DFL after enabling this flag, which could cause the application to crash.\n4. Before calling sigaction, set the sa_flags flag as needed to prevent uninitialized random values (which may include the SA_RESETHAND flag) from causing unexpected application behavior.\nExample code:\n// Case 1: If the application expects the signal handler to take effect only once after registration and then reset to the default SIG_DFL, explicitly specify the SA_RESETHAND flag\nstruct sigaction sa;\n\n// Focus on checking the sa_flags flag of the sigaction struct. This example explicitly specifies the SA_RESETHAND flag; other flags can be added appropriately as needed by business logic\nsa.sa.sa_flags = SA_RESETHAND;\nsa.sa_handler = func;\nret = sigaction(SIGUSR1, &sa, NULL);\nif (ret < 0) {\n    perror(\"sigaction error\");\n    return -1;\n}\n\n// Case 2: If the application expects the signal handler to remain effective continuously after registration, sa_flags must not include the SA_RESETHAND flag\nstruct sigaction sa;\n\n// Focus on checking the sa_flags flag of the sigaction struct to ensure it does not include the SA_RESETHAND flag. Other flags can be added appropriately as needed by business logic; 0 is used in this example\nsa.sa_flags = 0              \nsa.sa_handler = func;\nret = sigaction(SIGUSR1, &sa, NULL);\nif (ret < 0) {\n    perror(\"sigaction error\");\n    return -1;\n}",
     "API information": [
       {
-        "API": "musl/signal.h中sigaction接口",
-        "before": "sigaction接口未支持SA_RESETHAND标志位，应用每次收到信号，均会执行其注册的信号处理方法。",
-        "after": "sigaction接口支持SA_RESETHAND标志位，应用首次收到信号会执行其注册的信号处理方法，其后根据POSIX标准，处理方法被重置为默认值SIG_DFL，后续收到信号会按照内核默认方式处理。内核默认处理方式与信号编号有关，包括忽略信号、终止进程、终止进程并生成转储文件，若误用了SA_RESETHAND标志位，在本次变更后，可能会导致应用退出，请开发者务必重视排查。",
+        "API": "musl/signal.h sigaction",
+        "before": "The sigaction API did not support the SA_RESETHAND flag; every time the application received a signal, it executed its registered signal handler.",
+        "after": "The sigaction API supports the SA_RESETHAND flag. When the application receives the signal for the first time, it executes its registered signal handler; thereafter, per the POSIX standard, the handler is reset to the default SIG_DFL, and subsequent signals are handled using the kernel default action. The kernel default action depends on the signal number and includes ignoring the signal, terminating the process, or terminating the process and generating a core dump. If the SA_RESETHAND flag is misused, this change may cause the application to exit; developers must carefully inspect their code.",
         "API level": "11"
       }
     ],
     "kit": "ArkTS",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5031#信号处理方法注册接口sigaction支持SA_RESETHAND标志位变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5031#%E4%BF%A1%E5%8F%B7%E5%A4%84%E7%90%86%E6%96%B9%E6%B3%95%E6%B3%A8%E5%86%8C%E6%8E%A5%E5%8F%A3sigaction%E6%94%AF%E6%8C%81SA_RESETHAND%E6%A0%87%E5%BF%97%E4%BD%8D%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "FrameNode被UINode包裹时isVisible接口返回值发生变更",
-    "reason": "用户使用FrameNode的isVisible接口时，节点会依次向上层父节点查询可见性，如果父节点不可见，子节点也不可见。但如果子节点被UINode类型节点（如IfElse、ForEach、LazyForEach等）包裹，则向上查找过程被阻塞，无法继续查询父节点可见性。",
-    "advice": "默认行为变更，但开发者需审视此变更是否对自身相关业务代码逻辑产生影响，若有影响需根据自身业务代码进行对应适配。",
+    "title": "Return value change of the isVisible API when FrameNode is wrapped by UINode",
+    "reason": "When a user calls the isVisible API of FrameNode, the node queries visibility upward through parent nodes sequentially; if a parent node is invisible, its child nodes are also invisible. However, if a child node is wrapped by a UINode-type node (such as IfElse, ForEach, LazyForEach, etc.), the upward lookup is blocked and cannot continue querying parent node visibility.",
+    "advice": "Default behavior change; developers need to review whether this change affects their related business logic and adapt their business code accordingly if impacted.",
     "API information": [
       {
         "API": "FrameNode.isVisible()",
-        "before": "父节点设为不可见、子节点设为可见时，如果子节点和父节点之间存在UINode类型节点，子节点调用isVisible结果为true。",
-        "after": "父节点设为不可见、子节点设为可见时，如果子节点和父节点之间存在UINode类型节点，子节点调用isVisible结果为false。",
+        "before": "When a parent node is set to invisible and a child node is set to visible, if there is a UINode-type node between the child node and the parent node, calling isVisible on the child node returns true.",
+        "after": "When a parent node is set to invisible and a child node is set to visible, if there is a UINode-type node between the child node and the parent node, calling isVisible on the child node returns false.",
         "API level": "12"
       }
     ],
     "kit": "ArkUI",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5031#FrameNode被UINode包裹时isVisible接口返回值发生变更"
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5031#FrameNode%E8%A2%ABUINode%E5%8C%85%E8%A3%B9%E6%97%B6isVisible%E6%8E%A5%E5%8F%A3%E8%BF%94%E5%9B%9E%E5%80%BC%E5%8F%91%E7%94%9F%E5%8F%98%E6%9B%B4"
   },
   {
-    "title": "supportWindowMode选项配置fullscreen和split时，窗口全屏启动",
-    "reason": "PC/2in1设备上，在module.json5的supportWindowMode属性配置fullscreen和split时，或在startOptions的supportWindowModes属性配置FULL_SCREEN和SPLIT时，窗口将以自由窗口状态启动，与预期效果不符。",
-    "advice": "API version 15及之后的版本, 开发者需要关注在module.json5的supportWindowMode属性配置fullscreen和split时或startOptions的supportWindowModes属性配置FULL_SCREEN和SPLIT时，2in1设备上窗口全屏启动。若预期是以自由窗口启动，则需要在module.json5的supportWindowMode属性配置增加floating配置项或startOptions的supportWindowModes属性中增加FLOATING配置项。",
+    "title": "When the supportWindowMode option is configured with fullscreen and split, the window launches in fullscreen mode",
+    "reason": "On PC/2in1 devices, when fullscreen and split are configured in the supportWindowMode property of module.json5, or FULL_SCREEN and SPLIT are configured in the supportWindowModes property of startOptions, the window launches in free-form window mode, which does not match expectations.",
+    "advice": "In API version 15 and later, developers need to note that when the supportWindowMode attribute in module.json5 is configured with fullscreen and split, or the supportWindowModes attribute in startOptions is configured with FULL_SCREEN and SPLIT, the window launches in fullscreen on 2in1 devices. If it is expected to launch as a free-form window, the floating option must be added to the supportWindowMode configuration in module.json5 or the FLOATING option must be added to the supportWindowModes attribute in startOptions.",
     "API information": [
       {
-        "API": "module.json5的supportWindowMode属性",
-        "before": "module.json5的supportWindowMode属性配置fullscreen和split时，或在startOptions的supportWindowModes属性配置FULL_SCREEN和SPLIT时，PC/2in1设备上以自由窗口启动。",
-        "after": "module.json5的supportWindowMode属性配置fullscreen和split时，或在startOptions的supportWindowModes属性配置FULL_SCREEN和SPLIT时，PC/2in1设备上窗口全屏启动。",
+        "API": "module.json5 supportWindowMode",
+        "before": "When the supportWindowMode property in module.json5 is configured with fullscreen and split, or when the supportWindowModes property in startOptions is configured with FULL_SCREEN and SPLIT, the window launches in free-form window mode on PC/2in1 devices.",
+        "after": "When the supportWindowMode property in module.json5 is configured with fullscreen and split, or when the supportWindowModes property in startOptions is configured with FULL_SCREEN and SPLIT, the window launches in full-screen mode on PC/2in1 devices.",
         "API level": "9"
       },
       {
-        "API": "startOptions的supportWindowModes属性",
-        "before": "module.json5的supportWindowMode属性配置fullscreen和split时，或在startOptions的supportWindowModes属性配置FULL_SCREEN和SPLIT时，PC/2in1设备上以自由窗口启动。",
-        "after": "module.json5的supportWindowMode属性配置fullscreen和split时，或在startOptions的supportWindowModes属性配置FULL_SCREEN和SPLIT时，PC/2in1设备上窗口全屏启动。",
+        "API": "startOptions supportWindowModes",
+        "before": "When the supportWindowMode property in module.json5 is configured with fullscreen and split, or when the supportWindowModes property in startOptions is configured with FULL_SCREEN and SPLIT, the window launches in free-form window mode on PC/2in1 devices.",
+        "after": "When the supportWindowMode property in module.json5 is configured with fullscreen and split, or when the supportWindowModes property in startOptions is configured with FULL_SCREEN and SPLIT, the window launches in full-screen mode on PC/2in1 devices.",
         "API level": "14"
       }
     ],
-    "kit": "应用配置文件",
-    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5031#supportWindowMode选项配置fullscreen和split时，窗口全屏启动"
+    "kit": "Application configuration file",
+    "url": "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-5031#supportWindowMode%E9%80%89%E9%A1%B9%E9%85%8D%E7%BD%AEfullscreen%E5%92%8Csplit%E6%97%B6%EF%BC%8C%E7%AA%97%E5%8F%A3%E5%85%A8%E5%B1%8F%E5%90%AF%E5%8A%A8"
   }
 ]

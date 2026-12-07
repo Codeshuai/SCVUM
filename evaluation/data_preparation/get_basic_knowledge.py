@@ -12,7 +12,8 @@ load_dotenv(PROJECT_ROOT / ".env", override=False)
 
 def _get_llm_client():
     api_key = (
-        os.environ.get("DEEPSEEK_API_KEY")
+        os.environ.get("AMOVE_LLM_API_KEY")
+        or os.environ.get("DEEPSEEK_API_KEY")
         or os.environ.get("SCVUM_LLM_API_KEY")
         or os.environ.get("APIPILOT_LLM_API_KEY")
         or os.environ.get("OPENAI_API_KEY")
@@ -20,7 +21,7 @@ def _get_llm_client():
     ).strip()
     if not api_key:
         raise RuntimeError(
-            "Missing LLM API key. Please set DEEPSEEK_API_KEY (or SCVUM_LLM_API_KEY / OPENAI_API_KEY) in your environment or .env file."
+            "Missing LLM API key. Please set AMOVE_LLM_API_KEY or DEEPSEEK_API_KEY in your environment or .env file."
         )
     base_url = os.environ.get("DEEPSEEK_BASE_URL") or os.environ.get("APIPILOT_LLM_BASE_URL") or "https://api.deepseek.com"
     return OpenAI(api_key=api_key, base_url=base_url)
@@ -38,6 +39,7 @@ def call_llm(system_prompt, user_input):
     )
     return response.choices[0].message.content
 
+
 def extract_json_blocks(text):
     pattern = r'```json(.*?)```'
     matches = re.findall(pattern, text, re.DOTALL)
@@ -49,51 +51,51 @@ def extract_json_blocks(text):
             json_content = json.loads(content)
             return json_content
         except json.JSONDecodeError as e:
-            print(f"llm JSON解析错误: {e}")
+            print(f"LLM JSON parsing error: {e}")
             print(content)
-            return_content = {}
-            return return_content
+            return {}
+
 
 def get_available_divs(page, url_now):
-    # 提取所有class==tiledSection的div
+    # Extract all div elements with class == tiledSection
     tiledSections = page.eval_on_selector_all(
         "div.tiledSection",
         "elements => elements.map(el => el.outerHTML)"
     )
     prompt = """
-[Persona] 你是一个网页提取器，请你根据以上给定的div源码提取所需的属性。[END_OF_Persona]
-[Audience] 给定的div源码是关于特定鸿蒙API接口或组件在新版本的变更信息。API就是接口的意思[END_OF_Persona]
-[Instruction 属性提取]
-    [COMMAND-1] 提取div源码中的有效<文本内容>，即除了html标签之外的其他内容。
-    [IF <文本内容>中只有一个英文单词或短语]
-        [COMMAND-2] 输出<文本内容>，代表鸿蒙API所在库。输出为OUTPUT中的json格式，用markdown包裹。
+[Persona] You are a web change-log extractor. Extract the required structured attributes from the supplied HTML div source. [END_OF_Persona]
+[Audience] The input HTML div describes an SDK API or component change entry in an official mobile OS release log. [END_OF_Audience]
+[Instruction: Basic Knowledge Extraction]
+    [COMMAND-1] Remove HTML tags and retain valid textual content from the div source.
+    [IF the textual content contains only a library/kit name]
+        [COMMAND-2] Output the library/kit name in the JSON format below wrapped in Markdown:
         [OUTPUT FOR COMMAND-2]
             {
-                "kit": "<文本内容>"
+                "kit": "<library or kit name>"
             }
         [END_OF_OUTPUT]
     [ELSE]
-        [COMMAND-3] 阅读<文本内容>，请你根据“变更影响”后到“适配建议”之前的内容判断本次变更是否是关于接口的，满足以下3个条件之一时说明不是关于接口的：（1）“变更影响”后到“起始API Level之前”包含“此变更不涉及应用适配”或类似的表达；(2) 只提到了组件，没有提到接口或具体的接口名称；(3) 有“不涉及“、“不涉及接口”或类似的表达；(3) “变更的接口/组件”后到“适配建议”之前的内容提到某一类API，但没指定具体API名称，例如“ArkUI 内置组件属性API”，这种就说明不是关于接口的; 。
-        [IF 不是关于接口的]
-            [COMMAND-4] 输出"不涉及接口"，输出为OUTPUT中的json格式，用markdown包裹。如果执行了COMMAND-4，则不执行COMMAND-5。
+        [COMMAND-3] Determine whether the entry describes a concrete SDK API change that may require application code adaptation. Treat the entry as NOT API-related if any of the following holds: (1) it explicitly states that no application adaptation is required; (2) it mentions only a UI component without any concrete API signature; (3) it explicitly states "Not applicable" or "No API involved"; or (4) it refers only to an unspecified broad category of APIs without naming a specific API.
+        [IF NOT API-related]
+            [COMMAND-4] Output "Not API-related" in the JSON format below wrapped in Markdown, and skip COMMAND-5:
             [OUTPUT FOR COMMAND-4]
                 {
-                    "title": "不涉及接口"
+                    "title": "Not API-related"
                 }
             [END_OF_OUTPUT]
         [ELSE]
-            [COMMAND-5] 请你从<文本内容>中提取七类属性：变更内容、变更原因、适配建议、变更的接口、变更前行为、变更后行为、API版本。输出为OUTPUT中的json格式，用markdown包裹。
+            [COMMAND-5] Extract seven attributes from the entry: change summary (title), change reason, adaptation guidance (advice), changed API signature(s), behavior before the change, behavior after the change, and starting API level. Wrap the JSON output in Markdown:
             [OUTPUT FOR COMMAND-5]
                 {
-                    "title": "变更内容，一般是源码中出现的第一句话",
-                    "reason": "存在于“变更原因”标签后，“变更影响”标签前的文字",
-                    "advice": "存在于“适配建议”标签后的所有文本，包括代码",
-                    "API information": [注：需要进行判断，有多少个变更的接口，API information就有多少项
+                    "title": "Change summary (typically the heading sentence of the entry)",
+                    "reason": "Change reason stated in the entry",
+                    "advice": "Adaptation guidance including any illustrative code snippets",
+                    "API information": [
                         {
-                            "API": "变更的接口的名称，根据”变更的接口/组件“标签后到适配建议之前的内容进行判断。无论是ArkTs API还是C API都需要。去除名称里的中文，并且名称要包括后面的参数。如果指定了类名，则需要加上类名，格式为：类名.函数名(参数)",
-                            "before": "变更前行为，存在于”变更前“标签后；如果没有，则使用变更影响后到起始API Level之前的内容。不同API接口的变更前行为可能不同，需要进行判断",
-                            "after: "变更后行为，存在于”变更后“标签后，如果没有，则使用变更影响后到起始API Level之前的内容。不同API接口的变更后行为可能不同，需要进行判断",
-                            "API level": "根据“起始API level”标签后到“变更的接口/组件”之间的内容进行判断，如果只有一个，那么API information中的所有API level都是这个；如果有多个，则根据不同的接口名进行分配"
+                            "API": "Changed API signature (strip prose annotations, include parameter list, and prepend class name as ClassName.methodName(params) when applicable)",
+                            "before": "Behavior before the change",
+                            "after": "Behavior after the change",
+                            "API level": "Applicable starting SDK API level"
                         }
                     ]
                 }
@@ -103,15 +105,14 @@ def get_available_divs(page, url_now):
     kit = ''
     entity_list = []
     for tiledSection in tiledSections:
-        # 调用大模型提取属性
-        if "此变更不涉及应用适配" in tiledSection or "该变更不涉及应用适配" in tiledSection:
+        if "does not involve application adaptation" in tiledSection.lower():
             continue
         entity_json = call_llm(prompt, tiledSection)
         entities = extract_json_blocks(entity_json)
         if entities.get('kit'):
             kit = entities['kit']
-            print(f"当前kit变为{kit}")
-        elif entities.get('title') and entities.get('title') != "不涉及接口":
+            print(f"Current kit switched to: {kit}")
+        elif entities.get('title') and entities.get('title') != "Not API-related":
             entities['kit'] = kit
             entities['url'] = url_now + "#" + entities.get('title')
             entity_list.append(entities)
@@ -119,97 +120,61 @@ def get_available_divs(page, url_now):
 
 
 def extract_api_changes_with_playwright(url):
-    """
-    使用 Playwright 提取华为开发者文档的 API 变更信息
-    """
+    """Extract official mobile OS SDK API change entries using Playwright."""
     with sync_playwright() as p:
-        # 启动浏览器
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
-        # 导航到目标网页
-        print(f"正在访问: {url}")
+        print(f"Visiting: {url}")
         page.goto(url, wait_until="networkidle", timeout=30000)
-        # 动态获取所有实体
         target_entities = get_available_divs(page, url)
         return target_entities
 
 
 def save_to_json(API_level, data, output_dir):
-    """
-    保存数据到JSON文件
-    """
+    """Persist extracted API change entries to a JSON file."""
     try:
-        # 确保输出目录存在
-        os.makedirs(output_dir, exist_ok=True)
-        # 生成输出文件名
         information_dir = os.path.join(output_dir, "information")
+        os.makedirs(information_dir, exist_ok=True)
         output_file = os.path.join(information_dir, f"api{API_level}.json")
-        # 保存JSON文件
         with open(output_file, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
-        print(f"数据已保存到: {output_file}")
-        print(f"共提取了 {len(data)} 个API变更信息")
+        print(f"Saved extracted data to: {output_file}")
+        print(f"Total extracted API change entries: {len(data)}")
         return output_file
-
     except Exception as e:
-        print(f"保存JSON文件时出现错误: {e}")
+        print(f"Failed to save JSON file: {e}")
         return None
 
 
 def main(version):
-    """
-    主函数
-    """
+    """Crawl and extract API change entries for a specified SDK release."""
     api_changes = []
     for url in version.get('url'):
         if version.get('API_level') == 12:
             url1 = "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-targeting-api12-" + url
             api_changes.extend(extract_api_changes_with_playwright(url1))
         url2 = "https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/changelogs-for-all-apps-" + url
-        print("开始提取华为开发者文档的API变更信息...")
-        # 提取API变更信息
+        print("Extracting official SDK API changelog entries...")
         api_changes.extend(extract_api_changes_with_playwright(url2))
 
         if not api_changes:
-            print("未提取到任何API变更信息")
+            print("No API change entries extracted.")
             return
-        # 默认保存到项目统一 data 目录
         data_dir = str(PROJECT_ROOT / "data")
         save_to_json(version.get('API_level'), api_changes, data_dir)
 
 
 if __name__ == "__main__":
     urls = [
-        {
-            'API_level': 12,
-            'url': ['b071', "b065", "b060", "b035", "b031"]
-        },
-        {
-            'API_level': 13,
-            'url': ["b112", "b106"]
-        },
-        {
-            'API_level': 14,
-            'url': ["b123sp16"]
-        },
-        {
-            'API_level': 15,
-            'url': ["5033", "5032", "5031"]
-        },
-        {
-            'API_level': 18,
-            'url': ['5101']
-        },
-        {
-            'API_level': 20,
-            'url': ['6001', '6002', '6003', '6004']
-        }
+        {'API_level': 12, 'url': ['b071', "b065", "b060", "b035", "b031"]},
+        {'API_level': 13, 'url': ["b112", "b106"]},
+        {'API_level': 14, 'url': ["b123sp16"]},
+        {'API_level': 15, 'url': ["5033", "5032", "5031"]},
+        {'API_level': 18, 'url': ['5101']},
+        {'API_level': 20, 'url': ['6001', '6002', '6003', '6004']},
     ]
-    # for version in urls:
-    #     print('提取API' + str(version['API_level']) + "版本知识")
-    #     main(version)
     test_urls = {
-            'API_level': 12,
-            'url': ['b071', "b065", "b060", "b035", "b031"]
-        }
+        'API_level': 12,
+        'url': ['b071', "b065", "b060", "b035", "b031"]
+    }
     main(test_urls)

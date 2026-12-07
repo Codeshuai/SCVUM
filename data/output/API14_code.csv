@@ -2,9 +2,9 @@
 0,AbilityInfo,"
 import { bundleManager } from '@kit.AbilityKit';
 
-// 需要适配场景：在业务中构造AbilityInfo结构体
+// Scenario requiring adaptation: constructing an AbilityInfo struct in business logic
 function createAbilityInfo(): bundleManager.AbilityInfo {
-  // 模拟构造AbilityInfo，其他属性略，仅展示必要字段
+  // Simulate constructing AbilityInfo; other properties omitted, showing only required fields
   let abilityInfo: bundleManager.AbilityInfo = {
     bundleName: 'com.example.myapplication',
     moduleName: 'entry',
@@ -15,20 +15,20 @@ function createAbilityInfo(): bundleManager.AbilityInfo {
     type: bundleManager.AbilityType.PAGE,
     isVisible: true,
     enabled: true,
-    // 变更前未提供orientationId，在API14之后编译报错
+    // Before the change, orientationId was not provided, causing a compilation error after API14
   };
   return abilityInfo;
 }
 
-// 使用该函数
+// Use this function
 let info = createAbilityInfo();
 console.log(`Ability name: ${info.name}`);
 ","
 import { bundleManager } from '@kit.AbilityKit';
 
-// 需要适配场景：在业务中构造AbilityInfo结构体
+// Scenario requiring adaptation: constructing an AbilityInfo struct in business logic
 function createAbilityInfo(): bundleManager.AbilityInfo {
-  // 模拟构造AbilityInfo，其他属性略，仅展示必要字段
+  // Simulate constructing AbilityInfo; other properties omitted, showing only required fields
   let abilityInfo: bundleManager.AbilityInfo = {
     bundleName: 'com.example.myapplication',
     moduleName: 'entry',
@@ -39,13 +39,13 @@ function createAbilityInfo(): bundleManager.AbilityInfo {
     type: bundleManager.AbilityType.PAGE,
     isVisible: true,
     enabled: true,
-    // 修改：修改原因 - API14新增必选属性orientationId，必须显式赋值
-    orientationId: 0, // 0表示默认方向
+    // Modified: Reason - API14 adds required property orientationId, which must be explicitly assigned
+    orientationId: 0, // 0 indicates the default orientation
   };
   return abilityInfo;
 }
 
-// 使用该函数
+// Use this function
 let info = createAbilityInfo();
 console.log(`Ability name: ${info.name}`);
 "
@@ -53,7 +53,7 @@ console.log(`Ability name: ${info.name}`);
 // Before change
 import { bundleManager } from '@kit.AbilityKit';
 
-// 不需要适配场景：从系统获取AbilityInfo，不直接构造结构体
+// No adaptation needed: obtains AbilityInfo from the system instead of directly constructing the struct
 async function getAbilityInfoFromSystem(): Promise<bundleManager.AbilityInfo | undefined> {
   try {
     const bundleInfo = await bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_ABILITY);
@@ -66,7 +66,7 @@ async function getAbilityInfoFromSystem(): Promise<bundleManager.AbilityInfo | u
   return undefined;
 }
 
-// 调用示例
+// Invocation example
 getAbilityInfoFromSystem().then(info => {
   if (info) {
     console.log(`System ability name: ${info.name}`);
@@ -75,7 +75,7 @@ getAbilityInfoFromSystem().then(info => {
 ","
 import { bundleManager } from '@kit.AbilityKit';
 
-// 不需要适配场景：从系统获取AbilityInfo，不直接构造结构体，代码无需变化
+// No adaptation needed: obtains AbilityInfo from the system instead of directly constructing the struct; no code changes required
 async function getAbilityInfoFromSystem(): Promise<bundleManager.AbilityInfo | undefined> {
   try {
     const bundleInfo = await bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_ABILITY);
@@ -88,7 +88,7 @@ async function getAbilityInfoFromSystem(): Promise<bundleManager.AbilityInfo | u
   return undefined;
 }
 
-// 调用示例
+// Invocation example
 getAbilityInfoFromSystem().then(info => {
   if (info) {
     console.log(`System ability name: ${info.name}`);
@@ -161,7 +161,7 @@ async function scenario1After(context: common.UIAbilityContext): Promise<void> {
   const resultSet = await rdbStore.query(predicates);
   if (resultSet.goToFirstRow()) {
     const row = resultSet.getRow() as EmployeeRow;
-    // 修改：变更后空blob返回长度为0的Uint8Array，不再返回null，需要按Uint8Array类型判断长度处理
+    // Modified: After the change, an empty blob returns a Uint8Array of length 0 instead of null; check length as a Uint8Array
     if (row.blobType instanceof Uint8Array && row.blobType.length === 0) {
       console.info('blob is empty due to new behavior');
     } else if (row.blobType instanceof Uint8Array) {
@@ -281,7 +281,7 @@ export async function scenario1After(context: common.Context): Promise<void> {
   if (resultSet.goToFirstRow()) {
     const columnIndex = resultSet.getColumnIndex('blobType');
     const value = resultSet.getValue(columnIndex);
-    // 修改：修改原因：变更后空Uint8Array返回长度为0的Uint8Array，需将空Uint8Array也视为空数据，走默认值分支
+    // Modified: Reason: After the change, an empty Uint8Array returns a Uint8Array of length 0; treat empty Uint8Array as empty data as well and take the default value branch
     if (value === null || (value instanceof Uint8Array && value.length === 0)) {
       console.info('blob is empty, use default.');
     } else {
@@ -312,7 +312,7 @@ export async function scenario2Before(context: common.Context): Promise<void> {
 
 ","
 export async function scenario2After(context: common.Context): Promise<void> {
-  // 本场景无需适配，代码保持不变。
+  // No adaptation needed in this scenario; code remains unchanged.
   const store = await insertEmptyBlob(context);
   const predicates = new relationalStore.RdbPredicates('EMPLOYEE');
   const resultSet = await store.query(predicates);
@@ -372,7 +372,7 @@ export class NeedAdaptationAbilityAfter extends UIAbility {
     relationalStore.getRdbStore(this.context, STORE_CONFIG, (err: BusinessError, rdbStore: relationalStore.RdbStore) => {
       if (err) {
         console.error(`Get RdbStore failed, code is ${err.code}, message is ${err.message}`);
-        // 修改：新增对14800020错误码的处理，用于业务侧恢复重建数据库
+        // Modified: Added handling for error code 14800020 for business-side recovery and database reconstruction
         if (err.code === 14800020) {
           this.rebuildDatabase();
           return;
@@ -512,7 +512,7 @@ struct AdaptNeededScene {
       let businessError = err as BusinessError;
       console.error(`Get RdbStore failed, code is ${businessError.code}, message is ${businessError.message}`);
       if (businessError.code === 14800020) {
-        // 修改：当根密钥与工作密钥不匹配时新增14800020错误码，业务侧需删除损坏库并重建数据库
+        // Modified: Added error code 14800020 when root key and working key do not match; the business side must delete the corrupted store and rebuild the database
         const restoredStore = await this.restoreDatabase();
         this.store = restoredStore;
         await restoredStore.executeSql('CREATE TABLE IF NOT EXISTS EMPLOYEE (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, age INTEGER, salary REAL, blobType BLOB)');
@@ -599,7 +599,7 @@ struct NoAdaptNeededScene {
       console.info('Get RdbStore successfully.');
     } catch (err) {
       let businessError = err as BusinessError;
-      // 无需适配：非加密数据库正常打开场景不涉及根密钥与工作密钥不匹配，新增错误码不影响现有逻辑
+      // No adaptation needed: normal opening of an unencrypted database does not involve a root-key and work-key mismatch, so the new error code does not affect existing logic
       console.error(`Get RdbStore failed, code is ${businessError.code}, message is ${businessError.message}`);
     }
   }
@@ -616,7 +616,7 @@ struct NoAdaptNeededScene {
 }
 "
 10,String.prototype.lastIndexOf,"
-// 场景一：需要适配 - 使用lastIndexOf查找空字符串并依赖返回-1
+// Scenario 1: Adaptation required - use lastIndexOf to search for an empty string and rely on returning -1
 function parseSeparator(config: string): string {
   const emptyIndex = config.lastIndexOf("""");
   if (emptyIndex === -1) {
@@ -635,9 +635,9 @@ function testParse() {
 testParse();
 
 ","
-// 场景一：需要适配 - 适配lastIndexOf空字符串新返回值（字符串长度）
+// Scenario 1: Adaptation required - adapt to new lastIndexOf return value for empty string (string length)
 function parseSeparator(config: string): string {
-  // 修改：lastIndexOf("""") 现在返回字符串长度而非-1，需调整条件判断
+  // Modified: lastIndexOf("""") now returns the string length instead of -1; conditional check needs adjustment
   const emptyIndex = config.lastIndexOf("""");
   if (emptyIndex === config.length) {
     return ""default_separator"";
@@ -657,10 +657,10 @@ testParse();
 "
 11,String.prototype.lastIndexOf,"
 // Before change
-// 场景二：不需要适配 - 使用lastIndexOf查找非空子字符串，行为不变
+// Scenario 2: No adaptation needed - uses lastIndexOf to search for a non-empty substring; behavior unchanged
 function findLastOccurrence(text: string, search: string): number {
   if (search === """") {
-    // 空字符串不使用lastIndexOf，直接返回长度
+    // Do not use lastIndexOf for empty string; return length directly
     return text.length;
   }
   return text.lastIndexOf(search);
@@ -677,10 +677,10 @@ function testFind() {
 testFind();
 
 ","
-// 场景二：不需要适配 - 代码无需变化
+// Scenario 2: No adaptation needed - no code changes required
 function findLastOccurrence(text: string, search: string): number {
   if (search === """") {
-    // 空字符串不使用lastIndexOf，直接返回长度
+    // Do not use lastIndexOf for empty string; return length directly
     return text.length;
   }
   return text.lastIndexOf(search);
@@ -701,7 +701,7 @@ import { ImageModifier } from '@kit.ArkUI';
 
 class SelfImageModifier extends ImageModifier {
   applyNormalAttribute(instance: ImageAttribute): void {
-    // 假设使用静态方法创建ColorFilter，变更前的方式
+    // Assume creating ColorFilter using static method, the approach before the change
     let colorFilter = ColorFilter.createColorMatrixFilter([0.5, 0.5, 0.5, 0, 0.1, 0.2, 0.2, 0.2, 0, 0.1, 0.1, 0.1, 0.1, 0, 0.1, 0.8, 0.8, 0.8, 0, 0.3]);
     instance.colorFilter(colorFilter);
   }
@@ -728,7 +728,7 @@ import { ImageModifier } from '@kit.ArkUI';
 
 class SelfImageModifier extends ImageModifier {
   applyNormalAttribute(instance: ImageAttribute): void {
-    // 修改：修改原因：API现在支持new方式创建ColorFilter对象，可直接传入colorFilter接口
+    // Modified: Reason: The API now supports creating ColorFilter objects with new, which can be passed directly to the colorFilter interface
     let colorFilter = new ColorFilter([0.5, 0.5, 0.5, 0, 0.1, 0.2, 0.2, 0.2, 0, 0.1, 0.1, 0.1, 0.1, 0, 0.1, 0.8, 0.8, 0.8, 0, 0.3]);
     instance.colorFilter(colorFilter);
   }
@@ -757,7 +757,7 @@ import { ImageModifier } from '@kit.ArkUI';
 
 class SelfImageModifier extends ImageModifier {
   applyNormalAttribute(instance: ImageAttribute): void {
-    // 使用静态方法创建ColorFilter，该方式在变更后仍然有效
+    // Uses a static method to create ColorFilter, which remains valid after the change
     let colorFilter = ColorFilter.createColorMatrixFilter([0.5, 0.5, 0.5, 0, 0.1, 0.2, 0.2, 0.2, 0, 0.1, 0.1, 0.1, 0.1, 0, 0.1, 0.8, 0.8, 0.8, 0, 0.3]);
     instance.colorFilter(colorFilter);
   }
@@ -784,7 +784,7 @@ import { ImageModifier } from '@kit.ArkUI';
 
 class SelfImageModifier extends ImageModifier {
   applyNormalAttribute(instance: ImageAttribute): void {
-    // 静态方法创建ColorFilter，无需修改
+    // Create ColorFilter via static method; no modification needed
     let colorFilter = ColorFilter.createColorMatrixFilter([0.5, 0.5, 0.5, 0, 0.1, 0.2, 0.2, 0.2, 0, 0.1, 0.1, 0.1, 0.1, 0, 0.1, 0.8, 0.8, 0.8, 0, 0.3]);
     instance.colorFilter(colorFilter);
   }
@@ -830,7 +830,7 @@ struct ListAdaptBefore {
       .width('100%')
       .height('80%')
       .onAppear(() => {
-        // 期望跳转到index 3并居中，但initialIndex优先级高，实际从index 1开始
+        // Expected to jump to index 3 and center it, but initialIndex has higher priority, so it actually starts at index 1
         this.scroller.scrollToIndex(3, true, ScrollAlign.CENTER)
       })
     }
@@ -846,8 +846,8 @@ struct ListAdaptAfter {
 
   build() {
     Column() {
-      // 修改：移除initialIndex，因为scrollToIndex优先级已高于initialIndex，
-      // 如果保留initialIndex，scrollToIndex将被覆盖，无法实现自定义对齐。
+      // Modified: Remove initialIndex because scrollToIndex now takes higher priority than initialIndex,
+      // If initialIndex is kept, scrollToIndex will be overridden and custom alignment cannot be achieved.
       List({ space: 10, scroller: this.scroller }) {
         ForEach(this.data, (item: string, index: number) => {
           ListItem() {
@@ -898,7 +898,7 @@ struct ListNoAdaptBefore {
 }
 
 ","
-// 无需修改：仅使用initialIndex设置起始索引，未调用scrollToIndex等跳转方法，行为不变。
+// No modification needed: only uses initialIndex to set starting index without calling jump methods like scrollToIndex; behavior unchanged.
 @Entry
 @Component
 struct ListNoAdaptAfter {
@@ -963,7 +963,7 @@ struct ListScrollIndexPriority {
 
   build() {
     Column() {
-      // 修改：移除initialIndex属性，避免其覆盖scrollToIndex的优先级
+      // Modified: Remove the initialIndex property to prevent it from overriding scrollToIndex priority
       List({ space: 10, scroller: this.scroller }) {
         ForEach(this.data, (item: number) => {
           ListItem() {
@@ -1015,7 +1015,7 @@ struct ListInitialIndexOnly {
   }
 }
 ","
-// 无需修改：未同时使用initialIndex和滚动方法，行为不变
+// No modification needed: does not combine initialIndex with scrolling methods; behavior unchanged
 @Entry
 @Component
 struct ListInitialIndexOnly {
@@ -1051,7 +1051,7 @@ struct ListScrollExample {
   private groups: string[][] = [['A1', 'A2', 'A3'], ['B1', 'B2', 'B3']]
 
   aboutToAppear() {
-    // 希望跳转到第二组第一项，但变更前被initialIndex覆盖
+    // Intended to jump to the first item of the second group, but overridden by initialIndex before the change
     this.scroller.scrollToItemInGroup(1, 0, false)
   }
 
@@ -1083,13 +1083,13 @@ struct ListScrollExample {
   private groups: string[][] = [['A1', 'A2', 'A3'], ['B1', 'B2', 'B3']]
 
   aboutToAppear() {
-    // 修改：移除initialIndex，使scrollToItemInGroup在首次布局时生效，实现跳转到第二组第一项
+    // Modified: Remove initialIndex so scrollToItemInGroup takes effect on initial layout, jumping to the first item of the second group
     this.scroller.scrollToItemInGroup(1, 0, false)
   }
 
   build() {
     Column() {
-      List({ scroller: this.scroller }) {  // 修改：删除initialIndex属性
+      List({ scroller: this.scroller }) {  // Modified: remove initialIndex property
         ForEach(this.groups, (group: string[], groupIndex: number) => {
           ListItemGroup() {
             ForEach(group, (item: string, itemIndex: number) => {
@@ -1174,7 +1174,7 @@ struct ListScrollEdgeBefore {
   @State arr: string[] = ['Item0', 'Item1', 'Item2', 'Item3', 'Item4', 'Item5', 'Item6', 'Item7', 'Item8', 'Item9', 'Item10', 'Item11', 'Item12', 'Item13', 'Item14', 'Item15', 'Item16', 'Item17', 'Item18', 'Item19'];
 
   aboutToAppear(): void {
-    // 尝试在首次布局前滚动到底部，但变更前initialIndex优先级更高，此调用无效
+    // Attempt to scroll to bottom before initial layout, but before the change initialIndex had higher priority, making this call ineffective
     this.scroller.scrollEdge(Edge.Bottom);
   }
 
@@ -1205,7 +1205,7 @@ struct ListScrollEdgeAfter {
   @State arr: string[] = ['Item0', 'Item1', 'Item2', 'Item3', 'Item4', 'Item5', 'Item6', 'Item7', 'Item8', 'Item9', 'Item10', 'Item11', 'Item12', 'Item13', 'Item14', 'Item15', 'Item16', 'Item17', 'Item18', 'Item19'];
 
   aboutToAppear(): void {
-    // 修改：移除initialIndex设置，改用scrollToIndex指定最后一项并对齐到底部，确保首次布局时滚动到底部
+    // Modified: Remove initialIndex setting and use scrollToIndex to specify the last item aligned to the bottom, ensuring scroll to bottom on initial layout
     this.scroller.scrollToIndex(this.arr.length - 1, ScrollAlign.END);
   }
 
@@ -1285,19 +1285,19 @@ struct ListInitialIndexOnly {
 @Entry
 @Component
 struct ImageRadiusDynamic {
-  radius: number = 10; // 普通属性，非状态变量，修改不会触发UI刷新
+  radius: number = 10; // Regular property, non-state variable; changes will not trigger UI refresh
   build() {
     Column({ space: 20 }) {
       Image($r('app.media.example'))
         .width(200)
         .height(200)
-        .borderRadius(this.radius) // 尝试动态修改圆角，但实际不生效
+        .borderRadius(this.radius) // Attempted to dynamically modify border radius, but it did not actually take effect
       Text(`Current Radius: ${this.radius}`)
         .fontSize(16)
         .fontWeight(FontWeight.Medium)
       Button('Change Radius to 50')
         .onClick(() => {
-          this.radius = 50; // 修改了属性，但UI不更新，圆角不变
+          this.radius = 50; // Property modified, but UI does not update and border radius remains unchanged
         })
     }
     .width('100%')
@@ -1308,19 +1308,19 @@ struct ImageRadiusDynamic {
 @Entry
 @Component
 struct ImageRadiusDynamic {
-  @State radius: number = 10; // 修改：修改原因：将radius声明为@State状态变量，使动态修改能触发UI更新
+  @State radius: number = 10; // Modified: reason: declare radius as @State variable so dynamic changes trigger UI updates
   build() {
     Column({ space: 20 }) {
       Image($r('app.media.example'))
         .width(200)
         .height(200)
-        .borderRadius(this.radius) // 现在圆角会随状态变量变化而动态更新
+        .borderRadius(this.radius) // Border radius now dynamically updates as the state variable changes
       Text(`Current Radius: ${this.radius}`)
         .fontSize(16)
         .fontWeight(FontWeight.Medium)
       Button('Change Radius to 50')
         .onClick(() => {
-          this.radius = 50; // 状态变化将触发界面重新渲染
+          this.radius = 50; // State change will trigger UI re-render
         })
     }
     .width('100%')
@@ -1338,11 +1338,11 @@ struct ImageRadiusFixed {
       Image($r('app.media.example1'))
         .width(150)
         .height(150)
-        .borderRadius(10) // 固定数值圆角，不需要动态修改
+        .borderRadius(10) // Fixed numeric border radius; no dynamic modification needed
       Image($r('app.media.example2'))
         .width(150)
         .height(150)
-        .borderRadius('5%') // 固定百分比圆角，同样无需适配
+        .borderRadius('5%') // Fixed percentage border radius; likewise no adaptation needed
       Text('Fixed borderRadius example')
         .fontSize(16)
         .fontWeight(FontWeight.Medium)
@@ -1360,11 +1360,11 @@ struct ImageRadiusFixed {
       Image($r('app.media.example1'))
         .width(150)
         .height(150)
-        .borderRadius(10) // 无需适配，保持固定值即可
+        .borderRadius(10) // No adaptation needed; keep the fixed value
       Image($r('app.media.example2'))
         .width(150)
         .height(150)
-        .borderRadius('5%') // 无需适配，保持固定百分比即可
+        .borderRadius('5%') // No adaptation needed; keep the fixed percentage
       Text('Fixed borderRadius example')
         .fontSize(16)
         .fontWeight(FontWeight.Medium)
@@ -1387,8 +1387,8 @@ struct RichEditorExample {
     Column() {
       RichEditor({ controller: this.controller })
         .onWillChange((data) => {
-          // 旧行为：光标位于文本起始位置时向前删除空文本，onWillChange回调范围为[-1, -1]
-          // 因此这里判断 rangeBefore.start 为 -1 且 rangeBefore.end 为 -1
+          // Old behavior: deleting backward on empty text when the cursor is at the start yielded an onWillChange callback range of [-1, -1]
+          // Therefore, check here whether rangeBefore.start is -1 and rangeBefore.end is -1
           if (data.rangeBefore.start === -1 && data.rangeBefore.end === -1) {
             this.logText = 'Empty deletion at start (old behavior)';
           } else {
@@ -1420,8 +1420,8 @@ struct RichEditorExample {
     Column() {
       RichEditor({ controller: this.controller })
         .onWillChange((data) => {
-          // 修改：修改原因：变更后光标位于文本起始位置时向前删除空文本，onWillChange回调范围改为[0, 0]，
-          // 因此需要将判断条件从[-1, -1]更新为[0, 0]。
+          // Modified: Reason: after the change, deleting backward on empty text when the cursor is at the start of text sets the onWillChange callback range to [0, 0],
+          // Therefore, the condition needs to be updated from [-1, -1] to [0, 0].
           if (data.rangeBefore.start === 0 && data.rangeBefore.end === 0) {
             this.logText = 'Empty deletion at start (new behavior)';
           } else {
@@ -1455,7 +1455,7 @@ struct RichEditorGenericExample {
     Column() {
       RichEditor({ controller: this.controller })
         .onWillChange((data) => {
-          // 通用处理：不依赖具体的范围值，只做日志输出和返回允许编辑
+          // Generic handling: does not rely on specific range values, only logs output and returns true to allow editing
           console.info(`Will change: start=${data.rangeBefore.start}, end=${data.rangeBefore.end}`);
           return true;
         })
@@ -1483,7 +1483,7 @@ struct RichEditorGenericExample {
     Column() {
       RichEditor({ controller: this.controller })
         .onWillChange((data) => {
-          // 通用处理：不依赖具体的范围值，只做日志输出和返回允许编辑
+          // Generic handling: does not rely on specific range values, only logs output and returns true to allow editing
           console.info(`Will change: start=${data.rangeBefore.start}, end=${data.rangeBefore.end}`);
           return true;
         })
@@ -1518,7 +1518,7 @@ struct zIndexTest {
             y: 1,
             angle: 45
           })
-          .zIndex(100)  // 旧行为：zIndex数值影响透视效果，值越大显得越大
+          .zIndex(100)  // Old behavior: zIndex value affects perspective effect; larger values appear bigger
       }.margin({ top: 80 })
     }
     .width('100%')
@@ -1544,7 +1544,7 @@ struct zIndexTest {
             y: 1,
             angle: 45
           })
-          // 修改：zIndex不再影响透视效果，使用translate设置z向移动实现近大远小
+          // Modified: zIndex no longer affects the perspective effect; use translate along the z-axis to achieve perspective scaling
           .translate({ x: 0, y: 0, z: 66 })
           .zIndex(100)
       }.margin({ top: 80 })
@@ -1599,20 +1599,20 @@ struct zIndexSimple {
 }
 "
 28,rotation,"
-// 场景一：需要适配的场景 - 平板设备根据rotation值判断横竖屏，变更前平板rotation值范围与手机不一致
+// Scenario 1: Adaptation required - tablet determines portrait/landscape from rotation value; pre-change tablet rotation range differed from phones
 import display from '@ohos.display';
 import { BusinessError } from '@ohos.base';
 
 @Entry
 @Component
 struct RotationAdapterExample {
-  @State currentOrientation: string = '未知';
+  @State currentOrientation: string = 'Unknown';
   private changeCallback: (data: display.Display) => void = (data: display.Display) => {
-    // 变更前：平板上rotation为0或180时表示横屏（假设平板原始方向与手机不同）
+    // Before change: On tablets, rotation 0 or 180 indicates landscape (assuming tablet default orientation differs from phone)
     if (data.rotation === 0 || data.rotation === 180) {
-      this.currentOrientation = '横屏';
+      this.currentOrientation = 'Landscape';
     } else {
-      this.currentOrientation = '竖屏';
+      this.currentOrientation = 'Portrait';
     }
   };
 
@@ -1620,7 +1620,7 @@ struct RotationAdapterExample {
     try {
       display.on('change', this.changeCallback);
     } catch (err) {
-      console.error(`注册屏幕变化监听失败: ${JSON.stringify(err as BusinessError)}`);
+      console.error(`Failed to register screen change listener: ${JSON.stringify(err as BusinessError)}`);
     }
   }
 
@@ -1630,10 +1630,10 @@ struct RotationAdapterExample {
 
   build() {
     Column({ space: 20 }) {
-      Text(`当前屏幕方向：${this.currentOrientation}`)
+      Text(`Current screen orientation: ${this.currentOrientation}`)
         .fontSize(24)
         .fontWeight(FontWeight.Bold)
-      Text('平板场景 - 变更前代码')
+      Text('Tablet Scenario - Before Change')
         .fontSize(16)
         .fontColor(Color.Gray)
     }
@@ -1644,19 +1644,19 @@ struct RotationAdapterExample {
 }
 
 ","
-// 修改：修改原因 - 变更后平板上rotation值与手机统一，0/180表示竖屏，90/270表示横屏，因此调整判断条件
+// Modified: reason - after the change, tablet rotation values match phones (0/180 for portrait, 90/270 for landscape), so adjust conditions accordingly
 import display from '@ohos.display';
 import { BusinessError } from '@ohos.base';
 
 @Entry
 @Component
 struct RotationAdapterExample {
-  @State currentOrientation: string = '未知';
+  @State currentOrientation: string = 'Unknown';
   private changeCallback: (data: display.Display) => void = (data: display.Display) => {
     if (data.rotation === 90 || data.rotation === 270) {
-      this.currentOrientation = '横屏';
+      this.currentOrientation = 'Landscape';
     } else {
-      this.currentOrientation = '竖屏';
+      this.currentOrientation = 'Portrait';
     }
   };
 
@@ -1664,7 +1664,7 @@ struct RotationAdapterExample {
     try {
       display.on('change', this.changeCallback);
     } catch (err) {
-      console.error(`注册屏幕变化监听失败: ${JSON.stringify(err as BusinessError)}`);
+      console.error(`Failed to register screen change listener: ${JSON.stringify(err as BusinessError)}`);
     }
   }
 
@@ -1674,10 +1674,10 @@ struct RotationAdapterExample {
 
   build() {
     Column({ space: 20 }) {
-      Text(`当前屏幕方向：${this.currentOrientation}`)
+      Text(`Current screen orientation: ${this.currentOrientation}`)
         .fontSize(24)
         .fontWeight(FontWeight.Bold)
-      Text('平板场景 - 变更后代码')
+      Text('Tablet Scenario - After Change')
         .fontSize(16)
         .fontColor(Color.Gray)
     }
@@ -1690,7 +1690,7 @@ struct RotationAdapterExample {
 29,rotation,"
 
 // Before change
-// 场景二：不需要适配的场景 - 仅监听屏幕旋转并记录日志，不依赖具体rotation数值
+// Scenario 2: No adaptation needed - only listens to screen rotation and logs without relying on specific rotation values
 import display from '@ohos.display';
 import { BusinessError } from '@ohos.base';
 
@@ -1698,15 +1698,15 @@ import { BusinessError } from '@ohos.base';
 @Component
 struct RotationLogExample {
   private changeCallback: (data: display.Display) => void = (data: display.Display) => {
-    // 仅打印日志，不根据rotation做业务分支，因此数值变化不影响功能
-    console.info(`屏幕旋转变化，当前rotation值为: ${data.rotation}`);
+    // Only prints logs without branching on rotation, so value changes do not affect functionality
+    console.info(`Screen rotation changed, current rotation value: ${data.rotation}`);
   };
 
   aboutToAppear(): void {
     try {
       display.on('change', this.changeCallback);
     } catch (err) {
-      console.error(`注册屏幕变化监听失败: ${JSON.stringify(err as BusinessError)}`);
+      console.error(`Failed to register screen change listener: ${JSON.stringify(err as BusinessError)}`);
     }
   }
 
@@ -1716,10 +1716,10 @@ struct RotationLogExample {
 
   build() {
     Column() {
-      Text('屏幕旋转日志示例')
+      Text('Screen Rotation Log Example')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-      Text('请在开发者工具中查看日志')
+      Text('Please view logs in developer tools')
         .fontSize(14)
         .fontColor(Color.Gray)
     }
@@ -1730,7 +1730,7 @@ struct RotationLogExample {
 }
 
 ","
-// 无需修改：代码逻辑不依赖具体rotation值，变更前后行为一致
+// No modification needed: code logic does not rely on specific rotation values; behavior is consistent before and after the change
 import display from '@ohos.display';
 import { BusinessError } from '@ohos.base';
 
@@ -1738,15 +1738,15 @@ import { BusinessError } from '@ohos.base';
 @Component
 struct RotationLogExample {
   private changeCallback: (data: display.Display) => void = (data: display.Display) => {
-    // 仅打印日志，不根据rotation做业务分支，因此数值变化不影响功能
-    console.info(`屏幕旋转变化，当前rotation值为: ${data.rotation}`);
+    // Only prints logs without branching on rotation, so value changes do not affect functionality
+    console.info(`Screen rotation changed, current rotation value: ${data.rotation}`);
   };
 
   aboutToAppear(): void {
     try {
       display.on('change', this.changeCallback);
     } catch (err) {
-      console.error(`注册屏幕变化监听失败: ${JSON.stringify(err as BusinessError)}`);
+      console.error(`Failed to register screen change listener: ${JSON.stringify(err as BusinessError)}`);
     }
   }
 
@@ -1756,10 +1756,10 @@ struct RotationLogExample {
 
   build() {
     Column() {
-      Text('屏幕旋转日志示例')
+      Text('Screen Rotation Log Example')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-      Text('请在开发者工具中查看日志')
+      Text('Please view logs in developer tools')
         .fontSize(14)
         .fontColor(Color.Gray)
     }
@@ -1776,11 +1776,11 @@ function beforeChangeAdapt(): void {
   const callback = (): void => {
     const displayInfo = display.getDefaultDisplaySync();
     const orientation = displayInfo.orientation;
-    // 平板旧版本中orientation方向与手机不一致，这里使用旧值判断横屏
+    // In older tablet versions, orientation direction differed from phones; using the legacy value here to check landscape
     if (orientation === 2 || orientation === 4) {
-      console.info('当前为横屏，执行横屏布局');
+      console.info('Currently in landscape, executing landscape layout');
     } else {
-      console.info('当前为竖屏，执行竖屏布局');
+      console.info('Currently in portrait, executing portrait layout');
     }
   };
   display.on('change', callback);
@@ -1792,12 +1792,12 @@ function afterChangeAdapt(): void {
     const displayInfo = display.getDefaultDisplaySync();
     const rotation = displayInfo.rotation;
     const orientation = displayInfo.orientation;
-    console.info(`orientation当前值为${orientation}`);
-    // 修改：平板orientation值已与手机统一，原横屏判断会失效，改用rotation统一判断横竖屏
+    console.info(`Current orientation value is ${orientation}`);
+    // Modified: Tablet orientation values are now unified with phones; original landscape check will fail, so use rotation uniformly to determine portrait/landscape
     if (rotation === 90 || rotation === 270) {
-      console.info('当前为横屏，执行横屏布局');
+      console.info('Currently in landscape, executing landscape layout');
     } else {
-      console.info('当前为竖屏，执行竖屏布局');
+      console.info('Currently in portrait, executing portrait layout');
     }
   };
   display.on('change', callback);
@@ -1809,7 +1809,7 @@ function afterChangeAdapt(): void {
 function beforeChangeNoAdapt(): void {
   const callback = (): void => {
     const displayInfo = display.getDefaultDisplaySync();
-    console.info(`当前屏幕信息 - rotation: ${displayInfo.rotation}, orientation: ${displayInfo.orientation}`);
+    console.info(`Current screen info - rotation: ${displayInfo.rotation}, orientation: ${displayInfo.orientation}`);
   };
   display.on('change', callback);
 }
@@ -1818,8 +1818,8 @@ function beforeChangeNoAdapt(): void {
 function afterChangeNoAdapt(): void {
   const callback = (): void => {
     const displayInfo = display.getDefaultDisplaySync();
-    // 无需适配：仅记录屏幕属性，没有根据orientation的具体取值执行业务逻辑
-    console.info(`当前屏幕信息 - rotation: ${displayInfo.rotation}, orientation: ${displayInfo.orientation}`);
+    // No adaptation needed: Only logs screen properties without executing business logic based on specific orientation values
+    console.info(`Current screen info - rotation: ${displayInfo.rotation}, orientation: ${displayInfo.orientation}`);
   };
   display.on('change', callback);
 }
@@ -1828,14 +1828,14 @@ function afterChangeNoAdapt(): void {
 import uiExtension from '@ohos.arkui.uiExtension';
 
 class MyWindowProxy implements uiExtension.WindowProxy {
-  // 原有属性和方法
+  // Original properties and methods
   private width: number = 0;
   private height: number = 0;
 
   constructor() {
   }
 
-  // 实现原有接口方法
+  // Implement original interface methods
   setSize(width: number, height: number): void {
     this.width = width;
     this.height = height;
@@ -1854,7 +1854,7 @@ class MyWindowProxy implements uiExtension.WindowProxy {
   }
 }
 
-// 使用自定义WindowProxy
+// Use custom WindowProxy
 const proxy = new MyWindowProxy();
 proxy.setSize(100, 200);
 console.log(proxy.getSize());
@@ -1865,7 +1865,7 @@ proxy.postMessage('hello');
 import uiExtension from '@ohos.arkui.uiExtension';
 
 class MyWindowProxy implements uiExtension.WindowProxy {
-  // 修改：由于API升级，WindowProxy接口新增必选属性properties，必须实现
+  // Modified: due to API upgrade, the WindowProxy interface added a required property 'properties', which must be implemented
   properties: uiExtension.WindowProxyProperties = {
     x: 0,
     y: 0,
@@ -1882,7 +1882,7 @@ class MyWindowProxy implements uiExtension.WindowProxy {
   setSize(width: number, height: number): void {
     this.width = width;
     this.height = height;
-    // 修改：同步更新properties中的宽高，以保持数据一致
+    // Modified: Synchronously update width and height in properties to keep data consistent
     this.properties.width = width;
     this.properties.height = height;
   }
@@ -1893,7 +1893,7 @@ class MyWindowProxy implements uiExtension.WindowProxy {
 
   moveTo(x: number, y: number): void {
     console.log(`Move to (${x}, ${y})`);
-    // 修改：同步更新properties中的位置，以保持数据一致
+    // Modified: Synchronously update position in properties to keep data consistent
     this.properties.x = x;
     this.properties.y = y;
   }
@@ -1930,14 +1930,14 @@ struct App {
         src: 'test.html',
         onWindowProxy: (p: uiExtension.WindowProxy) => {
           this.proxy = p;
-          // 使用原有方法，不访问properties
+          // Use the original method without accessing properties
           this.proxy.postMessage?.('ready');
         }
       })
         .width(300)
         .height(300)
         .onAreaChange((oldValue, newValue) => {
-          // 通过组件区域变化获取大小位置，不依赖WindowProxy.properties
+          // Obtain size and position via component area change without relying on WindowProxy.properties
           console.log(`Area changed: ${JSON.stringify(newValue)}`);
         })
     }
@@ -1959,14 +1959,14 @@ struct App {
         src: 'test.html',
         onWindowProxy: (p: uiExtension.WindowProxy) => {
           this.proxy = p;
-          // 使用原有方法，不访问properties
+          // Use the original method without accessing properties
           this.proxy.postMessage?.('ready');
         }
       })
         .width(300)
         .height(300)
         .onAreaChange((oldValue, newValue) => {
-          // 通过组件区域变化获取大小位置，不依赖WindowProxy.properties
+          // Obtain size and position via component area change without relying on WindowProxy.properties
           console.log(`Area changed: ${JSON.stringify(newValue)}`);
         })
     }
@@ -1979,24 +1979,24 @@ struct App {
 struct NavigationMenuAdapter {
   build() {
     Navigation() {
-      Text('首页内容')
+      Text('Home Content')
         .fontSize(20)
         .width('100%')
         .height('100%')
         .textAlign(TextAlign.Center)
     }
-    .title('导航标题')
+    .title('Navigation Title')
     .menus([
       {
-        value: '菜单项一',
+        value: 'Menu Item 1',
         icon: 'app.media.icon_one'
       },
       {
-        value: '菜单项二',
+        value: 'Menu Item 2',
         icon: 'app.media.icon_two'
       },
       {
-        value: '菜单项三',
+        value: 'Menu Item 3',
         icon: 'app.media.icon_three'
       }
     ])
@@ -2008,7 +2008,7 @@ struct NavigationMenuAdapter {
 struct NavigationMenuAdapter {
   build() {
     Navigation() {
-      Text('首页内容')
+      Text('Home Content')
         .fontSize(20)
         .width('100%')
         .height('100%')
@@ -2017,9 +2017,9 @@ struct NavigationMenuAdapter {
     .title($r('app.string.navigation_title'))
     .menus([
       {
-        // 修改：menus接口的value支持Resource类型，替换为资源引用以支持多语言
+        // Modified: menus value now supports Resource type; replaced with a resource reference to support localization
         value: $r('app.string.menu_value_one'),
-        // 修改：menus接口的icon支持Resource类型，替换为资源引用
+        // Modified: menus icon now supports Resource type; replaced with a resource reference
         icon: $r('app.media.icon_one')
       },
       {
@@ -2041,24 +2041,24 @@ struct NavigationMenuAdapter {
 struct NavigationMenuNoAdapter {
   build() {
     Navigation() {
-      Text('设置页面')
+      Text('Settings Page')
         .fontSize(18)
         .width('100%')
         .height('100%')
         .textAlign(TextAlign.Center)
     }
-    .title('设置')
+    .title('Settings')
     .menus([
       {
-        value: '编辑',
+        value: 'Edit',
         icon: 'app.media.icon_edit'
       },
       {
-        value: '分享',
+        value: 'Share',
         icon: 'app.media.icon_share'
       },
       {
-        value: '删除',
+        value: 'Delete',
         icon: 'app.media.icon_delete'
       }
     ])
@@ -2070,24 +2070,24 @@ struct NavigationMenuNoAdapter {
 struct NavigationMenuNoAdapter {
   build() {
     Navigation() {
-      Text('设置页面')
+      Text('Settings Page')
         .fontSize(18)
         .width('100%')
         .height('100%')
         .textAlign(TextAlign.Center)
     }
-    .title('设置')
+    .title('Settings')
     .menus([
       {
-        value: '编辑',
+        value: 'Edit',
         icon: 'app.media.icon_edit'
       },
       {
-        value: '分享',
+        value: 'Share',
         icon: 'app.media.icon_share'
       },
       {
-        value: '删除',
+        value: 'Delete',
         icon: 'app.media.icon_delete'
       }
     ])
@@ -2098,70 +2098,70 @@ struct NavigationMenuNoAdapter {
 @Entry
 @Component
 struct NavigationExample {
-  @State titleStr: string = '旧标题'; // 旧版使用字符串标题
-  @State menuValue1: string = '菜单1';
-  @State menuValue2: string = '菜单2';
+  @State titleStr: string = 'Old Title'; // Legacy version uses string title
+  @State menuValue1: string = 'Menu 1';
+  @State menuValue2: string = 'Menu 2';
 
   build() {
     Navigation() {
       NavDestination() {
         Column() {
-          Text('这是NavDestination的内容')
+          Text('This is the content of NavDestination')
             .fontSize(20)
         }
         .width('100%')
         .height('100%')
       }
-      .title(this.titleStr) // 使用字符串标题
+      .title(this.titleStr) // Use string title
       .menus([
         {
-          value: this.menuValue1, // 字符串value
-          // 变更前icon可能不支持Resource，这里不设置icon
+          value: this.menuValue1, // String value
+          // Before the change, icon might not support Resource, so icon is not set here
         },
         {
           value: this.menuValue2,
         }
       ])
     }
-    .title('主标题')
+    .title('Main Title')
   }
 }
 ","
 @Entry
 @Component
 struct NavigationExample {
-  // 修改：修改原因：支持Resource类型资源，使用资源引用便于多语言适配
+  // Modified: reason: support Resource-type resources; use resource references for easier localization
   @State titleStr: Resource = $r('app.string.MyTestNavigationTitle');
-  // 修改：修改原因：支持Resource类型资源
+  // Modified: reason: support Resource-type resources
   @State menuValue1: Resource = $r('app.string.MyTestMenuValue1');
-  // 修改：修改原因：支持Resource类型资源
+  // Modified: reason: support Resource-type resources
   @State menuValue2: Resource = $r('app.string.MyTestMenuValue2');
 
   build() {
     Navigation() {
       NavDestination() {
         Column() {
-          Text('这是NavDestination的内容')
+          Text('This is the content of NavDestination')
             .fontSize(20)
         }
         .width('100%')
         .height('100%')
       }
-      .title(this.titleStr) // 直接传递Resource
+      .title(this.titleStr) // Pass Resource directly
       .menus([
         {
-          value: this.menuValue1, // Resource类型value
-          // 修改：修改原因：支持Resource类型资源，用于icon
+          value: this.menuValue1, // Resource-type value
+          // Modified: Reason: support Resource-type resources for icon
           icon: $r('app.media.1')
         },
         {
           value: this.menuValue2,
-          // 修改：修改原因：支持Resource类型资源，用于icon
+          // Modified: Reason: support Resource-type resources for icon
           icon: $r('app.media.2')
         }
       ])
     }
-    .title('主标题')
+    .title('Main Title')
   }
 }
 "
@@ -2170,63 +2170,63 @@ struct NavigationExample {
 @Entry
 @Component
 struct NavigationExample2 {
-  @State titleStr: string = '页面标题';
-  @State menuValue1: string = '菜单1';
-  @State menuValue2: string = '菜单2';
+  @State titleStr: string = 'Page Title';
+  @State menuValue1: string = 'Menu 1';
+  @State menuValue2: string = 'Menu 2';
 
   build() {
     Navigation() {
       NavDestination() {
         Column() {
-          Text('这是NavDestination的内容')
+          Text('This is the content of NavDestination')
             .fontSize(20)
         }
         .width('100%')
         .height('100%')
       }
-      .title(this.titleStr) // 字符串标题
+      .title(this.titleStr) // String title
       .menus([
         { value: this.menuValue1 },
         { value: this.menuValue2 }
       ])
     }
-    .title('主标题')
+    .title('Main Title')
   }
 }
 ","
 @Entry
 @Component
 struct NavigationExample2 {
-  @State titleStr: string = '页面标题';
-  @State menuValue1: string = '菜单1';
-  @State menuValue2: string = '菜单2';
+  @State titleStr: string = 'Page Title';
+  @State menuValue1: string = 'Menu 1';
+  @State menuValue2: string = 'Menu 2';
 
   build() {
     Navigation() {
       NavDestination() {
         Column() {
-          Text('这是NavDestination的内容')
+          Text('This is the content of NavDestination')
             .fontSize(20)
         }
         .width('100%')
         .height('100%')
       }
-      .title(this.titleStr) // 字符串标题
+      .title(this.titleStr) // String title
       .menus([
         { value: this.menuValue1 },
         { value: this.menuValue2 }
       ])
     }
-    .title('主标题')
+    .title('Main Title')
   }
 }
 "
 38,NavDestination.menus(),"
-// 需要适配场景：原代码使用字符串字面量作为菜单值，变更后支持Resource类型资源，建议改为资源引用以提升可维护性
+// Scenario requiring adaptation: the original code uses string literals as menu values; after the change, Resource type resources are supported, so switching to resource references is recommended for better maintainability
 @Entry
 @Component
 struct Index {
-  @State message: string = '导航目的地内容'
+  @State message: string = 'Navigation destination content'
 
   build() {
     Navigation() {
@@ -2235,20 +2235,20 @@ struct Index {
           Text(this.message)
             .fontSize(20)
             .padding(20)
-          Button('按钮')
+          Button('Button')
             .width(100)
             .height(40)
         }
         .width('100%')
         .height('100%')
       }
-      .title('目的地标题')
+      .title('Destination Title')
       .menus([
         {
-          value: '菜单项一'
+          value: 'Menu Item 1'
         },
         {
-          value: '菜单项二'
+          value: 'Menu Item 2'
         }
       ])
     }
@@ -2258,11 +2258,11 @@ struct Index {
 }
 
 ","
-// 请确保在resources/base/element/string.json中定义menu_item_one、menu_item_two，在media中定义menu_icon_one、menu_icon_two
+// Ensure menu_item_one and menu_item_two are defined in resources/base/element/string.json, and menu_icon_one and menu_icon_two are defined in media
 @Entry
 @Component
 struct Index {
-  @State message: string = '导航目的地内容'
+  @State message: string = 'Navigation destination content'
 
   build() {
     Navigation() {
@@ -2271,25 +2271,25 @@ struct Index {
           Text(this.message)
             .fontSize(20)
             .padding(20)
-          Button('按钮')
+          Button('Button')
             .width(100)
             .height(40)
         }
         .width('100%')
         .height('100%')
       }
-      .title('目的地标题')
+      .title('Destination Title')
       .menus([
         {
-          // 修改：将硬编码字符串改为Resource资源，以支持多语言和资源统一管理
+          // Modified: Replaced the hardcoded string with a Resource reference to support localization and unified resource management
           value: $r('app.string.menu_item_one'),
-          // 修改：新增图标并使用Resource资源，替代原先无图标的默认样式
+          // Modified: Added an icon and used a Resource reference to replace the original iconless default style
           icon: $r('app.media.menu_icon_one')
         },
         {
-          // 修改：同上，将字符串值改为Resource资源
+          // Modified: same as above, change the string value to a Resource
           value: $r('app.string.menu_item_two'),
-          // 修改：新增图标并使用Resource资源
+          // Modified: Added an icon and used a Resource reference
           icon: $r('app.media.menu_icon_two')
         }
       ])
@@ -2301,7 +2301,7 @@ struct Index {
 "
 39,NavDestination.menus(),"
 // Before change
-// 不需要适配场景：原代码使用字符串字面量，且应用无需本地化或资源管理，变更后字符串仍然可用，无需修改
+// No adaptation needed: original code uses string literals and app needs no localization or resource management; strings still work after change
 @Entry
 @Component
 struct IndexSimple {
@@ -2309,23 +2309,23 @@ struct IndexSimple {
     Navigation() {
       NavDestination() {
         Column({ space: 10 }) {
-          Text('简单内容')
+          Text('Simple content')
             .fontSize(18)
             .padding(16)
-          Button('点击')
+          Button('Click')
             .width(80)
             .height(36)
         }
         .width('100%')
         .height('100%')
       }
-      .title('简单目的地')
+      .title('Simple Destination')
       .menus([
         {
-          value: '选项A'
+          value: 'Option A'
         },
         {
-          value: '选项B'
+          value: 'Option B'
         }
       ])
     }
@@ -2335,7 +2335,7 @@ struct IndexSimple {
 }
 
 ","
-// 无需适配，保持原样
+// No adaptation needed, keep as is
 @Entry
 @Component
 struct IndexSimple {
@@ -2343,23 +2343,23 @@ struct IndexSimple {
     Navigation() {
       NavDestination() {
         Column({ space: 10 }) {
-          Text('简单内容')
+          Text('Simple content')
             .fontSize(18)
             .padding(16)
-          Button('点击')
+          Button('Click')
             .width(80)
             .height(36)
         }
         .width('100%')
         .height('100%')
       }
-      .title('简单目的地')
+      .title('Simple Destination')
       .menus([
         {
-          value: '选项A'
+          value: 'Option A'
         },
         {
-          value: '选项B'
+          value: 'Option B'
         }
       ])
     }
@@ -2384,27 +2384,27 @@ struct WindowStatusAdapter {
   async initWindowStatus(): Promise<void> {
     try {
       const win = await window.getLastWindow(getContext(this));
-      // 获取当前窗口状态
+      // Get the current window status
       const status = await win.getWindowStatus();
       let immersiveState = false;
-      // 在API 13及之前，PC/2in1设备上最大化状态返回FULL_SCREEN，需要通过沉浸式模式进一步区分
+      // In API 13 and earlier, maximized state on PC/2in1 devices returns FULL_SCREEN and requires checking immersive mode to distinguish
       immersiveState = await win.getImmersiveModeEnabledState();
       if (status === window.WindowStatusType.FULL_SCREEN && immersiveState) {
-        this.statusText = '全屏状态';
+        this.statusText = 'Fullscreen state';
       } else if (status === window.WindowStatusType.FULL_SCREEN && !immersiveState) {
-        this.statusText = '最大化状态';
+        this.statusText = 'Maximized state';
       } else {
-        this.statusText = '其他状态';
+        this.statusText = 'Other state';
       }
-      // 监听窗口状态变化，同样需要结合沉浸式模式判断
+      // Listen for window status changes; also requires checking immersive mode
       win.on('windowStatusChange', async (newStatus: window.WindowStatusType) => {
         const isImmersive = await win.getImmersiveModeEnabledState();
         if (newStatus === window.WindowStatusType.FULL_SCREEN && isImmersive) {
-          this.statusText = '全屏状态';
+          this.statusText = 'Fullscreen state';
         } else if (newStatus === window.WindowStatusType.FULL_SCREEN && !isImmersive) {
-          this.statusText = '最大化状态';
+          this.statusText = 'Maximized state';
         } else {
-          this.statusText = '其他状态';
+          this.statusText = 'Other state';
         }
       });
     } catch (err) {
@@ -2440,24 +2440,24 @@ struct WindowStatusAdapter {
   async initWindowStatus(): Promise<void> {
     try {
       const win = await window.getLastWindow(getContext(this));
-      // 获取当前窗口状态
+      // Get the current window status
       const status = await win.getWindowStatus();
-      // 修改：API 14起，PC/2in1设备上最大化状态返回MAXIMIZE，可直接区分最大化和全屏
+      // Modified: Starting from API 14, maximized state on PC/2in1 devices returns MAXIMIZE, directly distinguishing maximize from full screen
       if (status === window.WindowStatusType.MAXIMIZE) {
-        this.statusText = '最大化状态';
+        this.statusText = 'Maximized state';
       } else if (status === window.WindowStatusType.FULL_SCREEN) {
-        this.statusText = '全屏状态';
+        this.statusText = 'Fullscreen state';
       } else {
-        this.statusText = '其他状态';
+        this.statusText = 'Other state';
       }
-      // 监听窗口状态变化，直接根据返回值判断
+      // Listen for window status changes and determine directly from the return value
       win.on('windowStatusChange', (newStatus: window.WindowStatusType) => {
         if (newStatus === window.WindowStatusType.MAXIMIZE) {
-          this.statusText = '最大化状态';
+          this.statusText = 'Maximized state';
         } else if (newStatus === window.WindowStatusType.FULL_SCREEN) {
-          this.statusText = '全屏状态';
+          this.statusText = 'Fullscreen state';
         } else {
-          this.statusText = '其他状态';
+          this.statusText = 'Other state';
         }
       });
     } catch (err) {
@@ -2496,17 +2496,17 @@ struct WindowStatusFullScreenOnly {
     try {
       const win = await window.getLastWindow(getContext(this));
       const status = await win.getWindowStatus();
-      // 本场景只关心全屏状态，不关心最大化，因此最大化返回值变更不影响逻辑
+      // This scenario only cares about full-screen state, not maximized state, so the return value change for maximize does not affect the logic
       if (status === window.WindowStatusType.FULL_SCREEN) {
-        this.statusText = '全屏状态';
+        this.statusText = 'Fullscreen state';
       } else {
-        this.statusText = '非全屏状态';
+        this.statusText = 'Non-fullscreen state';
       }
       win.on('windowStatusChange', (newStatus: window.WindowStatusType) => {
         if (newStatus === window.WindowStatusType.FULL_SCREEN) {
-          this.statusText = '全屏状态';
+          this.statusText = 'Fullscreen state';
         } else {
-          this.statusText = '非全屏状态';
+          this.statusText = 'Non-fullscreen state';
         }
       });
     } catch (err) {
@@ -2543,17 +2543,17 @@ struct WindowStatusFullScreenOnly {
     try {
       const win = await window.getLastWindow(getContext(this));
       const status = await win.getWindowStatus();
-      // 本场景只关心全屏状态，不关心最大化，因此最大化返回值变更不影响逻辑
+      // This scenario only cares about full-screen state, not maximized state, so the return value change for maximize does not affect the logic
       if (status === window.WindowStatusType.FULL_SCREEN) {
-        this.statusText = '全屏状态';
+        this.statusText = 'Fullscreen state';
       } else {
-        this.statusText = '非全屏状态';
+        this.statusText = 'Non-fullscreen state';
       }
       win.on('windowStatusChange', (newStatus: window.WindowStatusType) => {
         if (newStatus === window.WindowStatusType.FULL_SCREEN) {
-          this.statusText = '全屏状态';
+          this.statusText = 'Fullscreen state';
         } else {
-          this.statusText = '非全屏状态';
+          this.statusText = 'Non-fullscreen state';
         }
       });
     } catch (err) {
@@ -2587,10 +2587,10 @@ struct WindowStatusAdapter {
     window.getLastWindow(getContext(this)).then((win: window.Window) => {
       this.windowStage = win;
       win.on('windowStatusChange', (status: window.WindowStatusType) => {
-        // 变更前：PC/2in1设备上最大化状态返回值为FULL_SCREEN
+        // Before the change: Maximized state returned FULL_SCREEN on PC/2in1 devices
         if (status === window.WindowStatusType.FULL_SCREEN) {
           console.info('Window is maximized (treated as FULL_SCREEN before change)');
-          // 执行最大化后的UI调整逻辑
+          // Execute UI adjustment logic after maximizing
           this.adjustLayoutForMaximized();
         } else if (status === window.WindowStatusType.SPLIT_SCREEN) {
           console.info('Window is in split screen mode');
@@ -2611,12 +2611,12 @@ struct WindowStatusAdapter {
   }
 
   adjustLayoutForMaximized(): void {
-    // 模拟最大化布局调整
+    // Simulate maximized layout adjustment
     console.info('Adjust layout for maximized window');
   }
 
   adjustLayoutForSplitScreen(): void {
-    // 模拟分屏布局调整
+    // Simulate split-screen layout adjustment
     console.info('Adjust layout for split screen window');
   }
 
@@ -2645,7 +2645,7 @@ struct WindowStatusAdapter {
     window.getLastWindow(getContext(this)).then((win: window.Window) => {
       this.windowStage = win;
       win.on('windowStatusChange', (status: window.WindowStatusType) => {
-        // 修改：最大化状态返回值由 FULL_SCREEN 改为 MAXIMIZE，需分别处理最大化和全屏
+        // Modified: Maximized state return value changed from FULL_SCREEN to MAXIMIZE; handle maximized and fullscreen separately
         if (status === window.WindowStatusType.MAXIMIZE) {
           console.info('Window is maximized');
           this.adjustLayoutForMaximized();
@@ -2709,7 +2709,7 @@ struct WindowStatusNonAdapter {
     window.getLastWindow(getContext(this)).then((win: window.Window) => {
       this.windowStage = win;
       win.on('windowStatusChange', (status: window.WindowStatusType) => {
-        // 此场景只处理分屏状态，不涉及最大化/全屏，变更前后逻辑不变
+        // This scenario only handles split-screen state and does not involve maximized/fullscreen; logic is unchanged before and after
         if (status === window.WindowStatusType.SPLIT_SCREEN) {
           console.info('Window entered split screen mode');
           this.enableSplitScreenFeatures();
@@ -2764,7 +2764,7 @@ struct WindowStatusNonAdapter {
     window.getLastWindow(getContext(this)).then((win: window.Window) => {
       this.windowStage = win;
       win.on('windowStatusChange', (status: window.WindowStatusType) => {
-        // 此场景只处理分屏状态，不涉及最大化/全屏，变更前后逻辑不变
+        // This scenario only handles split-screen state and does not involve maximized/fullscreen; logic is unchanged before and after
         if (status === window.WindowStatusType.SPLIT_SCREEN) {
           console.info('Window entered split screen mode');
           this.enableSplitScreenFeatures();
@@ -2813,8 +2813,8 @@ import { window } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
 
 /**
- * 场景一：PC/2in1设备自由多窗模式
- * 变更前：仅通过setWindowLayoutFullScreen尝试进入沉浸式
+ * Scenario 1: PC/2in1 device in freeform multi-window mode
+ * Before change: attempted to enter immersive mode only via setWindowLayoutFullScreen
  */
 export default class EntryAbility extends UIAbility {
   onWindowStageCreate(windowStage: window.WindowStage): void {
@@ -2838,15 +2838,15 @@ import { window } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
 
 /**
- * 场景一：PC/2in1设备自由多窗模式
- * 变更后：调用setWindowLayoutFullScreen的同时调用maximize接口进入沉浸式
+ * Scenario 1: PC/2in1 device in freeform multi-window mode
+ * After change: call maximize API alongside setWindowLayoutFullScreen to enter immersive mode
  */
 export default class EntryAbility extends UIAbility {
   onWindowStageCreate(windowStage: window.WindowStage): void {
     console.info('onWindowStageCreate');
     windowStage.getMainWindow().then((windowClass: window.Window) => {
       let isLayoutFullScreen = true;
-      // 修改：PC/2in1自由多窗模式下setWindowLayoutFullScreen不生效，需结合maximize接口进入沉浸式
+      // Modified: In PC/2in1 free multi-window mode, setWindowLayoutFullScreen has no effect; it must be combined with maximize to enter immersive mode
       windowClass.setWindowLayoutFullScreen(isLayoutFullScreen).then(() => {
         console.info('Succeeded in setting the window layout to full-screen mode.');
       }).catch((err: BusinessError) => {
@@ -2872,8 +2872,8 @@ import { window } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
 
 /**
- * 场景二：手机设备或非自由多窗模式
- * 变更前：设置窗口布局为非全屏
+ * Scenario 2: Phone device or non-freeform multi-window mode
+ * Before change: set window layout to non-fullscreen
  */
 export default class EntryAbility extends UIAbility {
   onWindowStageCreate(windowStage: window.WindowStage): void {
@@ -2897,15 +2897,15 @@ import { window } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
 
 /**
- * 场景二：手机设备或非自由多窗模式
- * 变更后：无需适配，setWindowLayoutFullScreen在该场景下行为未变
+ * Scenario 2: Phone device or non-freeform multi-window mode
+ * After change: no adaptation needed; setWindowLayoutFullScreen behavior is unchanged in this scenario
  */
 export default class EntryAbility extends UIAbility {
   onWindowStageCreate(windowStage: window.WindowStage): void {
     console.info('onWindowStageCreate');
     windowStage.getMainWindow().then((windowClass: window.Window) => {
       let isLayoutFullScreen = false;
-      // 无需适配：手机设备或非自由多窗模式下，setWindowLayoutFullScreen行为不变。
+      // No adaptation needed: on phone devices or outside free multi-window mode, setWindowLayoutFullScreen behavior is unchanged.
       windowClass.setWindowLayoutFullScreen(isLayoutFullScreen).then(() => {
         console.info('Succeeded in setting the window layout to non-full-screen mode.');
       }).catch((err: BusinessError) => {
@@ -2964,7 +2964,7 @@ export default class EntryAbility extends UIAbility {
       } catch (exception) {
         console.error(`Failed to set immersive mode. Cause code: ${exception.code}, message: ${exception.message}`);
       }
-      // 修改：PC/2in1自由多窗模式下setImmersiveModeEnabledState不生效，需同时调用maximize进入沉浸式
+      // Modified: In PC/2in1 free multi-window mode, setImmersiveModeEnabledState has no effect; maximize must also be called to enter immersive mode
       try {
         let promise = windowClass.maximize(window.MaximizePresentation.ENTER_IMMERSIVE);
         promise.then(() => {
@@ -2986,7 +2986,7 @@ import { UIAbility } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 
 export default class EntryAbility extends UIAbility {
-  // Phone设备非自由多窗模式，setImmersiveModeEnabledState接口行为不受影响
+  // Phone device in non-freeform multi-window mode; setImmersiveModeEnabledState API behavior is unaffected
   onWindowStageCreate(windowStage: window.WindowStage): void {
     console.info('onWindowStageCreate');
     windowStage.getMainWindow((err: BusinessError, data) => {
@@ -3012,7 +3012,7 @@ import { UIAbility } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 
 export default class EntryAbility extends UIAbility {
-  // Phone设备非自由多窗模式，setImmersiveModeEnabledState接口行为不受影响，无需适配
+  // Phone device in non-freeform multi-window mode; setImmersiveModeEnabledState API behavior is unaffected, no adaptation needed
   onWindowStageCreate(windowStage: window.WindowStage): void {
     console.info('onWindowStageCreate');
     windowStage.getMainWindow((err: BusinessError, data) => {
@@ -3046,15 +3046,15 @@ struct BrightnessAdapter {
 
   async aboutToAppear(): Promise<void> {
     try {
-      // 获取当前窗口实例
+      // Get the current window instance
       this.currentWindow = await window.getLastWindow(getContext(this));
-      // 设置窗口亮度为0.6
+      // Set window brightness to 0.6
       await this.currentWindow.setWindowBrightness(0.6);
 
-      // 检测设备类型，若为PC/2in1设备，弹出提示
+      // Check device type; if it is a PC/2in1 device, show a prompt
       if (deviceInfo.deviceType === '2in1') {
         promptAction.showToast({
-          message: '当前设备亮度由窗口亮度控制，请使用窗口亮度调节'
+          message: 'Current device brightness is controlled by window brightness; please use window brightness adjustment'
         });
       }
     } catch (err) {
@@ -3065,11 +3065,11 @@ struct BrightnessAdapter {
 
   build() {
     Column() {
-      Text('视频播放页面')
+      Text('Video Playback Page')
         .fontSize(24)
         .fontWeight(FontWeight.Bold)
         .margin({ top: 50 })
-      Text('窗口亮度已设置为0.6')
+      Text('Window brightness set to 0.6')
         .fontSize(16)
         .margin({ top: 20 })
     }
@@ -3089,11 +3089,11 @@ struct BrightnessAdapter {
 
   async aboutToAppear(): Promise<void> {
     try {
-      // 获取当前窗口实例
+      // Get the current window instance
       this.currentWindow = await window.getLastWindow(getContext(this));
-      // 设置窗口亮度为0.6
+      // Set window brightness to 0.6
       await this.currentWindow.setWindowBrightness(0.6);
-      // 修改：系统亮度与窗口亮度已协调，移除PC/2in1设备下的特殊提示逻辑
+      // Modified: System brightness and window brightness are now coordinated; remove the special prompt logic for PC/2in1 devices
     } catch (err) {
       const error = err as BusinessError;
       console.error(`Failed to set brightness: ${error.code} ${error.message}`);
@@ -3102,11 +3102,11 @@ struct BrightnessAdapter {
 
   build() {
     Column() {
-      Text('视频播放页面')
+      Text('Video Playback Page')
         .fontSize(24)
         .fontWeight(FontWeight.Bold)
         .margin({ top: 50 })
-      Text('窗口亮度已设置为0.6')
+      Text('Window brightness set to 0.6')
         .fontSize(16)
         .margin({ top: 20 })
     }
@@ -3141,7 +3141,7 @@ struct SimpleBrightnessPage {
 
   build() {
     Column() {
-      Text('简单亮度控制')
+      Text('Simple Brightness Control')
         .fontSize(20)
         .margin(20)
     }
@@ -3174,7 +3174,7 @@ struct SimpleBrightnessPage {
 
   build() {
     Column() {
-      Text('简单亮度控制')
+      Text('Simple Brightness Control')
         .fontSize(20)
         .margin(20)
     }
@@ -3214,10 +3214,10 @@ let appAccountManager: account_appAccount.AppAccountManager = account_appAccount
 function setAppAccessAfter(): void {
   try {
     appAccountManager.setAppAccess('ZhangSan', 'com.example.accountjsdemo', true, (err: BusinessError) => {
-      // 修改：增加授权应用数量超过上限错误码12400005的处理，避免忽略该异常导致授权失败无感知
+      // Modified: Add handling for error code 12400005 (authorized app count exceeds limit) to avoid silently ignoring authorization failures
       if (err.code === 12400005) {
         console.error('setAppAccess failed: authorized app count exceeds limit 1024');
-        // 此处应执行取消已授权应用权限等业务处理
+        // Business handling such as revoking granted app permissions should be executed here
       } else if (err) {
         console.error('setAppAccess failed: ' + JSON.stringify(err));
       } else {
@@ -3261,7 +3261,7 @@ import account_appAccount from '@ohos.account.appAccount';
 let appAccountManager: account_appAccount.AppAccountManager = account_appAccount.createAppAccountManager();
 
 function setAppAccessNormal(): void {
-  // 正常授权场景，未涉及授权数量上限，无需适配
+  // Normal authorization scenario without hitting the authorization count limit; no adaptation needed
   try {
     appAccountManager.setAppAccess('LiSi', 'com.example.thirdapp', true, (err: BusinessError) => {
       if (err) {
@@ -3291,9 +3291,9 @@ async function grantAccess() {
   } catch (err) {
     let businessError = err as BusinessError;
     if (businessError.code === 12400001) {
-      console.log('应用未找到，错误码：12400001');
+      console.log('App not found, error code: 12400001');
     } else if (businessError.code === 12400002) {
-      console.log('其他错误：12400002');
+      console.log('Other error: 12400002');
     } else {
       console.log('setAppAccess failed: ' + JSON.stringify(businessError));
     }
@@ -3315,16 +3315,16 @@ async function grantAccess() {
     console.log('setAppAccess successfully');
   } catch (err) {
     let businessError = err as BusinessError;
-    // 修改：新增对错误码12400005的处理，适配授权应用数量超过1024个的场景
+    // Modified: Add handling for error code 12400005 to adapt to scenarios where the number of authorized apps exceeds 1024
     if (businessError.code === 12400005) {
-      console.log('授权应用数量超过上限，需要取消之前已授权的应用');
-      // 模拟取消授权操作
+      console.log('Authorized app count exceeds limit; need to revoke a previously authorized app');
+      // Simulate revoking authorization
       await appAccountManager.setAppAccess('OtherApp', 'com.example.otherapp', false);
-      console.log('已取消一个应用的授权，请重试');
+      console.log('Revoked authorization for one app, please retry');
     } else if (businessError.code === 12400001) {
-      console.log('应用未找到，错误码：12400001');
+      console.log('App not found, error code: 12400001');
     } else if (businessError.code === 12400002) {
-      console.log('其他错误：12400002');
+      console.log('Other error: 12400002');
     } else {
       console.log('setAppAccess failed: ' + JSON.stringify(businessError));
     }
@@ -3344,7 +3344,7 @@ async function revokeAccess() {
   const name = 'ZhangSan';
   const bundleName = 'com.example.accountjsdemo';
   try {
-    // 本场景设置isAccessible为false，即取消授权，不会增加授权应用数量，因此不会触发12400005错误码，无需适配
+    // This scenario sets isAccessible to false (revoking authorization), which will not increase the number of authorized apps and thus will not trigger error code 12400005; no adaptation needed
     await appAccountManager.setAppAccess(name, bundleName, false);
     console.log('setAppAccess successfully');
   } catch (err) {
@@ -3364,7 +3364,7 @@ async function revokeAccess() {
   const name = 'ZhangSan';
   const bundleName = 'com.example.accountjsdemo';
   try {
-    // 本场景设置isAccessible为false，即取消授权，不会增加授权应用数量，因此不会触发12400005错误码，无需适配
+    // This scenario sets isAccessible to false (revoking authorization), which will not increase the number of authorized apps and thus will not trigger error code 12400005; no adaptation needed
     await appAccountManager.setAppAccess(name, bundleName, false);
     console.log('setAppAccess successfully');
   } catch (err) {
@@ -3378,13 +3378,13 @@ revokeAccess();
 54,@kit.CallKit,"
 import { voipCall } from '@kit.CallKit';
 
-// 定义一个接口描述呼叫参数
+// Define an interface describing call parameters
 interface CallParams {
   number: string;
   isVideo: boolean;
 }
 
-// 实现一个呼叫管理类
+// Implement a call management class
 class CallManager {
   private callParams: CallParams;
 
@@ -3392,45 +3392,45 @@ class CallManager {
     this.callParams = { number, isVideo };
   }
 
-  // 发起呼叫
+  // Initiate call
   public startCall(): void {
-    console.log(`发起呼叫: ${this.callParams.number}`);
+    console.log(`Initiating call: ${this.callParams.number}`);
     voipCall.makeCall(this.callParams.number);
   }
 
-  // 结束呼叫
+  // End call
   public endCall(): void {
-    console.log('结束呼叫');
+    console.log('End call');
     voipCall.endCall();
   }
 }
 
-// 创建管理器实例并执行
+// Create manager instance and execute
 function executeCall(): void {
   const manager: CallManager = new CallManager('123456789', true);
   manager.startCall();
   manager.endCall();
 }
 
-// 主函数
+// Main function
 function main(): void {
   executeCall();
-  console.log('呼叫流程完成');
+  console.log('Call flow completed');
 }
 
 main();
 
 ","
-// 修改：导入路径由@kit.CallKit变更为@kit.CallServiceKit
+// Modified: import path changed from @kit.CallKit to @kit.CallServiceKit
 import { voipCall } from '@kit.CallServiceKit';
 
-// 定义一个接口描述呼叫参数
+// Define an interface describing call parameters
 interface CallParams {
   number: string;
   isVideo: boolean;
 }
 
-// 实现一个呼叫管理类
+// Implement a call management class
 class CallManager {
   private callParams: CallParams;
 
@@ -3438,30 +3438,30 @@ class CallManager {
     this.callParams = { number, isVideo };
   }
 
-  // 发起呼叫
+  // Initiate call
   public startCall(): void {
-    console.log(`发起呼叫: ${this.callParams.number}`);
+    console.log(`Initiating call: ${this.callParams.number}`);
     voipCall.makeCall(this.callParams.number);
   }
 
-  // 结束呼叫
+  // End call
   public endCall(): void {
-    console.log('结束呼叫');
+    console.log('End call');
     voipCall.endCall();
   }
 }
 
-// 创建管理器实例并执行
+// Create manager instance and execute
 function executeCall(): void {
   const manager: CallManager = new CallManager('123456789', true);
   manager.startCall();
   manager.endCall();
 }
 
-// 主函数
+// Main function
 function main(): void {
   executeCall();
-  console.log('呼叫流程完成');
+  console.log('Call flow completed');
 }
 
 main();
@@ -3472,14 +3472,14 @@ main();
 // Before change
 import { voipCall } from '@kit.CallServiceKit';
 
-// 定义呼叫状态枚举
+// Define call state enum
 enum CallStatus {
   IDLE = 'idle',
   ACTIVE = 'active',
   ENDED = 'ended'
 }
 
-// 呼叫状态管理函数
+// Call state management function
 function getCurrentStatus(): CallStatus {
   const statusString: string = voipCall.getStatus();
   switch (statusString) {
@@ -3493,18 +3493,18 @@ function getCurrentStatus(): CallStatus {
   }
 }
 
-// 执行测试呼叫流程
+// Execute test call flow
 function testVoipFlow(): void {
-  console.log('启动呼叫测试');
+  console.log('Starting call test');
   const number: string = '9876543210';
   voipCall.makeCall(number);
   const status: CallStatus = getCurrentStatus();
-  console.log(`当前呼叫状态: ${status}`);
+  console.log(`Current call status: ${status}`);
   voipCall.endCall();
-  console.log('呼叫测试结束');
+  console.log('Call test ended');
 }
 
-// 主入口
+// Main entry
 function main(): void {
   testVoipFlow();
 }
@@ -3514,14 +3514,14 @@ main();
 ","
 import { voipCall } from '@kit.CallServiceKit';
 
-// 定义呼叫状态枚举
+// Define call state enum
 enum CallStatus {
   IDLE = 'idle',
   ACTIVE = 'active',
   ENDED = 'ended'
 }
 
-// 呼叫状态管理函数
+// Call state management function
 function getCurrentStatus(): CallStatus {
   const statusString: string = voipCall.getStatus();
   switch (statusString) {
@@ -3535,18 +3535,18 @@ function getCurrentStatus(): CallStatus {
   }
 }
 
-// 执行测试呼叫流程
+// Execute test call flow
 function testVoipFlow(): void {
-  console.log('启动呼叫测试');
+  console.log('Starting call test');
   const number: string = '9876543210';
   voipCall.makeCall(number);
   const status: CallStatus = getCurrentStatus();
-  console.log(`当前呼叫状态: ${status}`);
+  console.log(`Current call status: ${status}`);
   voipCall.endCall();
-  console.log('呼叫测试结束');
+  console.log('Call test ended');
 }
 
-// 主入口
+// Main entry
 function main(): void {
   testVoipFlow();
 }
@@ -3577,7 +3577,7 @@ export default class EntryAbility extends UIAbility {
   }
 
   onDestroy(): void {
-    // 应用退出阶段调用持久化权限激活接口
+    // Call persistent permission activation API during app exit phase
     fileShare.activatePermission().then(() => {
       console.info('activatePermission success');
     }).catch((err: BusinessError) => {
@@ -3610,11 +3610,11 @@ export default class EntryAbility extends UIAbility {
   }
 
   onDestroy(): void {
-    // 应用退出阶段调用持久化权限激活接口
+    // Call persistent permission activation API during app exit phase
     fileShare.activatePermission().then(() => {
       console.info('activatePermission success');
     }).catch((err: BusinessError) => {
-      // 修改：修改原因：应用退出阶段激活权限为无效操作，变更后返回13900001，需忽略该错误
+      // Modified: Reason: Activating permissions during app exit is a no-op and now returns 13900001; ignore this error
       if (err.code === 13900001) {
         console.warn('activatePermission not allowed during app exit, ignore');
       } else {
@@ -3638,7 +3638,7 @@ import { BusinessError } from '@ohos.base';
 export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     console.info('EntryAbility onCreate');
-    // 应用启动阶段调用持久化权限激活接口
+    // Call persistent permission activation API during app startup phase
     fileShare.activatePermission().then(() => {
       console.info('activatePermission success');
     }).catch((err: BusinessError) => {
@@ -3672,7 +3672,7 @@ import { BusinessError } from '@ohos.base';
 export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     console.info('EntryAbility onCreate');
-    // 应用启动阶段调用持久化权限激活接口
+    // Call persistent permission activation API during app startup phase
     fileShare.activatePermission().then(() => {
       console.info('activatePermission success');
     }).catch((err: BusinessError) => {
@@ -3696,17 +3696,17 @@ export default class EntryAbility extends UIAbility {
 }
 "
 58,OH_FileShare_ActivatePermission,"
-// 场景1：需要适配 - 应用退出阶段调用持久化权限激活接口
+// Scenario 1: Adaptation required - call persistent permission activation API during app exit phase
 #include <cstdio>
-#include ""file_share.h"" // 假设包含 OH_FileShare_ActivatePermission 声明
+#include ""file_share.h"" // Assume this includes OH_FileShare_ActivatePermission declaration
 
-// 应用退出清理函数
+// App exit cleanup function
 void OnAppExit() {
     printf(""Application is exiting, cleaning up...\n"");
     
-    // 变更前：直接调用激活接口，内部实现为 sandbox_manager
-    // 此阶段可以成功激活，但权限随后会被回收，属于无效操作
-    int permissionType = 1; // 假设 1 表示读写权限
+    // Before change: Directly call the activation API; internal implementation is sandbox_manager
+    // Activation can succeed at this stage, but permissions will be revoked afterward, making it a no-op
+    int permissionType = 1; // Assume 1 represents read/write permission
     int result = OH_FileShare_ActivatePermission(permissionType);
     if (result == 0) {
         printf(""Permission activated successfully during exit.\n"");
@@ -3714,33 +3714,33 @@ void OnAppExit() {
         printf(""Permission activation failed with code: %d\n"", result);
     }
     
-    // 其他清理操作
+    // Other cleanup operations
     printf(""Cleanup done.\n"");
 }
 
 int main() {
-    // 模拟应用退出流程
+    // Simulate app exit flow
     OnAppExit();
     return 0;
 }
 
 ","
-// 场景1：适配后的代码 - 忽略退出阶段的激活失败（错误码13900001）
+// Scenario 1: Adapted code - ignore activation failure during exit phase (error code 13900001)
 #include <cstdio>
 #include ""file_share.h""
 
-// 应用退出清理函数
+// App exit cleanup function
 void OnAppExit() {
     printf(""Application is exiting, cleaning up...\n"");
     
-    // 修改：添加对错误码13900001的忽略处理，因为变更后退出阶段激活不允许
-    // 修改原因：变更后该阶段调用会返回13900001错误码，激活无意义，建议忽略
+    // Modified: Add ignore handling for error code 13900001, because activation during the exit phase is not allowed after the change
+    // Reason for change: After the change, calling at this stage returns error code 13900001; activation is meaningless and should be ignored
     int permissionType = 1;
     int result = OH_FileShare_ActivatePermission(permissionType);
     if (result == 0) {
         printf(""Permission activated successfully.\n"");
     } else if (result == 13900001) {
-        // 修改：忽略此错误码，退出阶段激活应被跳过
+        // Modified: Ignore this error code; activation during the exit phase should be skipped
         printf(""Ignore activation failure in exit stage (error code 13900001).\n"");
     } else {
         printf(""Permission activation failed with code: %d\n"", result);
@@ -3757,13 +3757,13 @@ int main() {
 "
 59,OH_FileShare_ActivatePermission,"
 // Before change
-// 场景2：不需要适配 - 正常使用时调用激活接口
+// Scenario 2: No adaptation needed - call activation API during normal usage
 #include <cstdio>
 #include ""file_share.h""
 
-// 正常使用场景：用户主动分享文件前激活权限
+// Normal usage scenario: activate permissions before the user proactively shares a file
 void ActivateSharePermission() {
-    int permissionType = 1; // 读写权限
+    int permissionType = 1; // Read/write permission
     int result = OH_FileShare_ActivatePermission(permissionType);
     if (result == 0) {
         printf(""Permission activated successfully.\n"");
@@ -3773,19 +3773,19 @@ void ActivateSharePermission() {
 }
 
 int main() {
-    // 模拟用户点击分享按钮
+    // Simulate user clicking the share button
     printf(""User triggers file sharing.\n"");
     ActivateSharePermission();
     return 0;
 }
 
 ","
-// 场景2：适配后的代码 - 无需修改，接口行为在正常使用时保持一致
+// Scenario 2: Adapted code - no modification needed; API behavior remains consistent during normal usage
 #include <cstdio>
 #include ""file_share.h""
 
-// 正常使用场景：用户主动分享文件前激活权限
-// 无需适配：接口内部实现从 sandbox_manager 切换到 UPMS，但参数、返回值和正常使用行为不变
+// Normal usage scenario: activate permissions before the user proactively shares a file
+// No adaptation needed: internal API implementation switched from sandbox_manager to UPMS, while parameters, return value, and normal usage behavior remain unchanged
 void ActivateSharePermission() {
     int permissionType = 1;
     int result = OH_FileShare_ActivatePermission(permissionType);
@@ -3833,10 +3833,10 @@ async function createDetector(): Promise<void> {
   } catch (error) {
     const err = error as BusinessError;
     if (err.code === 1011000001) {
-      // 修改：错误码1011000001对应的错误信息已更正为“Failed to run, please try again.”
+      // Modified: The error message for error code 1011000001 has been corrected to ""Failed to run, please try again.""
       console.error('Error 1011000001: Failed to run, please try again.');
     } else if (err.code === 1011000002) {
-      // 修改：错误码1011000002对应的错误信息已更正为“The service is abnormal.”
+      // Modified: The error message for error code 1011000002 has been corrected to ""The service is abnormal.""
       console.error('Error 1011000002: The service is abnormal.');
     } else {
       console.error(`Unexpected error: ${err.code} - ${err.message}`);
@@ -3870,7 +3870,7 @@ async function createDetectorIgnoringSpecificErrors(): Promise<void> {
     console.info('ObjectDetector created successfully');
   } catch (error) {
     const err = error as BusinessError;
-    // 无需适配：错误码信息变化不影响此通用错误处理逻辑
+    // No adaptation needed: Error code message changes do not affect this generic error handling logic
     console.error(`ObjectDetector creation failed with code ${err.code}: ${err.message}`);
   }
 }
@@ -3900,7 +3900,7 @@ function detectObjectWithMessageCheck(request: visionBase.Request): void {
   objectDetection.process(request).then((response: objectDetection.ObjectDetectionResponse) => {
     console.info('Detection succeeded: ' + JSON.stringify(response));
   }).catch((error: BusinessError) => {
-    // 修改：错误信息文本已更正，更新判断条件以匹配新的错误消息
+    // Modified: Error message text has been corrected; update the condition to match the new error message
     if (error.message.includes('Failed to run, please try again')) {
       console.error('Run failed detected by new message');
       // handle run failure
@@ -3933,7 +3933,7 @@ function detectObjectWithCodeCheck(request: visionBase.Request): void {
 
 ","
 function detectObjectWithCodeCheck(request: visionBase.Request): void {
-  // 无需适配：错误码数字未变化，仅错误消息文本更正，基于错误码的判断逻辑不受影响
+  // No adaptation needed: numeric error code is unchanged; only error message text was corrected, so error-code-based checks are unaffected
   objectDetection.process(request).then((response: objectDetection.ObjectDetectionResponse) => {
     console.info('Detection succeeded: ' + JSON.stringify(response));
   }).catch((error: BusinessError) => {
@@ -3982,11 +3982,11 @@ struct Index {
       if (err.code === 1011000001) {
         console.error('Service is abnormal, please restart app');
         this.message = 'Service is abnormal';
-        // 处理服务异常
+        // Handle service exception
       } else if (err.code === 1011000002) {
         console.error('Failed to run, please try again');
         this.message = 'Failed to run';
-        // 处理运行失败
+        // Handle execution failure
       }
     }
   }
@@ -4022,15 +4022,15 @@ struct Index {
     } catch (error) {
       const err = error as BusinessError;
       if (err.code === 1011000001) {
-        // 修改：错误码1011000001现在对应运行失败，改为提示重试
+        // Modified: Error code 1011000001 now corresponds to execution failure; prompt to retry instead
         console.error('Failed to run, please try again');
         this.message = 'Failed to run';
-        // 处理运行失败
+        // Handle execution failure
       } else if (err.code === 1011000002) {
-        // 修改：错误码1011000002现在对应服务异常，改为提示服务异常
+        // Modified: Error code 1011000002 now corresponds to service exception; prompt service exception instead
         console.error('Service is abnormal, please restart app');
         this.message = 'Service is abnormal';
-        // 处理服务异常
+        // Handle service exception
       }
     }
   }
@@ -4114,9 +4114,9 @@ import { visionBase, SkeletonDetectionResponse } from '@hms.ai.vision.skeletonDe
 import { BusinessError } from '@ohos.base';
 
 function createRequest(): visionBase.Request {
-  // 模拟构建检测请求，实际需要填充图像数据等
+  // Simulate building detection request; actual usage requires populating image data, etc.
   const request: visionBase.Request = {
-    bitmap: new Uint8Array([1, 2, 3]), // 假设有bitmap字段
+    bitmap: new Uint8Array([1, 2, 3]), // Assume bitmap field exists
     width: 100,
     height: 100,
   };
@@ -4125,20 +4125,20 @@ function createRequest(): visionBase.Request {
 
 async function processSkeletonDetection(): Promise<void> {
   const request = createRequest();
-  const visionBaseInstance = new visionBase(); // 假设需要实例化
+  const visionBaseInstance = new visionBase(); // Assume instantiation is required
   try {
     const response: SkeletonDetectionResponse = await visionBaseInstance.process(request);
-    console.log(`检测到骨架点数量: ${response.skeletonPoints.length}`);
+    console.log(`Detected skeleton point count: ${response.skeletonPoints.length}`);
   } catch (error) {
     const err = error as BusinessError;
     if (err.code === 1011000001) {
-      // 旧错误码1011000001表示服务异常
-      console.error('服务异常，请稍后重试');
+      // Legacy error code 1011000001 indicates service abnormal
+      console.error('Service abnormal, please try again later');
     } else if (err.code === 1011000002) {
-      // 旧错误码1011000002表示运行失败，请重试
-      console.error('运行失败，请重试');
+      // Legacy error code 1011000002 indicates execution failed, please retry
+      console.error('Execution failed, please retry');
     } else {
-      console.error(`其他错误: ${err.code} ${err.message}`);
+      console.error(`Other error: ${err.code} ${err.message}`);
     }
   }
 }
@@ -4161,17 +4161,17 @@ async function processSkeletonDetection(): Promise<void> {
   const visionBaseInstance = new visionBase();
   try {
     const response: SkeletonDetectionResponse = await visionBaseInstance.process(request);
-    console.log(`检测到骨架点数量: ${response.skeletonPoints.length}`);
+    console.log(`Detected skeleton point count: ${response.skeletonPoints.length}`);
   } catch (error) {
     const err = error as BusinessError;
     if (err.code === 1011000001) {
-      // 修改：错误码含义对调，1011000001现在表示运行失败，请重试
-      console.error('运行失败，请重试');
+      // Modified: Error code meanings swapped; 1011000001 now indicates execution failed, please retry
+      console.error('Execution failed, please retry');
     } else if (err.code === 1011000002) {
-      // 修改：错误码含义对调，1011000002现在表示服务异常
-      console.error('服务异常，请稍后重试');
+      // Modified: Error code meanings swapped; 1011000002 now indicates service abnormal
+      console.error('Service abnormal, please try again later');
     } else {
-      console.error(`其他错误: ${err.code} ${err.message}`);
+      console.error(`Other error: ${err.code} ${err.message}`);
     }
   }
 }
@@ -4197,11 +4197,11 @@ async function simpleProcessSkeletonDetection(): Promise<void> {
   const visionBaseInstance = new visionBase();
   try {
     const response: SkeletonDetectionResponse = await visionBaseInstance.process(request);
-    console.log(`处理成功，结果长度: ${response.skeletonPoints.length}`);
+    console.log(`Processing succeeded, result length: ${response.skeletonPoints.length}`);
   } catch (error) {
     const err = error as BusinessError;
-    // 仅记录错误信息，不依赖具体错误码进行分支处理
-    console.error(`处理失败，错误码: ${err.code}, 信息: ${err.message}`);
+    // Only logs error messages without branching on specific error codes
+    console.error(`Processing failed, error code: ${err.code}, message: ${err.message}`);
   }
 }
 
@@ -4223,17 +4223,17 @@ async function simpleProcessSkeletonDetection(): Promise<void> {
   const visionBaseInstance = new visionBase();
   try {
     const response: SkeletonDetectionResponse = await visionBaseInstance.process(request);
-    console.log(`处理成功，结果长度: ${response.skeletonPoints.length}`);
+    console.log(`Processing succeeded, result length: ${response.skeletonPoints.length}`);
   } catch (error) {
     const err = error as BusinessError;
-    // 仅记录错误信息，不依赖具体错误码进行分支处理
-    console.error(`处理失败，错误码: ${err.code}, 信息: ${err.message}`);
+    // Only logs error messages without branching on specific error codes
+    console.error(`Processing failed, error code: ${err.code}, message: ${err.message}`);
   }
 }
 "
 68,FormLink.router,"
-// 场景一：需要适配 - 使用 FormLink.router 拉起非 UIAbility（ServiceExtensionAbility）
-// 卡片页面代码
+// Scenario 1: Adaptation required - use FormLink.router to launch a non-UIAbility (ServiceExtensionAbility)
+// Card page code
 import formLink from '@ohos.app.form.FormLink';
 
 @Entry
@@ -4241,16 +4241,16 @@ import formLink from '@ohos.app.form.FormLink';
 struct FormLinkRouterBad {
   build() {
     Column() {
-      // 之前的写法：拉起一个 ServiceExtensionAbility，该 Ability 不属于 UIAbility
+      // Previous approach: launch a ServiceExtensionAbility, which is not a UIAbility
       FormLink({
         action: 'router',
         moduleName: 'entry',
-        abilityName: 'ServiceAbility', // 错误：非 UIAbility
+        abilityName: 'ServiceAbility', // Error: not a UIAbility
         params: {
           message: 'Hello from form'
         }
       }) {
-        Text('打开 ServiceAbility')
+        Text('Open ServiceAbility')
           .fontSize(20)
           .padding(10)
       }
@@ -4262,8 +4262,8 @@ struct FormLinkRouterBad {
 }
 
 ","
-// 需要适配：FormLink.router 仅允许拉起 UIAbility，因此改为使用 message 事件，并在 FormExtensionAbility 中处理跳转
-// 卡片页面代码
+// Adaptation required: FormLink.router only allows launching UIAbility, so switch to using a message event and handle navigation in FormExtensionAbility
+// Card page code
 import formLink from '@ohos.app.form.FormLink';
 
 @Entry
@@ -4271,7 +4271,7 @@ import formLink from '@ohos.app.form.FormLink';
 struct FormLinkRouterGood {
   build() {
     Column() {
-      // 修改：修改原因 - FormLink.router 不再支持拉起非 UIAbility，改用 message 事件通知 FormExtensionAbility 处理
+      // Modified: Reason - FormLink.router no longer supports launching non-UIAbility; use a message event to notify FormExtensionAbility instead
       FormLink({
         action: 'message',
         moduleName: 'entry',
@@ -4280,7 +4280,7 @@ struct FormLinkRouterGood {
           message: 'open UIAbility'
         }
       }) {
-        Text('打开 UIAbility（通过 message 事件）')
+        Text('Open UIAbility (via message event)')
           .fontSize(20)
           .padding(10)
       }
@@ -4291,14 +4291,14 @@ struct FormLinkRouterGood {
   }
 }
 
-// FormExtensionAbility 侧处理 message 事件，拉取 UIAbility
+// FormExtensionAbility side handles message event and launches UIAbility
 import FormExtensionAbility from '@ohos.app.form.FormExtensionAbility';
 import Want from '@ohos.app.ability.Want';
 import { BusinessError } from '@ohos.base';
 
 export default class EntryFormAbility extends FormExtensionAbility {
   onFormEvent(formId: string, message: string): void {
-    // 处理来自卡片的 message 事件
+    // Handle message events from the widget card
     if (message === 'open UIAbility') {
       let want: Want = {
         bundleName: 'com.example.myapplication',
@@ -4319,8 +4319,8 @@ export default class EntryFormAbility extends FormExtensionAbility {
 69,FormLink.router,"
 
 // Before change
-// 场景二：不需要适配 - 使用 FormLink.router 拉起 UIAbility，符合新规则
-// 卡片页面代码
+// Scenario 2: No adaptation needed - uses FormLink.router to launch UIAbility, complying with new rules
+// Card page code
 import formLink from '@ohos.app.form.FormLink';
 
 @Entry
@@ -4328,7 +4328,7 @@ import formLink from '@ohos.app.form.FormLink';
 struct FormLinkRouterOkBefore {
   build() {
     Column() {
-      // 正确用法：拉起 UIAbility
+      // Correct usage: launch a UIAbility
       FormLink({
         action: 'router',
         moduleName: 'entry',
@@ -4337,7 +4337,7 @@ struct FormLinkRouterOkBefore {
           message: 'Hello from form'
         }
       }) {
-        Text('打开 UIAbility')
+        Text('Open UIAbility')
           .fontSize(20)
           .padding(10)
       }
@@ -4349,8 +4349,8 @@ struct FormLinkRouterOkBefore {
 }
 
 ","
-// 无需适配：代码保持不变，因为拉起的已经是 UIAbility
-// 卡片页面代码
+// No adaptation needed: code remains unchanged because the launched target is already a UIAbility
+// Card page code
 import formLink from '@ohos.app.form.FormLink';
 
 @Entry
@@ -4366,7 +4366,7 @@ struct FormLinkRouterOkAfter {
           message: 'Hello from form'
         }
       }) {
-        Text('打开 UIAbility')
+        Text('Open UIAbility')
           .fontSize(20)
           .padding(10)
       }
@@ -4388,7 +4388,7 @@ struct ImageDecodingTest {
   }
 
   testDesiredAuxiliaryPictures() {
-    // 检查旧系统能力
+    // Check legacy system capability
     if (canIUse(""SystemCapability.Multimedia.Image.Core"")) {
       let decodingOptions: image.DecodingOptionsForPicture = {
         desiredAuxiliaryPictures: []
@@ -4418,7 +4418,7 @@ struct ImageDecodingTest {
   }
 
   testDesiredAuxiliaryPictures() {
-    // 修改：修改原因 - 系统能力从Image.Core变更为Image.ImageSource，需使用新能力判断
+    // Modified: Reason - System capability changed from Image.Core to Image.ImageSource; use the new capability for checking
     if (canIUse(""SystemCapability.Multimedia.Image.ImageSource"")) {
       let decodingOptions: image.DecodingOptionsForPicture = {
         desiredAuxiliaryPictures: []
@@ -4450,7 +4450,7 @@ struct ImageDecodingTest {
   }
 
   testDesiredAuxiliaryPictures() {
-    // 直接使用desiredAuxiliaryPictures属性，无需canIUse判断
+    // Directly use desiredAuxiliaryPictures property without canIUse check
     let decodingOptions: image.DecodingOptionsForPicture = {
       desiredAuxiliaryPictures: []
     };
@@ -4476,7 +4476,7 @@ struct ImageDecodingTest {
   }
 
   testDesiredAuxiliaryPictures() {
-    // 直接使用desiredAuxiliaryPictures属性，无需canIUse判断
+    // Directly use desiredAuxiliaryPictures property without canIUse check
     let decodingOptions: image.DecodingOptionsForPicture = {
       desiredAuxiliaryPictures: []
     };
@@ -4497,7 +4497,7 @@ import { image } from '@kit.ImageKit';
 import { colorSpaceManager } from '@kit.ArkGraphics2D';
 
 async function setAuxiliaryPictureInfoNeedAdapt() {
-  const array: ArrayBuffer = new ArrayBuffer(100); // 模拟数据
+  const array: ArrayBuffer = new ArrayBuffer(100); // Mock data
   let imageSource: image.ImageSource = image.createImageSource(array);
   let options: image.DecodingOptionsForPicture = {
     desiredAuxiliaryPictures: [image.AuxiliaryPictureType.FRAGMENT_MAP]
@@ -4507,7 +4507,7 @@ async function setAuxiliaryPictureInfoNeedAdapt() {
     let auxiliaryPicture = picture.getAuxiliaryPicture(image.AuxiliaryPictureType.FRAGMENT_MAP);
     let originInfo = auxiliaryPicture?.getAuxiliaryPictureInfo();
     console.info(""CreatePicture"", 'originInfo = ' + JSON.stringify(originInfo));
-    // 变更前：直接设置 pixelFormat 为 RGBA_F16，size 也变大，无任何校验
+    // Before change: Directly set pixelFormat to RGBA_F16, size also increases, without any validation
     let changedInfo: image.AuxiliaryPictureInfo = {
       auxiliaryPictureType: image.AuxiliaryPictureType.FRAGMENT_MAP,
       size: { height: 410, width: 3072 },
@@ -4526,7 +4526,7 @@ import { image } from '@kit.ImageKit';
 import { colorSpaceManager } from '@kit.ArkGraphics2D';
 
 async function setAuxiliaryPictureInfoNeedAdapt() {
-  const array: ArrayBuffer = new ArrayBuffer(100); // 模拟数据
+  const array: ArrayBuffer = new ArrayBuffer(100); // Mock data
   let imageSource: image.ImageSource = image.createImageSource(array);
   let options: image.DecodingOptionsForPicture = {
     desiredAuxiliaryPictures: [image.AuxiliaryPictureType.FRAGMENT_MAP]
@@ -4536,7 +4536,7 @@ async function setAuxiliaryPictureInfoNeedAdapt() {
     let auxiliaryPicture = picture.getAuxiliaryPicture(image.AuxiliaryPictureType.FRAGMENT_MAP);
     let originInfo = auxiliaryPicture?.getAuxiliaryPictureInfo();
     console.info(""CreatePicture"", 'originInfo = ' + JSON.stringify(originInfo));
-    // 修改：修改原因：防止将存储像素字节数变大导致设置失败返回401，先计算原图和目标图的每像素字节数，如果目标图字节数更大则不设置
+    // Modified: Reason: Prevent setting failure returning 401 caused by increasing pixel byte size; calculate bytes per pixel for both source and target images first, and skip setting if target byte count is larger
     let changedInfo: image.AuxiliaryPictureInfo = {
       auxiliaryPictureType: image.AuxiliaryPictureType.FRAGMENT_MAP,
       size: { height: 410, width: 3072 },
@@ -4544,7 +4544,7 @@ async function setAuxiliaryPictureInfoNeedAdapt() {
       pixelFormat: image.PixelMapFormat.RGBA_F16,
       colorSpace: colorSpaceManager.create(colorSpaceManager.ColorSpace.DCI_P3),
     };
-    // 获取原图的pixelFormat对应的每像素字节数，此处简化处理，可根据实际API获取或预设
+    // Get bytes per pixel corresponding to the original image's pixelFormat; simplified here, can be obtained via actual API or preset
     const originalBytesPerPixel = originInfo?.pixelFormat === image.PixelMapFormat.RGBA_8888 ? 4 : 8;
     const changedBytesPerPixel = changedInfo.pixelFormat === image.PixelMapFormat.RGBA_8888 ? 4 : 8;
     const originalTotalBytes = originInfo!.size.height * originInfo!.size.width * originalBytesPerPixel;
@@ -4566,7 +4566,7 @@ import { image } from '@kit.ImageKit';
 import { colorSpaceManager } from '@kit.ArkGraphics2D';
 
 async function setAuxiliaryPictureInfoNoAdapt() {
-  const array: ArrayBuffer = new ArrayBuffer(100); // 模拟数据
+  const array: ArrayBuffer = new ArrayBuffer(100); // Mock data
   let imageSource: image.ImageSource = image.createImageSource(array);
   let options: image.DecodingOptionsForPicture = {
     desiredAuxiliaryPictures: [image.AuxiliaryPictureType.FRAGMENT_MAP]
@@ -4576,12 +4576,12 @@ async function setAuxiliaryPictureInfoNoAdapt() {
     let auxiliaryPicture = picture.getAuxiliaryPicture(image.AuxiliaryPictureType.FRAGMENT_MAP);
     let originInfo = auxiliaryPicture?.getAuxiliaryPictureInfo();
     console.info(""CreatePicture"", 'originInfo = ' + JSON.stringify(originInfo));
-    // 本场景中，设置的pixelFormat与原图一致（或字节数不变），size也未增大，因此行为变化不影响代码
+    // In this scenario, the configured pixelFormat matches the original image (or byte count is unchanged) and size does not increase, so the behavior change does not affect the code
     let changedInfo: image.AuxiliaryPictureInfo = {
       auxiliaryPictureType: image.AuxiliaryPictureType.FRAGMENT_MAP,
       size: { height: 200, width: 200 },
       rowStride: 200 * 4,
-      pixelFormat: image.PixelMapFormat.RGBA_8888, // 假设原图也为RGBA_8888，字节数不变
+      pixelFormat: image.PixelMapFormat.RGBA_8888, // Assume original image is also RGBA_8888, byte count unchanged
       colorSpace: colorSpaceManager.create(colorSpaceManager.ColorSpace.SRGB),
     };
     auxiliaryPicture?.setAuxiliaryPictureInfo(changedInfo);
@@ -4595,7 +4595,7 @@ import { image } from '@kit.ImageKit';
 import { colorSpaceManager } from '@kit.ArkGraphics2D';
 
 async function setAuxiliaryPictureInfoNoAdapt() {
-  const array: ArrayBuffer = new ArrayBuffer(100); // 模拟数据
+  const array: ArrayBuffer = new ArrayBuffer(100); // Mock data
   let imageSource: image.ImageSource = image.createImageSource(array);
   let options: image.DecodingOptionsForPicture = {
     desiredAuxiliaryPictures: [image.AuxiliaryPictureType.FRAGMENT_MAP]
@@ -4605,12 +4605,12 @@ async function setAuxiliaryPictureInfoNoAdapt() {
     let auxiliaryPicture = picture.getAuxiliaryPicture(image.AuxiliaryPictureType.FRAGMENT_MAP);
     let originInfo = auxiliaryPicture?.getAuxiliaryPictureInfo();
     console.info(""CreatePicture"", 'originInfo = ' + JSON.stringify(originInfo));
-    // 本场景中，设置的pixelFormat与原图一致（或字节数不变），size也未增大，因此行为变化不影响代码
+    // In this scenario, the configured pixelFormat matches the original image (or byte count is unchanged) and size does not increase, so the behavior change does not affect the code
     let changedInfo: image.AuxiliaryPictureInfo = {
       auxiliaryPictureType: image.AuxiliaryPictureType.FRAGMENT_MAP,
       size: { height: 200, width: 200 },
       rowStride: 200 * 4,
-      pixelFormat: image.PixelMapFormat.RGBA_8888, // 假设原图也为RGBA_8888，字节数不变
+      pixelFormat: image.PixelMapFormat.RGBA_8888, // Assume original image is also RGBA_8888, byte count unchanged
       colorSpace: colorSpaceManager.create(colorSpaceManager.ColorSpace.SRGB),
     };
     auxiliaryPicture?.setAuxiliaryPictureInfo(changedInfo);
@@ -4660,12 +4660,12 @@ Image_ErrorCode SetAuxiliaryPictureInfoAdaptBefore()
         OH_LOG_ERROR(LOG_APP, ""OH_AuxiliaryPictureNative_GetInfo failed."");
         return image_ErrorCode;
     }
-    // 修改pixelFormat从RGBA_8888到RGBA_F16，存储字节数变大
+    // Changing pixelFormat from RGBA_8888 to RGBA_F16 increases the storage byte size
     PIXEL_FORMAT newPixelFormat = PIXEL_FORMAT_RGBA_F16;
     OH_AuxiliaryPictureInfo_SetPixelFormat(auxInfo, newPixelFormat);
-    // 直接调用SetInfo，不检查错误码，假设设置成功
+    // Directly call SetInfo without checking the error code, assuming it succeeds
     OH_AuxiliaryPictureNative_SetInfo(auxiliaryPicture, auxInfo);
-    // 继续使用auxInfo，此处可能因设置失败导致后续操作异常
+    // Continue using auxInfo; subsequent operations may fail here if setting failed
     OH_AuxiliaryPictureInfo_Release(auxInfo);
     OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
     return IMAGE_SUCCESS;
@@ -4711,19 +4711,19 @@ Image_ErrorCode SetAuxiliaryPictureInfoAdaptAfter()
         OH_LOG_ERROR(LOG_APP, ""OH_AuxiliaryPictureNative_GetInfo failed."");
         return image_ErrorCode;
     }
-    // 修改pixelFormat从RGBA_8888到RGBA_F16，存储字节数变大
+    // Changing pixelFormat from RGBA_8888 to RGBA_F16 increases the storage byte size
     PIXEL_FORMAT newPixelFormat = PIXEL_FORMAT_RGBA_F16;
     OH_AuxiliaryPictureInfo_SetPixelFormat(auxInfo, newPixelFormat);
-    // 调用SetInfo并检查错误码
+    // Call SetInfo and check error code
     image_ErrorCode = OH_AuxiliaryPictureNative_SetInfo(auxiliaryPicture, auxInfo);
     if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS) {
-        // 修改：修改原因：SetInfo行为变更，设置更大字节像素格式会返回401，需处理错误，避免后续使用非法数据
+        // Modified: Reason: SetInfo behavior changed; setting a pixel format with more bytes returns 401, so handle the error to avoid using invalid data later
         OH_LOG_ERROR(LOG_APP, ""OH_AuxiliaryPictureNative_SetInfo failed with %{public}d, fallback needed"", image_ErrorCode);
         OH_AuxiliaryPictureInfo_Release(auxInfo);
         OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
         return image_ErrorCode;
     }
-    // 设置成功，继续正常使用auxInfo
+    // Set successfully; continue using auxInfo normally
     OH_AuxiliaryPictureInfo_Release(auxInfo);
     OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
     return IMAGE_SUCCESS;
@@ -4772,10 +4772,10 @@ Image_ErrorCode SetAuxiliaryPictureInfoNoAdaptBefore()
         OH_LOG_ERROR(LOG_APP, ""OH_AuxiliaryPictureNative_GetInfo failed."");
         return image_ErrorCode;
     }
-    // 假设原始格式为RGBA_F16，修改为RGBA_8888，存储字节数变小
+    // Assume the original format is RGBA_F16, modified to RGBA_8888, reducing storage byte size
     PIXEL_FORMAT newPixelFormat = PIXEL_FORMAT_RGBA_8888;
     OH_AuxiliaryPictureInfo_SetPixelFormat(auxInfo, newPixelFormat);
-    // 调用SetInfo并检查错误码
+    // Call SetInfo and check error code
     image_ErrorCode = OH_AuxiliaryPictureNative_SetInfo(auxiliaryPicture, auxInfo);
     if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS) {
         OH_LOG_ERROR(LOG_APP, ""OH_AuxiliaryPictureNative_SetInfo failed with %{public}d"", image_ErrorCode);
@@ -4783,7 +4783,7 @@ Image_ErrorCode SetAuxiliaryPictureInfoNoAdaptBefore()
         OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
         return image_ErrorCode;
     }
-    // 成功，继续使用
+    // Success, continue using
     OH_AuxiliaryPictureInfo_Release(auxInfo);
     OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
     return IMAGE_SUCCESS;
@@ -4829,10 +4829,10 @@ Image_ErrorCode SetAuxiliaryPictureInfoNoAdaptAfter()
         OH_LOG_ERROR(LOG_APP, ""OH_AuxiliaryPictureNative_GetInfo failed."");
         return image_ErrorCode;
     }
-    // 假设原始格式为RGBA_F16，修改为RGBA_8888，存储字节数变小
+    // Assume the original format is RGBA_F16, modified to RGBA_8888, reducing storage byte size
     PIXEL_FORMAT newPixelFormat = PIXEL_FORMAT_RGBA_8888;
     OH_AuxiliaryPictureInfo_SetPixelFormat(auxInfo, newPixelFormat);
-    // 调用SetInfo并检查错误码，变更前后行为一致，无需适配
+    // Call SetInfo and check error code; behavior is consistent before and after change, no adaptation needed
     image_ErrorCode = OH_AuxiliaryPictureNative_SetInfo(auxiliaryPicture, auxInfo);
     if (image_ErrorCode != Image_ErrorCode::IMAGE_SUCCESS) {
         OH_LOG_ERROR(LOG_APP, ""OH_AuxiliaryPictureNative_SetInfo failed with %{public}d"", image_ErrorCode);
@@ -4840,7 +4840,7 @@ Image_ErrorCode SetAuxiliaryPictureInfoNoAdaptAfter()
         OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
         return image_ErrorCode;
     }
-    // 成功，继续使用
+    // Success, continue using
     OH_AuxiliaryPictureInfo_Release(auxInfo);
     OH_AuxiliaryPictureNative_Release(auxiliaryPicture);
     return IMAGE_SUCCESS;
@@ -4852,11 +4852,11 @@ Image_ErrorCode SetAuxiliaryPictureInfoNoAdaptAfter()
 
 int main() {
     OH_PackingOptions* options = nullptr;
-    // 假设存在创建打包选项的函数
+    // Assume a function exists to create packing options
     OH_PackingOptions_Create(&options);
     
     Image_MimeType format;
-    // 设置Heif格式，旧版本使用image/heif
+    // Set Heif format; older versions used image/heif
     format.mimeType = ""image/heif"";
     OH_PackingOptions_SetMimeType(options, &format);
     
@@ -4875,7 +4875,7 @@ int main() {
     OH_PackingOptions_Create(&options);
     
     Image_MimeType format;
-    // 修改：将Heif格式MIME类型从image/heif变更为image/heic，以符合图片标准定义
+    // Modified: Change Heif format MIME type from image/heif to image/heic to comply with image standard definitions
     format.mimeType = ""image/heic"";
     OH_PackingOptions_SetMimeType(options, &format);
     
@@ -4896,7 +4896,7 @@ int main() {
     OH_PackingOptions_Create(&options);
     
     Image_MimeType format;
-    // 设置JPEG格式，不涉及Heif格式变更
+    // Set JPEG format; does not involve Heif format change
     format.mimeType = ""image/jpeg"";
     OH_PackingOptions_SetMimeType(options, &format);
     
@@ -4915,7 +4915,7 @@ int main() {
     OH_PackingOptions_Create(&options);
     
     Image_MimeType format;
-    // 不需要适配，JPEG格式不受Heif MIME类型变更影响
+    // No adaptation needed; JPEG format is unaffected by the Heif MIME type change
     format.mimeType = ""image/jpeg"";
     OH_PackingOptions_SetMimeType(options, &format);
     
@@ -4930,14 +4930,14 @@ int main() {
 #include <cstring>
 #include <multimedia/image_framework/image_packer.h>
 
-// 辅助函数：检查错误码并打印错误信息
+// Helper function: check error code and print error message
 void CheckError(Image_ErrorCode err, const char* msg) {
     if (err != IMAGE_SUCCESS) {
         std::cerr << msg << "" failed with error code: "" << err << std::endl;
     }
 }
 
-// 测试Heif格式获取
+// Test retrieving Heif format
 bool TestHeifMimeType() {
     OH_PackingOptions* options = OH_PackingOptions_Create();
     if (options == nullptr) {
@@ -4945,7 +4945,7 @@ bool TestHeifMimeType() {
         return false;
     }
 
-    // 设置Heif格式（旧值image/heif）
+    // Set Heif format (legacy value image/heif)
     Image_MimeType setMime = ""image/heif"";
     Image_ErrorCode err = OH_PackingOptions_SetMimeType(options, &setMime);
     CheckError(err, ""SetMimeType"");
@@ -4954,7 +4954,7 @@ bool TestHeifMimeType() {
         return false;
     }
 
-    // 获取MimeType
+    // Get MimeType
     Image_MimeType getMime;
     err = OH_PackingOptions_GetMimeType(options, &getMime);
     CheckError(err, ""GetMimeType"");
@@ -4963,7 +4963,7 @@ bool TestHeifMimeType() {
         return false;
     }
 
-    // 变更前：期望返回image/heif
+    // Before change: Expected to return image/heif
     if (strcmp(getMime, ""image/heif"") == 0) {
         std::cout << ""Heif MimeType correct: "" << getMime << std::endl;
         OH_PackingOptions_Release(options);
@@ -4986,14 +4986,14 @@ int main() {
 #include <cstring>
 #include <multimedia/image_framework/image_packer.h>
 
-// 辅助函数：检查错误码并打印错误信息
+// Helper function: check error code and print error message
 void CheckError(Image_ErrorCode err, const char* msg) {
     if (err != IMAGE_SUCCESS) {
         std::cerr << msg << "" failed with error code: "" << err << std::endl;
     }
 }
 
-// 测试Heif格式获取
+// Test retrieving Heif format
 bool TestHeifMimeType() {
     OH_PackingOptions* options = OH_PackingOptions_Create();
     if (options == nullptr) {
@@ -5001,7 +5001,7 @@ bool TestHeifMimeType() {
         return false;
     }
 
-    // 设置Heif格式（旧值image/heif）
+    // Set Heif format (legacy value image/heif)
     Image_MimeType setMime = ""image/heif"";
     Image_ErrorCode err = OH_PackingOptions_SetMimeType(options, &setMime);
     CheckError(err, ""SetMimeType"");
@@ -5010,7 +5010,7 @@ bool TestHeifMimeType() {
         return false;
     }
 
-    // 获取MimeType
+    // Get MimeType
     Image_MimeType getMime;
     err = OH_PackingOptions_GetMimeType(options, &getMime);
     CheckError(err, ""GetMimeType"");
@@ -5019,7 +5019,7 @@ bool TestHeifMimeType() {
         return false;
     }
 
-    // 修改：修改原因：Heif格式的MimeType由image/heif变更为image/heic
+    // Modified: Reason: MimeType for Heif format changed from image/heif to image/heic
     if (strcmp(getMime, ""image/heic"") == 0) {
         std::cout << ""Heif MimeType correct: "" << getMime << std::endl;
         OH_PackingOptions_Release(options);
@@ -5044,14 +5044,14 @@ int main() {
 #include <cstring>
 #include <multimedia/image_framework/image_packer.h>
 
-// 辅助函数：检查错误码并打印错误信息
+// Helper function: check error code and print error message
 void CheckError(Image_ErrorCode err, const char* msg) {
     if (err != IMAGE_SUCCESS) {
         std::cerr << msg << "" failed with error code: "" << err << std::endl;
     }
 }
 
-// 测试JPEG格式获取（非Heif格式，不受变更影响）
+// Test retrieving JPEG format (non-Heif format, unaffected by the change)
 bool TestJpegMimeType() {
     OH_PackingOptions* options = OH_PackingOptions_Create();
     if (options == nullptr) {
@@ -5059,7 +5059,7 @@ bool TestJpegMimeType() {
         return false;
     }
 
-    // 设置JPEG格式
+    // Set JPEG format
     Image_MimeType setMime = ""image/jpeg"";
     Image_ErrorCode err = OH_PackingOptions_SetMimeType(options, &setMime);
     CheckError(err, ""SetMimeType"");
@@ -5068,7 +5068,7 @@ bool TestJpegMimeType() {
         return false;
     }
 
-    // 获取MimeType
+    // Get MimeType
     Image_MimeType getMime;
     err = OH_PackingOptions_GetMimeType(options, &getMime);
     CheckError(err, ""GetMimeType"");
@@ -5077,7 +5077,7 @@ bool TestJpegMimeType() {
         return false;
     }
 
-    // 打印获取到的MimeType，不进行特定字符串比较
+    // Print the retrieved MimeType without specific string comparison
     std::cout << ""MimeType: "" << getMime << std::endl;
 
     OH_PackingOptions_Release(options);
@@ -5095,14 +5095,14 @@ int main() {
 #include <cstring>
 #include <multimedia/image_framework/image_packer.h>
 
-// 辅助函数：检查错误码并打印错误信息
+// Helper function: check error code and print error message
 void CheckError(Image_ErrorCode err, const char* msg) {
     if (err != IMAGE_SUCCESS) {
         std::cerr << msg << "" failed with error code: "" << err << std::endl;
     }
 }
 
-// 测试JPEG格式获取（非Heif格式，不受变更影响）
+// Test retrieving JPEG format (non-Heif format, unaffected by the change)
 bool TestJpegMimeType() {
     OH_PackingOptions* options = OH_PackingOptions_Create();
     if (options == nullptr) {
@@ -5110,7 +5110,7 @@ bool TestJpegMimeType() {
         return false;
     }
 
-    // 设置JPEG格式
+    // Set JPEG format
     Image_MimeType setMime = ""image/jpeg"";
     Image_ErrorCode err = OH_PackingOptions_SetMimeType(options, &setMime);
     CheckError(err, ""SetMimeType"");
@@ -5119,7 +5119,7 @@ bool TestJpegMimeType() {
         return false;
     }
 
-    // 获取MimeType
+    // Get MimeType
     Image_MimeType getMime;
     err = OH_PackingOptions_GetMimeType(options, &getMime);
     CheckError(err, ""GetMimeType"");
@@ -5128,7 +5128,7 @@ bool TestJpegMimeType() {
         return false;
     }
 
-    // 打印获取到的MimeType，不进行特定字符串比较
+    // Print the retrieved MimeType without specific string comparison
     std::cout << ""MimeType: "" << getMime << std::endl;
 
     OH_PackingOptions_Release(options);
@@ -5141,7 +5141,7 @@ int main() {
     return result ? 0 : 1;
 }
 "
-80,imageSource.supportedFormats: Array<string>,"// 场景1：需要适配的场景——检查设备是否支持Heif格式
+80,imageSource.supportedFormats: Array<string>,"// Scenario 1: Adaptation required -- check whether the device supports Heif format
 // Before change
 import image from '@ohos.multimedia.image';
 
@@ -5161,7 +5161,7 @@ import image from '@ohos.multimedia.image';
 
 function checkHeifSupport(): void {
   let formats: Array<string> = image.ImageSource.supportedFormats;
-  // 修改：因为Heif格式的MIME类型由image/heif变更为image/heic，所以检查的字符串需要更新
+  // Modified: because the MIME type of Heif format changed from image/heif to image/heic, the checked string needs to be updated
   if (formats.includes('image/heic')) {
     console.info('Device supports Heif format with MIME type image/heic');
   } else {
@@ -5174,7 +5174,7 @@ checkHeifSupport();
 "
 81,imageSource.supportedFormats: Array<string>,"
 
-// 场景2：不需要适配的场景——打印所有支持的格式，不涉及Heif判断
+// Scenario 2: No adaptation needed -- print all supported formats without checking for Heif
 // Before change
 import image from '@ohos.multimedia.image';
 
@@ -5234,7 +5234,7 @@ function checkHeifSupportAfter(): void {
   let isHeifSupported: boolean = false;
   for (let i = 0; i < formats.length; i++) {
     console.info('Format: ' + formats[i]);
-    // 修改：因为imagePacker.supportedFormats返回的Heif格式MIME类型由image/heif变更为image/heic
+    // Modified: Because the Heif format MIME type returned by imagePacker.supportedFormats changed from image/heif to image/heic
     if (formats[i] === 'image/heic') {
       isHeifSupported = true;
     }
@@ -5355,7 +5355,7 @@ struct PackingHeifAfter {
       const pixelMap = await this.createPixelMap();
       const imagePacker = image.createImagePacker();
       const packOptions: image.PackingOption = {
-        // 修改：Heif 格式 MIME 类型由 image/heif 改为 image/heic，符合图片标准定义。
+        // Modified: Heif MIME type changed from image/heif to image/heic to conform to the image standard definition.
         format: ""image/heic"",
         quality: 90
       };
@@ -5466,7 +5466,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 @Entry
 @Component
 struct PackingJpegAfter {
-  // 无需适配：当前代码使用 image/jpeg 格式，不受 Heif MIME 类型变更影响。
+  // No adaptation needed: current code uses image/jpeg format and is unaffected by the Heif MIME type change.
   async packImage(): Promise<void> {
     try {
       const pixelMap = await this.createPixelMap();
@@ -5522,26 +5522,26 @@ struct PackingJpegAfter {
 #include <multimedia/image_framework/image/image_packer_mdk.h>
 
 int main() {
-    // 创建打包选项结构体
+    // Create packing options struct
     OH_PackingOptions options;
-    // 初始化选项为默认值
+    // Initialize options to default values
     OH_PackingOptions_Init(&options);
     
-    // 设置Heif格式的mimeType（变更前使用image/heif）
+    // Set Heif format mimeType (used image/heif before the change)
     int32_t ret = OH_PackingOptions_SetMimeType(&options, ""image/heif"");
     if (ret != 0) {
-        std::cerr << ""设置mimeType失败，错误码："" << ret << std::endl;
+        std::cerr << ""Failed to set mimeType, error code: "" << ret << std::endl;
         return ret;
     }
     
-    // 获取当前mimeType进行验证（变更前返回image/heif）
+    // Get current mimeType for verification (returned image/heif before the change)
     const char* mimeType = OH_PackingOptions_GetMimeType(&options);
-    std::cout << ""设置的mimeType为: "" << mimeType << std::endl;
+    std::cout << ""Configured mimeType is: "" << mimeType << std::endl;
     
-    // 执行打包操作（此处省略具体打包实现）
+    // Execute packing operation (specific packing implementation omitted here)
     // ...
     
-    // 释放选项资源
+    // Release options resources
     OH_PackingOptions_Destroy(&options);
     
     return 0;
@@ -5551,26 +5551,26 @@ int main() {
 #include <multimedia/image_framework/image/image_packer_mdk.h>
 
 int main() {
-    // 创建打包选项结构体
+    // Create packing options struct
     OH_PackingOptions options;
-    // 初始化选项为默认值
+    // Initialize options to default values
     OH_PackingOptions_Init(&options);
     
-    // 修改：Heif格式mimeType由image/heif变更为image/heic，以符合图片标准定义，提升规范性
+    // Modified: Heif format mimeType changed from image/heif to image/heic to conform to standard image definitions and improve standardization
     int32_t ret = OH_PackingOptions_SetMimeType(&options, ""image/heic"");
     if (ret != 0) {
-        std::cerr << ""设置mimeType失败，错误码："" << ret << std::endl;
+        std::cerr << ""Failed to set mimeType, error code: "" << ret << std::endl;
         return ret;
     }
     
-    // 获取当前mimeType进行验证（变更后返回image/heic）
+    // Get current mimeType for verification (returns image/heic after the change)
     const char* mimeType = OH_PackingOptions_GetMimeType(&options);
-    std::cout << ""设置的mimeType为: "" << mimeType << std::endl;
+    std::cout << ""Configured mimeType is: "" << mimeType << std::endl;
     
-    // 执行打包操作（此处省略具体打包实现）
+    // Execute packing operation (specific packing implementation omitted here)
     // ...
     
-    // 释放选项资源
+    // Release options resources
     OH_PackingOptions_Destroy(&options);
     
     return 0;
@@ -5582,26 +5582,26 @@ int main() {
 #include <multimedia/image_framework/image/image_packer_mdk.h>
 
 int main() {
-    // 创建打包选项结构体
+    // Create packing options struct
     OH_PackingOptions options;
-    // 初始化选项为默认值
+    // Initialize options to default values
     OH_PackingOptions_Init(&options);
     
-    // 设置JPEG格式的mimeType，该格式不受本次变更影响
+    // Set JPEG format mimeType; this format is unaffected by this change
     int32_t ret = OH_PackingOptions_SetMimeType(&options, ""image/jpeg"");
     if (ret != 0) {
-        std::cerr << ""设置mimeType失败，错误码："" << ret << std::endl;
+        std::cerr << ""Failed to set mimeType, error code: "" << ret << std::endl;
         return ret;
     }
     
-    // 获取当前mimeType进行验证
+    // Get current mimeType for verification
     const char* mimeType = OH_PackingOptions_GetMimeType(&options);
-    std::cout << ""设置的mimeType为: "" << mimeType << std::endl;
+    std::cout << ""Configured mimeType is: "" << mimeType << std::endl;
     
-    // 执行打包操作（此处省略具体打包实现）
+    // Execute packing operation (specific packing implementation omitted here)
     // ...
     
-    // 释放选项资源
+    // Release options resources
     OH_PackingOptions_Destroy(&options);
     
     return 0;
@@ -5611,26 +5611,26 @@ int main() {
 #include <multimedia/image_framework/image/image_packer_mdk.h>
 
 int main() {
-    // 创建打包选项结构体
+    // Create packing options struct
     OH_PackingOptions options;
-    // 初始化选项为默认值
+    // Initialize options to default values
     OH_PackingOptions_Init(&options);
     
-    // 设置JPEG格式的mimeType，该格式不受本次变更影响
+    // Set JPEG format mimeType; this format is unaffected by this change
     int32_t ret = OH_PackingOptions_SetMimeType(&options, ""image/jpeg"");
     if (ret != 0) {
-        std::cerr << ""设置mimeType失败，错误码："" << ret << std::endl;
+        std::cerr << ""Failed to set mimeType, error code: "" << ret << std::endl;
         return ret;
     }
     
-    // 获取当前mimeType进行验证
+    // Get current mimeType for verification
     const char* mimeType = OH_PackingOptions_GetMimeType(&options);
-    std::cout << ""设置的mimeType为: "" << mimeType << std::endl;
+    std::cout << ""Configured mimeType is: "" << mimeType << std::endl;
     
-    // 执行打包操作（此处省略具体打包实现）
+    // Execute packing operation (specific packing implementation omitted here)
     // ...
     
-    // 释放选项资源
+    // Release options resources
     OH_PackingOptions_Destroy(&options);
     
     return 0;
@@ -5653,9 +5653,9 @@ struct Index {
     this.player.url = 'https://example.com/test.mp4';
     this.player.on('error', (err: BusinessError) => {
       if (err.code === 5400103) {
-        console.error('网络场景 IO 错误');
+        console.error('Network scenario IO error');
       } else {
-        console.error(`其他错误，错误码: ${err.code}`);
+        console.error(`Other error, error code: ${err.code}`);
       }
     });
   }
@@ -5683,11 +5683,11 @@ struct Index {
   initPlayer(): void {
     this.player.url = 'https://example.com/test.mp4';
     this.player.on('error', (err: BusinessError) => {
-      // 修改：网络场景错误码由 5400103 废弃，改为细化后的 5411001~5411011 范围
+      // Modified: Network scenario error code 5400103 is deprecated and replaced with the refined range 5411001~5411011
       if (err.code >= 5411001 && err.code <= 5411011) {
-        console.error('网络场景 IO 错误');
+        console.error('Network scenario IO error');
       } else {
-        console.error(`其他错误，错误码: ${err.code}`);
+        console.error(`Other error, error code: ${err.code}`);
       }
     });
   }
@@ -5767,7 +5767,7 @@ struct Index {
 void OnError(OH_AVPlayer *player, int32_t errorCode, const char *errorMsg) {
     if (errorCode == AV_ERR_IO) {
         std::cout << ""IO error occurred, msg="" << errorMsg << std::endl;
-        // 处理IO错误
+        // Handle IO error
     } else {
         std::cout << ""Other error occurred, code="" << errorCode 
                   << "", msg="" << errorMsg << std::endl;
@@ -5780,7 +5780,7 @@ int main() {
         return -1;
     }
     OH_AVPlayerSetErrorCallback(player, OnError);
-    // 此处省略设置数据源、准备、播放等生命周期操作
+    // Lifecycle operations such as setting data source, preparing, and playing are omitted here
     OH_AVPlayer_Release(player);
     return 0;
 }
@@ -5798,13 +5798,13 @@ constexpr int32_t AV_ERR_IO_NETWORK_BEGIN = 5411001;
 constexpr int32_t AV_ERR_IO_NETWORK_END = 5411011;
 
 void OnError(OH_AVPlayer *player, int32_t errorCode, const char *errorMsg) {
-    // 修改：网络场景IO错误码不再统一返回AV_ERR_IO，而是细化为5411001~5411011，
-    // 因此需要新增该范围内错误码的判断，否则网络IO失败将无法被识别和处理。
+    // Modified: Network scenario IO error codes no longer uniformly return AV_ERR_IO, but are refined into 5411001~5411011,
+    // Therefore, checks for error codes within this range must be added; otherwise network IO failures cannot be recognized and handled.
     if (errorCode == AV_ERR_IO ||
         (errorCode >= AV_ERR_IO_NETWORK_BEGIN && errorCode <= AV_ERR_IO_NETWORK_END)) {
         std::cout << ""IO error occurred, code="" << errorCode 
                   << "", msg="" << errorMsg << std::endl;
-        // 处理IO错误
+        // Handle IO error
     } else {
         std::cout << ""Other error occurred, code="" << errorCode 
                   << "", msg="" << errorMsg << std::endl;
@@ -5817,7 +5817,7 @@ int main() {
         return -1;
     }
     OH_AVPlayerSetErrorCallback(player, OnError);
-    // 此处省略设置数据源、准备、播放等生命周期操作
+    // Lifecycle operations such as setting data source, preparing, and playing are omitted here
     OH_AVPlayer_Release(player);
     return 0;
 }
@@ -5829,7 +5829,7 @@ int main() {
 #include <cstdint>
 
 void OnError(OH_AVPlayer *player, int32_t errorCode, const char *errorMsg) {
-    // 不依赖具体错误码值，仅记录错误码和错误信息
+    // Does not rely on specific error code values; only logs error code and error message
     std::cout << ""Player error callback, code="" << errorCode
               << "", msg="" << (errorMsg != nullptr ? errorMsg : ""null"") << std::endl;
 }
@@ -5840,7 +5840,7 @@ int main() {
         return -1;
     }
     OH_AVPlayerSetErrorCallback(player, OnError);
-    // 此处省略设置数据源、准备、播放等生命周期操作
+    // Lifecycle operations such as setting data source, preparing, and playing are omitted here
     OH_AVPlayer_Release(player);
     return 0;
 }
@@ -5851,7 +5851,7 @@ int main() {
 #include <cstdint>
 
 void OnError(OH_AVPlayer *player, int32_t errorCode, const char *errorMsg) {
-    // 无需适配：错误码细化不影响仅打印错误信息的场景
+    // No adaptation needed: Error code refinement does not affect scenarios that only print error info
     std::cout << ""Player error callback, code="" << errorCode
               << "", msg="" << (errorMsg != nullptr ? errorMsg : ""null"") << std::endl;
 }
@@ -5862,7 +5862,7 @@ int main() {
         return -1;
     }
     OH_AVPlayerSetErrorCallback(player, OnError);
-    // 此处省略设置数据源、准备、播放等生命周期操作
+    // Lifecycle operations such as setting data source, preparing, and playing are omitted here
     OH_AVPlayer_Release(player);
     return 0;
 }
@@ -5884,29 +5884,29 @@ struct CustomScanPage {
     try {
       await atManager.requestPermissionsFromUser(context, [permission]);
     } catch (err) {
-      console.error(`请求权限失败: ${JSON.stringify(err)}`);
+      console.error(`Failed to request permissions: ${JSON.stringify(err)}`);
     }
   }
 
   async handleInit() {
     try {
       scanBarcode.customScan.init({ scanType: 'qr' });
-      this.message = '初始化成功';
+      this.message = 'Initialized successfully';
     } catch (err) {
       const error = err as BusinessError;
       if (error.code === 1000500001) {
-        // 权限不足，申请相机权限
-        this.message = '权限不足，正在申请相机权限...';
+        // Insufficient permissions, request camera permission
+        this.message = 'Insufficient permissions, requesting camera permission...';
         await this.requestCameraPermission();
       } else {
-        this.message = `初始化失败: ${error.code} ${error.message}`;
+        this.message = `Initialization failed: ${error.code} ${error.message}`;
       }
     }
   }
 
   build() {
     Column() {
-      Button('初始化扫码')
+      Button('Initialize Scan')
         .onClick(() => {
           this.handleInit();
         })
@@ -5934,30 +5934,30 @@ struct CustomScanPage {
     try {
       await atManager.requestPermissionsFromUser(context, [permission]);
     } catch (err) {
-      console.error(`请求权限失败: ${JSON.stringify(err)}`);
+      console.error(`Failed to request permissions: ${JSON.stringify(err)}`);
     }
   }
 
   async handleInit() {
     try {
       scanBarcode.customScan.init({ scanType: 'qr' });
-      this.message = '初始化成功';
+      this.message = 'Initialized successfully';
     } catch (err) {
       const error = err as BusinessError;
-      // 修改：错误码由1000500001变更为201
+      // Modified: Error code changed from 1000500001 to 201
       if (error.code === 201) {
-        // 权限不足，申请相机权限
-        this.message = '权限不足，正在申请相机权限...';
+        // Insufficient permissions, request camera permission
+        this.message = 'Insufficient permissions, requesting camera permission...';
         await this.requestCameraPermission();
       } else {
-        this.message = `初始化失败: ${error.code} ${error.message}`;
+        this.message = `Initialization failed: ${error.code} ${error.message}`;
       }
     }
   }
 
   build() {
     Column() {
-      Button('初始化扫码')
+      Button('Initialize Scan')
         .onClick(() => {
           this.handleInit();
         })
@@ -5982,17 +5982,17 @@ struct SimpleScanPage {
   async handleInit() {
     try {
       scanBarcode.customScan.init({ scanType: 'qr' });
-      this.message = '初始化成功';
+      this.message = 'Initialized successfully';
     } catch (err) {
       const error = err as BusinessError;
-      this.message = `初始化失败: ${error.code} ${error.message}`;
-      console.error(`错误码: ${error.code}`);
+      this.message = `Initialization failed: ${error.code} ${error.message}`;
+      console.error(`Error code: ${error.code}`);
     }
   }
 
   build() {
     Column() {
-      Button('初始化扫码')
+      Button('Initialize Scan')
         .onClick(() => {
           this.handleInit();
         })
@@ -6015,18 +6015,18 @@ struct SimpleScanPage {
   async handleInit() {
     try {
       scanBarcode.customScan.init({ scanType: 'qr' });
-      this.message = '初始化成功';
+      this.message = 'Initialized successfully';
     } catch (err) {
       const error = err as BusinessError;
-      // 无需适配：仅记录错误码，不根据具体错误码分支
-      this.message = `初始化失败: ${error.code} ${error.message}`;
-      console.error(`错误码: ${error.code}`);
+      // No adaptation needed: only logs the error code without branching on specific error codes
+      this.message = `Initialization failed: ${error.code} ${error.message}`;
+      console.error(`Error code: ${error.code}`);
     }
   }
 
   build() {
     Column() {
-      Button('初始化扫码')
+      Button('Initialize Scan')
         .onClick(() => {
           this.handleInit();
         })
@@ -6067,7 +6067,7 @@ struct ScanAdaptScene {
           this.viewControl.surfaceId = this.surfaceId;
         })
 
-      Button('开始扫描')
+      Button('Start Scanning')
         .onClick(() => {
           this.startScan();
         })
@@ -6080,11 +6080,11 @@ struct ScanAdaptScene {
         if (err.code === 1000500001) {
           this.requestCameraPermission();
         } else {
-          promptAction.showToast({ message: `扫描失败: ${err.message}` });
+          promptAction.showToast({ message: `Scan failed: ${err.message}` });
         }
       } else {
         if (result && result.length > 0) {
-          promptAction.showToast({ message: `扫描成功: ${result[0].originalValue}` });
+          promptAction.showToast({ message: `Scan succeeded: ${result[0].originalValue}` });
         }
       }
     };
@@ -6092,7 +6092,7 @@ struct ScanAdaptScene {
   }
 
   private requestCameraPermission(): void {
-    promptAction.showToast({ message: '相机权限不足，请授权后重试' });
+    promptAction.showToast({ message: 'Insufficient camera permission, please grant permission and retry' });
   }
 }
 ","
@@ -6124,7 +6124,7 @@ struct ScanAdaptScene {
           this.viewControl.surfaceId = this.surfaceId;
         })
 
-      Button('开始扫描')
+      Button('Start Scanning')
         .onClick(() => {
           this.startScan();
         })
@@ -6134,15 +6134,15 @@ struct ScanAdaptScene {
   private startScan(): void {
     let callback: (err: BusinessError, result?: Array<scanBarcode.ScanResult>) => void = (err, result) => {
       if (err) {
-        // 修改：权限不足错误码由1000500001变更为201
+        // Modified: Insufficient permission error code changed from 1000500001 to 201
         if (err.code === 201) {
           this.requestCameraPermission();
         } else {
-          promptAction.showToast({ message: `扫描失败: ${err.message}` });
+          promptAction.showToast({ message: `Scan failed: ${err.message}` });
         }
       } else {
         if (result && result.length > 0) {
-          promptAction.showToast({ message: `扫描成功: ${result[0].originalValue}` });
+          promptAction.showToast({ message: `Scan succeeded: ${result[0].originalValue}` });
         }
       }
     };
@@ -6150,7 +6150,7 @@ struct ScanAdaptScene {
   }
 
   private requestCameraPermission(): void {
-    promptAction.showToast({ message: '相机权限不足，请授权后重试' });
+    promptAction.showToast({ message: 'Insufficient camera permission, please grant permission and retry' });
   }
 }
 "
@@ -6184,7 +6184,7 @@ struct ScanNoAdaptScene {
           this.viewControl.surfaceId = this.surfaceId;
         })
 
-      Button('开始扫描')
+      Button('Start Scanning')
         .onClick(() => {
           this.startScan();
         })
@@ -6194,10 +6194,10 @@ struct ScanNoAdaptScene {
   private startScan(): void {
     let callback: (err: BusinessError, result?: Array<scanBarcode.ScanResult>) => void = (err, result) => {
       if (err) {
-        promptAction.showToast({ message: `扫描失败: ${err.code} ${err.message}` });
+        promptAction.showToast({ message: `Scan failed: ${err.code} ${err.message}` });
       } else {
         if (result && result.length > 0) {
-          promptAction.showToast({ message: `扫描成功: ${result[0].originalValue}` });
+          promptAction.showToast({ message: `Scan succeeded: ${result[0].originalValue}` });
         }
       }
     };
@@ -6233,7 +6233,7 @@ struct ScanNoAdaptScene {
           this.viewControl.surfaceId = this.surfaceId;
         })
 
-      Button('开始扫描')
+      Button('Start Scanning')
         .onClick(() => {
           this.startScan();
         })
@@ -6243,10 +6243,10 @@ struct ScanNoAdaptScene {
   private startScan(): void {
     let callback: (err: BusinessError, result?: Array<scanBarcode.ScanResult>) => void = (err, result) => {
       if (err) {
-        promptAction.showToast({ message: `扫描失败: ${err.code} ${err.message}` });
+        promptAction.showToast({ message: `Scan failed: ${err.code} ${err.message}` });
       } else {
         if (result && result.length > 0) {
-          promptAction.showToast({ message: `扫描成功: ${result[0].originalValue}` });
+          promptAction.showToast({ message: `Scan succeeded: ${result[0].originalValue}` });
         }
       }
     };
@@ -6275,7 +6275,7 @@ struct ScanComponent {
     } catch (error) {
       let err = error as BusinessError;
       if (err.code === 1000500001) {
-        // 权限不足，申请相机权限
+        // Insufficient permissions, request camera permission
         this.requestCameraPermission();
       } else {
         console.error(`start failed, code: ${err.code}, message: ${err.message}`);
@@ -6284,13 +6284,13 @@ struct ScanComponent {
   }
 
   requestCameraPermission() {
-    // 模拟申请相机权限
+    // Simulate requesting camera permission
     console.log('Requesting camera permission...');
   }
 
   build() {
     Column() {
-      Button('开始扫码').onClick(() => {
+      Button('Start Scan').onClick(() => {
         this.startScan();
       })
       Text(this.scanResult).fontSize(16).margin({ top: 20 })
@@ -6319,9 +6319,9 @@ struct ScanComponent {
       this.scanResult = JSON.stringify(result);
     } catch (error) {
       let err = error as BusinessError;
-      // 修改：错误码由1000500001变更为201，适配新错误码
+      // Modified: Error code changed from 1000500001 to 201; adapt to the new error code
       if (err.code === 201) {
-        // 权限不足，申请相机权限
+        // Insufficient permissions, request camera permission
         this.requestCameraPermission();
       } else {
         console.error(`start failed, code: ${err.code}, message: ${err.message}`);
@@ -6330,13 +6330,13 @@ struct ScanComponent {
   }
 
   requestCameraPermission() {
-    // 模拟申请相机权限
+    // Simulate requesting camera permission
     console.log('Requesting camera permission...');
   }
 
   build() {
     Column() {
-      Button('开始扫码').onClick(() => {
+      Button('Start Scan').onClick(() => {
         this.startScan();
       })
       Text(this.scanResult).fontSize(16).margin({ top: 20 })
@@ -6373,7 +6373,7 @@ struct ScanComponent {
 
   build() {
     Column() {
-      Button('开始扫码').onClick(() => {
+      Button('Start Scan').onClick(() => {
         this.startScan();
       })
       Text(this.scanResult).fontSize(16).margin({ top: 20 })
@@ -6383,7 +6383,7 @@ struct ScanComponent {
   }
 }
 ","
-// 无需适配，代码保持不变
+// No adaptation needed, code remains unchanged
 import { BusinessError } from '@kit.BasicServicesKit';
 import { scanBarcode, customScan } from '@kit.ScanKit';
 
@@ -6409,7 +6409,7 @@ struct ScanComponent {
 
   build() {
     Column() {
-      Button('开始扫码').onClick(() => {
+      Button('Start Scan').onClick(() => {
         this.startScan();
       })
       Text(this.scanResult).fontSize(16).margin({ top: 20 })
@@ -6439,17 +6439,17 @@ struct ScanPreview {
 
   updateCodePosition() {
     let rotation: number;
-    // 变更前：针对手机和平板设备类型做特殊适配，使用不同的属性值
+    // Before change: Special adaptation for phone and tablet device types using different property values
     if (deviceInfo.deviceType === 'phone') {
       rotation = this.displayInfo.rotation;
       hilog.info(0x0000, 'ScanPreview', 'Phone rotation: %{public}d', rotation);
     } else {
-      // 平板设备使用orientation属性，且需要对角度做特殊换算（示例：加上90度偏移）
+      // Tablet devices use the orientation property and require special angle conversion (e.g., adding a 90-degree offset)
       let orientation = this.displayInfo.orientation;
       rotation = (orientation + 90) % 360;
       hilog.info(0x0000, 'ScanPreview', 'Tablet rotation adjusted from orientation: %{public}d', rotation);
     }
-    // 根据旋转角度和预览尺寸计算码图位置
+    // Calculate barcode image position based on rotation angle and preview size
     if (rotation === 0 || rotation === 180) {
       this.codePositionX = this.previewWidth / 2;
       this.codePositionY = this.previewHeight / 2;
@@ -6462,16 +6462,16 @@ struct ScanPreview {
 
   build() {
     Column() {
-      Text('自定义扫码预览')
+      Text('Custom Scan Preview')
         .fontSize(20)
         .margin({ bottom: 20 })
-      // 模拟XComponent区域
+      // Simulate XComponent area
       Stack() {
         Column()
           .width('100%')
           .height('100%')
           .backgroundColor(Color.Gray)
-        Text('二维码区域')
+        Text('QR Code Area')
           .position({ x: this.codePositionX, y: this.codePositionY })
           .backgroundColor(Color.Green)
       }
@@ -6501,10 +6501,10 @@ struct ScanPreview {
   }
 
   updateCodePosition() {
-    // 修改：统一使用Display对象的rotation属性处理手机和平板设备，移除设备类型判断和特殊偏移逻辑
+    // Modified: Uniformly use the Display object's rotation property for both phone and tablet devices, removing device type checks and special offset logic
     let rotation: number = this.displayInfo.rotation;
     hilog.info(0x0000, 'ScanPreview', 'Unified rotation: %{public}d', rotation);
-    // 根据旋转角度和预览尺寸计算码图位置
+    // Calculate barcode image position based on rotation angle and preview size
     if (rotation === 0 || rotation === 180) {
       this.codePositionX = this.previewWidth / 2;
       this.codePositionY = this.previewHeight / 2;
@@ -6517,16 +6517,16 @@ struct ScanPreview {
 
   build() {
     Column() {
-      Text('自定义扫码预览')
+      Text('Custom Scan Preview')
         .fontSize(20)
         .margin({ bottom: 20 })
-      // 模拟XComponent区域
+      // Simulate XComponent area
       Stack() {
         Column()
           .width('100%')
           .height('100%')
           .backgroundColor(Color.Gray)
-        Text('二维码区域')
+        Text('QR Code Area')
           .position({ x: this.codePositionX, y: this.codePositionY })
           .backgroundColor(Color.Green)
       }
@@ -6548,11 +6548,11 @@ struct RotationComponent {
 
   build() {
     Column() {
-      Text('组件旋转示例')
+      Text('Component Rotation Example')
         .fontSize(24)
         .margin({ bottom: 30 })
-      // 使用rotation属性设置组件旋转角度，不涉及设备类型适配
-      Text('旋转45度')
+      // Use the rotation property to set component rotation angle without device-type adaptation
+      Text('Rotate 45 degrees')
         .fontSize(20)
         .width(200)
         .height(100)
@@ -6575,11 +6575,11 @@ struct RotationComponent {
 
   build() {
     Column() {
-      Text('组件旋转示例')
+      Text('Component Rotation Example')
         .fontSize(24)
         .margin({ bottom: 30 })
-      // 使用rotation属性设置组件旋转角度，设备旋转属性变更不影响组件旋转设置
-      Text('旋转45度')
+      // Use the rotation property to set component rotation angle; device rotation changes do not affect component rotation settings
+      Text('Rotate 45 degrees')
         .fontSize(20)
         .width(200)
         .height(100)
@@ -6648,7 +6648,7 @@ struct ScanAdaptation {
       XComponent({ id: 'cameraPreview', type: 'surface', libraryname: 'scan' })
         .width(this.xComponentWidth)
         .height(this.xComponentHeight)
-      Text(`扫码位置: (${this.scanPositionX}, ${this.scanPositionY})`)
+      Text(`Scan position: (${this.scanPositionX}, ${this.scanPositionY})`)
         .fontSize(16)
     }
     .width('100%')
@@ -6674,7 +6674,7 @@ struct ScanAdaptation {
 
   calculateScanPosition(): void {
     let dis = display.getDefaultDisplaySync();
-    // 修改：修改原因：统一使用rotation属性处理手机和平板设备，避免因orientation值不一致导致位置错误
+    // Modified: Reason: Standardize on the rotation property for both phone and tablet devices to avoid positioning errors caused by inconsistent orientation values
     let effectiveRotation = dis.rotation;
     this.updatePosition(effectiveRotation);
   }
@@ -6694,7 +6694,7 @@ struct ScanAdaptation {
       XComponent({ id: 'cameraPreview', type: 'surface', libraryname: 'scan' })
         .width(this.xComponentWidth)
         .height(this.xComponentHeight)
-      Text(`扫码位置: (${this.scanPositionX}, ${this.scanPositionY})`)
+      Text(`Scan position: (${this.scanPositionX}, ${this.scanPositionY})`)
         .fontSize(16)
     }
     .width('100%')
@@ -6722,17 +6722,17 @@ struct OrientationDisplay {
     let dis = display.getDefaultDisplaySync();
     let orientation = dis.orientation;
     if (orientation === display.Orientation.PORTRAIT) {
-      this.orientationText = '竖屏';
+      this.orientationText = 'Portrait';
     } else if (orientation === display.Orientation.LANDSCAPE) {
-      this.orientationText = '横屏';
+      this.orientationText = 'Landscape';
     } else {
-      this.orientationText = '未知';
+      this.orientationText = 'Unknown';
     }
   }
 
   build() {
     Column({ space: 20 }) {
-      Text(`当前屏幕方向: ${this.orientationText}`)
+      Text(`Current screen orientation: ${this.orientationText}`)
         .fontSize(20)
     }
     .width('100%')
@@ -6757,17 +6757,17 @@ struct OrientationDisplay {
     let dis = display.getDefaultDisplaySync();
     let orientation = dis.orientation;
     if (orientation === display.Orientation.PORTRAIT) {
-      this.orientationText = '竖屏';
+      this.orientationText = 'Portrait';
     } else if (orientation === display.Orientation.LANDSCAPE) {
-      this.orientationText = '横屏';
+      this.orientationText = 'Landscape';
     } else {
-      this.orientationText = '未知';
+      this.orientationText = 'Unknown';
     }
   }
 
   build() {
     Column({ space: 20 }) {
-      Text(`当前屏幕方向: ${this.orientationText}`)
+      Text(`Current screen orientation: ${this.orientationText}`)
         .fontSize(20)
     }
     .width('100%')

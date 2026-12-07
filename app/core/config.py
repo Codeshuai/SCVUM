@@ -33,7 +33,7 @@ class Settings:
         production = os.environ.get('APIPILOT_ENV') == 'production'
         token = os.environ.get('APIPILOT_ACCESS_TOKEN', '')
         if production and len(token) < 24:
-            raise RuntimeError('生产环境必须设置至少 24 字符的 APIPILOT_ACCESS_TOKEN。')
+            raise RuntimeError('Production requires APIPILOT_ACCESS_TOKEN to be at least 24 characters long.')
         roots = () if production else tuple(project_path(p) for p in
             os.environ.get('APIPILOT_LOCAL_ROOTS', '').split(os.pathsep) if p)
         return cls(data_dir=project_path(data_dir or os.environ.get('APIPILOT_DATA_DIR', '.apipilot')),

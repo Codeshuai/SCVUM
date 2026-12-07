@@ -12,7 +12,7 @@ from app.services import detection, generation, test_cases
 from app.services.versions import adaptation_plan
 
 logger = logging.getLogger('apipilot')
-NO_ADAPTATION_MESSAGE = '当前代码不涉及不兼容变更，无需适配'
+NO_ADAPTATION_MESSAGE = 'No incompatible API usages detected; no adaptation required.'
 
 
 class StopRequested(Exception):
@@ -34,9 +34,9 @@ class AdaptationService:
             project = self.projects.owned(pid, owner)
             job = project.get('job') or {}
             if job.get('status') not in ('queued', 'running'):
-                raise ServiceError('当前没有正在运行的检测任务。', 409)
+                raise ServiceError('No active detection job is currently running.', 409)
             job['cancel_requested'] = True
-            job['message'] = '正在安全停止，当前处理中的文件结束后不再继续…'
+            job['message'] = 'Stopping safely after the file currently being processed finishes...'
             self.store.save(project)
             return public_project(project)
 
@@ -51,7 +51,7 @@ class AdaptationService:
     def start(self, pid, owner, source, target, scope='all', path=None, consent=False,
               target_system='harmonyos', user_model=None):
         if target_system != 'harmonyos':
-            raise ServiceError('Android 适配知识库和修复器尚未配置，目前仅支持 HarmonyOS。')
+            raise ServiceError('Android knowledge base is not bundled in this web demo instance; select HarmonyOS or add Android knowledge files.')
         selected_plan = adaptation_plan(source, target)
         with self.store.lock:
             project = self.projects.owned(pid, owner)
@@ -59,10 +59,10 @@ class AdaptationService:
             paths = [item['path'] for item in project['files'] if item['source']]
             if scope == 'file':
                 if path not in paths:
-                    raise ServiceError('请选择一个可检测的源码文件。')
+                    raise ServiceError('Please select a valid source file to scan.')
                 paths = [path]
             elif scope != 'all':
-                raise ServiceError('无效的检测范围。')
+                raise ServiceError('Invalid detection scope.')
             builtin_project = bool(project.get('builtin_case'))
             builtin_batch = bool(builtin_project and scope == 'all')
             placeholders = [self.projects.builtin_for_path(project, item) for item in paths]
@@ -73,13 +73,13 @@ class AdaptationService:
                 skipped_paths = {item['path'] for item in placeholders}
                 paths = [item for item in paths if item not in skipped_paths]
             elif placeholders:
-                names = '、'.join(item['id'] for item in placeholders[:3])
-                suffix = ' 等' if len(placeholders) > 3 else ''
-                raise ServiceError(f'{names}{suffix} 尚未填充测试源码，请编辑保存后再检测。')
+                names = ', '.join(item['id'] for item in placeholders[:3])
+                suffix = ' et al.' if len(placeholders) > 3 else ''
+                raise ServiceError(f'{names}{suffix} has no test source code yet; please edit and save before scanning.')
             if len(paths) > 100:
-                raise ServiceError('单次最多检测 100 个源码文件，请分批导入。')
+                raise ServiceError('At most 100 source files can be scanned per run; please import in batches.')
             if not paths:
-                raise ServiceError('当前项目没有已填充且可检测的源码文件。')
+                raise ServiceError('No populated source files available for detection in this project.')
             plans = {}
             for item in paths:
                 case = self.projects.builtin_for_path(project, item) if builtin_project else None
@@ -99,14 +99,14 @@ class AdaptationService:
             user_model = validate_user_model(user_model)
             semantic = is_configured(user_model)
             if semantic and not consent:
-                raise ServiceError('请确认允许将源码发送给当前选择的模型服务。')
+                raise ServiceError('Please confirm consent to send source code to the selected LLM service.')
             if not self.slots.acquire(blocking=False):
-                raise ServiceError('服务正在处理其他任务，请稍后重试。', 429)
+                raise ServiceError('Server is busy processing other jobs; please retry shortly.', 429)
             try:
                 self.clear_results(project, paths, plans, builtin_batch)
                 project['target_system'] = target_system
                 project['job'] = {'id': uuid.uuid4().hex, 'status': 'queued', 'total': len(paths),
-                                  'completed': 0, 'errors': [], 'message': '任务已排队…', 'semantic': semantic,
+                                  'completed': 0, 'errors': [], 'message': 'Job queued...', 'semantic': semantic,
                                   'scope': scope, 'paths': paths, 'no_changes': False,
                                   'target_system': target_system, 'builtin_case_versions': builtin_project,
                                   'skipped_placeholders': skipped_placeholders,
@@ -117,7 +117,7 @@ class AdaptationService:
                 self.executor.submit(self.worker, pid, paths, plans, semantic, user_model)
             except Exception:
                 self.slots.release()
-                project['job'].update(status='failed', message='任务提交失败，请重试。')
+                project['job'].update(status='failed', message='Failed to submit job; please retry.')
                 self.store.save(project)
                 raise
             return public_project(project)
@@ -149,7 +149,7 @@ class AdaptationService:
             logger.exception('Job stopped unexpectedly')
             with self.store.lock:
                 project = self.store.get(pid)
-                project['job'].update(status='failed', message='任务异常终止，请重新检测。')
+                project['job'].update(status='failed', message='Job terminated unexpectedly; please re-run detection.')
                 self.store.save(project)
         finally:
             # user_model is deliberately not copied into project state; clearing the
@@ -160,8 +160,8 @@ class AdaptationService:
     def _run_worker(self, pid, paths, plans, semantic):
         with self.store.lock:
             project = self.store.get(pid)
-            message = ('正在安全停止，尚未开始的文件不会继续处理…'
-                       if project['job'].get('cancel_requested') else '正在检测 API 使用位置…')
+            message = ('Stopping safely; remaining queued files will not be processed...'
+                       if project['job'].get('cancel_requested') else 'Detecting candidate and affected API usages...')
             project['job'].update(status='running', message=message)
             self.store.save(project)
         errors = []
@@ -170,7 +170,7 @@ class AdaptationService:
                 break
             plan = plans[path]
             findings, proposal = [], None
-            outcome = {'status': 'failed', 'message': '检测未完成，请重试。'}
+            outcome = {'status': 'failed', 'message': 'Detection did not complete; please retry.'}
             with self.store.lock:
                 case = self.projects.builtin_for_path(self.store.get(pid), path)
             force_builtin_generation = bool(
@@ -183,7 +183,7 @@ class AdaptationService:
                 raw = self.store.content(pid, path)
                 content = raw.decode('utf-8-sig')
                 if len(content) > 80000:
-                    raise ValueError('文件超过 80,000 字符的检测上限，请拆分后处理。')
+                    raise ValueError('File exceeds the 80,000-character limit; please split it before scanning.')
                 findings = detection.detect_file(content, path, plan['source'], plan['target'], semantic=semantic)
                 self.ensure_not_stopped(pid)
                 for item in findings:
@@ -191,7 +191,7 @@ class AdaptationService:
                 if semantic and findings:
                     with self.store.lock:
                         project = self.store.get(pid)
-                        project['job']['message'] = '正在生成修复方案：' + path
+                        project['job']['message'] = 'Generating adaptation patch: ' + path
                         self.store.save(project)
                     proposal = generation.generate_proposal(
                         content, findings,
@@ -201,7 +201,7 @@ class AdaptationService:
                     if proposal['changed'] and not case:
                         with self.store.lock:
                             project = self.store.get(pid)
-                            project['job']['message'] = '正在生成并判定输入/输出回归测试：' + path
+                            project['job']['message'] = 'Generating and evaluating I/O regression test: ' + path
                             self.store.save(project)
                         proposal['regression_test'] = generation.generate_regression_test(proposal, findings)
                         self.ensure_not_stopped(pid)
@@ -213,16 +213,15 @@ class AdaptationService:
                     reference = test_cases.reference_result(case['id'], raw)
                     if not reference['source_matches']:
                         reference_validation = self.invalid_reference_validation(
-                            '当前内置样本源码与固定参考结果的输入指纹不一致，旧基准不再适用。'
-                            '为避免错误计分，本样本判定为未通过；请恢复内置模板或重新生成并审核参考结果。')
+                            'Built-in sample source hash no longer matches the frozen reference input. '
+                            'To prevent invalid scoring, this sample is marked failed; restore the template or regenerate references.')
                     elif not semantic:
                         reference_validation = self.invalid_reference_validation(
-                            '当前未配置可用模型，无法完成候选代码与固定参考结果的语义等价评审，'
-                            '因此本样本不能计为优化正确。')
+                            'No LLM service is configured to perform semantic equivalence evaluation against the frozen reference.')
                     else:
                         with self.store.lock:
                             project = self.store.get(pid)
-                            project['job']['message'] = '正在与固定正确结果进行语义对比：' + path
+                            project['job']['message'] = 'Evaluating semantic equivalence against reference: ' + path
                             self.store.save(project)
                         if reference.get('expected_outcome') == 'no_adaptation':
                             changed = bool(proposal and proposal.get('changed'))
@@ -237,7 +236,7 @@ class AdaptationService:
                         if not reference_validation['passed']:
                             with self.store.lock:
                                 project = self.store.get(pid)
-                                project['job']['message'] = '首次验证未通过，正在自动重新检测并修复：' + path
+                                project['job']['message'] = 'Initial validation failed; automatically retrying detection and patch generation: ' + path
                                 self.store.save(project)
                             try:
                                 findings, proposal, reference_validation = self._retry_builtin_case(
@@ -247,10 +246,10 @@ class AdaptationService:
                                 logger.warning('Built-in retry failed (%s), project=%s',
                                                type(retry_error).__name__, pid)
                                 detail = (str(retry_error) if isinstance(retry_error, ValueError)
-                                          else '模型调用或处理过程异常。')
+                                          else 'Unexpected error during model call or processing.')
                                 findings, proposal = [], None
                                 reference_validation = self.invalid_reference_validation(
-                                    '首次验证未通过；第二次完整运行仍未能完成有效验证：' + detail)
+                                    'Initial validation failed and automatic retry did not complete valid verification: ' + detail)
                             reference_validation['attempt_count'] = 2
                             reference_validation['retried'] = True
                     if proposal:
@@ -258,7 +257,7 @@ class AdaptationService:
                 if case and reference_validation and not reference_validation['passed']:
                     outcome = {
                         'status': 'test_failed',
-                        'message': '固定正确结果语义对比未通过，不能计为优化正确。',
+                        'message': 'Semantic equivalence check against the frozen reference failed.',
                         'reference_validation': reference_validation,
                     }
                 elif semantic and (not findings or (proposal and not proposal['changed'])):
@@ -267,17 +266,17 @@ class AdaptationService:
                     if case:
                         outcome = {
                             'status': 'pending',
-                            'message': '固定正确结果语义对比通过，修复方案等待审阅。',
+                            'message': 'Semantic equivalence verified; patch proposal ready for review.',
                         }
                     else:
                         regression = proposal.get('regression_test', {})
                         outcome = ({'status': 'pending',
-                                    'message': '回归测试通过，修复方案等待审阅。'}
+                                    'message': 'Regression test passed; patch proposal ready for review.'}
                                    if regression.get('passed') else
                                    {'status': 'test_failed',
-                                    'message': '修复前后输入/输出不一致，已禁止接受该方案。'})
+                                    'message': 'Pre/post-patch I/O mismatch detected; accepting this proposal is blocked.'})
                 else:
-                    outcome = {'status': 'candidate', 'message': '仅完成名称匹配，尚未进行语义确认。'}
+                    outcome = {'status': 'candidate', 'message': 'Syntactic candidate match only; semantic verification not yet run.'}
                 if reference_validation and 'reference_validation' not in outcome:
                     outcome['reference_validation'] = reference_validation
             except StopRequested:
@@ -286,7 +285,7 @@ class AdaptationService:
                 pass
             except Exception as exc:
                 logger.warning('Adaptation failed (%s), project=%s', type(exc).__name__, pid)
-                error = str(exc) if isinstance(exc, ValueError) else '检测或模型调用失败，请检查服务端模型配置后重试。'
+                error = str(exc) if isinstance(exc, ValueError) else 'Detection or LLM call failed; check model service configuration and retry.'
                 errors.append({'file': path, 'message': error})
                 outcome = {'status': 'failed', 'message': error}
                 # A generated proposal is not reviewable until every required
@@ -297,8 +296,8 @@ class AdaptationService:
                     item['status'] = 'detected'
                 if case:
                     reference_validation = self.invalid_reference_validation(
-                        '该内置样本未完成检测、修复和语义对比，无法证明与固定正确结果功能等价，'
-                        '按准确率口径计为优化不正确。')
+                        'This built-in sample did not complete detection, patch generation, and semantic evaluation, '
+                        'so equivalence cannot be established.')
                     outcome['reference_validation'] = reference_validation
             with self.store.lock:
                 project = self.store.get(pid)
@@ -310,7 +309,7 @@ class AdaptationService:
                 visible_errors = [error for error in errors
                                   if error.get('file') not in invalidated]
                 project['job'].update(completed=index + 1, errors=visible_errors,
-                                      message=f'已处理 {index + 1} / {len(paths)} 个文件')
+                                      message=f'Processed {index + 1} / {len(paths)} file(s)')
                 self.store.save(project)
         with self.store.lock:
             project = self.store.get(pid)
@@ -329,16 +328,16 @@ class AdaptationService:
                 project.get('proposals', {}).get(path, {}).get('regression_test', {}).get('passed') is False
                 for path in effective_paths if path not in builtin_paths)
             stopped = cancel_requested and processed_count < len(paths)
-            message = (f'任务已停止，保留已完成的 {processed_count}/{len(paths)} 个文件结果。' if stopped else
-                       '部分文件失败，请查看错误详情。' if errors else
+            message = (f'Job stopped; retained results for {processed_count}/{len(paths)} completed file(s).' if stopped else
+                       'Some files failed; check error details.' if errors else
                        NO_ADAPTATION_MESSAGE if no_changes else
-                       '内置测试用例检测完成，已按固定正确结果完成语义一致性评审。' if builtin_paths and semantic else
-                       f'{regression_failures} 个修复方案的输入/输出回归测试未通过，已禁止接受。' if regression_failures else
-                       '检测完成，修复方案等待审阅。' if semantic else
-                       '候选检测完成；未配置模型，未进行语义确认或生成修复。')
+                       'Built-in benchmark evaluation completed with semantic equivalence verification.' if builtin_paths and semantic else
+                       f'{regression_failures} patch proposal(s) failed I/O regression testing and cannot be accepted.' if regression_failures else
+                       'Detection completed; patch proposals ready for review.' if semantic else
+                       'Candidate scan completed; configure an LLM service to run semantic alignment and patch generation.')
             skipped = project['job'].get('skipped_placeholders', [])
             if skipped:
-                message += f' 已跳过 {len(skipped)} 个未填充的内置用例。'
+                message += f' Skipped {len(skipped)} unpopulated built-in template(s).'
             accuracy = None
             if builtin_paths:
                 correct = sum(bool(project['file_results'].get(path, {})
@@ -356,9 +355,9 @@ class AdaptationService:
                     'calculation': generation.REFERENCE_CALCULATION,
                     'criterion': generation.REFERENCE_CRITERION,
                 }
-                target_status = '已达到' if accuracy['target_reached'] else '未达到'
-                message += (f' 内置样本语义判定正确 {correct}/{total}，代码优化准确率 '
-                            f'{accuracy["percentage"]:.2f}%，{target_status} 80% 目标。')
+                target_status = 'reached' if accuracy['target_reached'] else 'below'
+                message += (f' Built-in semantic accuracy: {correct}/{total} '
+                            f'({accuracy["percentage"]:.2f}%, {target_status} 80% target).')
             elif semantic:
                 generated = [project.get('proposals', {}).get(path, {}) for path in effective_paths]
                 generated = [proposal for proposal in generated if proposal.get('changed')]
@@ -374,10 +373,10 @@ class AdaptationService:
                         'rate': correct / total,
                         'percentage': correct / total * 100,
                         'calculation': generation.REGRESSION_ACCURACY_CALCULATION,
-                        'criterion': '修复方案的输入/输出回归测试通过即计为测试通过。',
+                        'criterion': 'A patch proposal passes if its pre/post-patch I/O regression outputs match across all scenarios.',
                     }
-                    message += (f' 已生成修复方案的回归测试通过 {correct}/{total}，'
-                                f'测试通过率 {accuracy["percentage"]:.2f}%。')
+                    message += (f' Regression pass rate: {correct}/{total} '
+                                f'({accuracy["percentage"]:.2f}%).')
             project['job'].update(status='stopped' if stopped else ('partial' if errors else 'completed'),
                                   no_changes=no_changes, message=message, accuracy=accuracy,
                                   stopped_by_user=stopped)
@@ -415,7 +414,7 @@ class AdaptationService:
             'confidence': 'high',
             'analysis': analysis,
             'dimensions': [],
-            'risks': ['需要恢复固定样本输入或完成模型评审后重新测试。'],
+            'risks': ['Restore the original built-in sample input or configure an LLM service before re-evaluating.'],
             'criterion': generation.REFERENCE_CRITERION,
             'evaluation_mode': 'reference_validation_unavailable',
         }
@@ -423,25 +422,25 @@ class AdaptationService:
     @staticmethod
     def no_adaptation_validation(passed):
         analysis = (
-            '该样本的固定正确结论为“无需适配”。检测与修复流程未生成代码变更，判定结果与固定结论一致。'
+            'The ground-truth outcome for this sample is "no adaptation required", and AMOVE produced no code modifications.'
             if passed else
-            '该样本的固定正确结论为“无需适配”，但检测与修复流程生成了代码变更，判定结果与固定结论不一致。')
+            'The ground-truth outcome for this sample is "no adaptation required", but unnecessary code modifications were generated.')
         return {
             'passed': passed,
             'equivalent': passed,
             'confidence': 'high',
             'analysis': analysis,
             'dimensions': [
-                {'name': '预期分类', 'passed': passed,
-                 'evidence': '固定基准要求输出“无需适配”。'},
-                {'name': '检测结论', 'passed': passed,
-                 'evidence': ('未产生适配修改。' if passed else '产生了不应存在的适配修改。')},
-                {'name': '代码保持', 'passed': passed,
-                 'evidence': ('原始代码保持不变。' if passed else '候选代码改变了原始文件。')},
-                {'name': '结果一致性', 'passed': passed,
-                 'evidence': ('平台结论与固定正确结论一致。' if passed else '平台结论与固定正确结论冲突。')},
+                {'name': 'Expected Classification', 'passed': passed,
+                 'evidence': 'Ground-truth benchmark requires "no adaptation".'},
+                {'name': 'Detection Decision', 'passed': passed,
+                 'evidence': ('No adaptation patch generated.' if passed else 'Generated an unnecessary adaptation patch.')},
+                {'name': 'Code Preservation', 'passed': passed,
+                 'evidence': ('Original source code remained intact.' if passed else 'Candidate output altered the original file.')},
+                {'name': 'Outcome Consistency', 'passed': passed,
+                 'evidence': ('Decision matches ground truth.' if passed else 'Decision conflicts with ground truth.')},
             ],
-            'risks': ([] if passed else ['应检查场景识别，避免把问题修复或已兼容用法误判为必须适配。']),
+            'risks': ([] if passed else ['Inspect impact condition alignment to avoid false positives on already compatible usages.']),
             'criterion': generation.REFERENCE_CRITERION,
             'evaluation_mode': 'fixed_no_adaptation_outcome',
         }

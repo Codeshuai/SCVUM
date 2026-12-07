@@ -26,16 +26,17 @@ def _get_deepseek_client():
     ).strip()
     if not api_key:
         raise RuntimeError(
-            "Missing LLM API key. Please set DEEPSEEK_API_KEY (or SCVUM_LLM_API_KEY / OPENAI_API_KEY) in your environment or .env file."
+            "Missing LLM API key. Please set AMOVE_LLM_API_KEY or DEEPSEEK_API_KEY in your environment or .env file."
         )
     base_url = os.environ.get("DEEPSEEK_BASE_URL") or os.environ.get("APIPILOT_LLM_BASE_URL") or "https://api.deepseek.com"
     return OpenAI(api_key=api_key, base_url=base_url)
 
-# 强制标准输出为 UTF-8
+
+# Enforce UTF-8 standard output and error streams across platforms
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
 sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8', errors='replace')
 
-# deepseek
+
 def call_llm(system_prompt, user_input):
     client1 = _get_deepseek_client()
     response = client1.chat.completions.create(
@@ -48,15 +49,18 @@ def call_llm(system_prompt, user_input):
     )
     return response.choices[0].message.content
 
+
 def get_data_from_json(json_path):
     with open(json_path, 'r', encoding='utf-8') as f:
         data = json.load(f)
     return data
 
+
 def get_data_from_txt(txt_path):
     with open(txt_path, 'r', encoding='utf-8') as f:
         data = f.read()
     return data
+
 
 def extract_json_blocks(text):
     pattern = r'```json(.*?)```'
@@ -66,27 +70,26 @@ def extract_json_blocks(text):
         json_content = json.loads(content)
         return json_content
     except (IndexError, json.JSONDecodeError) as e:
-        print(f"llm JSON解析错误: {e}")
+        print(f"LLM JSON parsing error: {e}")
         print(text)
         return_content = json.loads(text)
         return return_content
 
+
 def get_code_lstrip(code, tab_width=4):
     lines = code.split('\n')
     min_indent = len(lines[0]) - len(lines[0].lstrip())
-    for line_num, line in enumerate(lines, 1):
-        # 跳过空行
+    for _line_num, line in enumerate(lines, 1):
         if not line.strip():
             continue
-        # 跳过注释行（如果设置）
         if line.lstrip().startswith('#'):
             continue
-        # 计算缩进（处理制表符）
-        line = line.replace('\t', ' ' * tab_width)  # 制表符转空格
+        line = line.replace('\t', ' ' * tab_width)
         indent = len(line) - len(line.lstrip())
         if indent < min_indent:
             min_indent = indent
         return min_indent
+
 
 def indent_code(code, indent):
     code_lstrip = get_code_lstrip(code)
@@ -100,11 +103,9 @@ def indent_code(code, indent):
         difference = int_indent - int_code
         indent_str = ' ' * difference
         for line in lines:
-            # 处理空行
             if line.strip() == '':
                 indented_lines.append('')
                 continue
-            # 添加缩进
             indented_lines.append(indent_str + line)
     else:
         difference = int_code - int_indent
@@ -112,9 +113,9 @@ def indent_code(code, indent):
             if line.strip() == '':
                 indented_lines.append('')
                 continue
-            # 减少缩进
             indented_lines.append(line[difference:])
     return '\n'.join(indented_lines)
+
 
 def code_generation(resource_path, position_csv=None, output_csv=None):
     current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -130,26 +131,27 @@ def code_generation(resource_path, position_csv=None, output_csv=None):
             data = get_data_from_json(os.path.join(resource_path, f"API{row[3]}_change.json"))
             input_code = row[1]
             for item in data:
-                # 知识检索
-                if item.get('API') == row[0]:
+                # Retrieve change knowledge, impact conditions, and API properties
+                if item.get('API') == row[0] or str(item.get('API', '')).removeprefix('function ') == row[0]:
                     replace_dict = {
-                        '{{scene}}': item.get('scene'),
-                        '{{New API level}}': row[3],
-                        '{{Preview API}}': item.get ('API'),
-                        '{{Behavior Before}}': item.get('before'),
-                        '{{Behavior After}}': item.get('after'),
-                        '{{title}}': item.get('title'),
-                        '{{advice}}': item.get('advice')
+                        '{{scene}}': str(item.get('scene', '')),
+                        '{{New API level}}': str(row[3]),
+                        '{{Preview API}}': str(item.get('API', '')),
+                        '{{Behavior Before}}': str(item.get('before', '')),
+                        '{{Behavior After}}': str(item.get('after', '')),
+                        '{{title}}': str(item.get('title', '')),
+                        '{{advice}}': str(item.get('advice', '')),
+                        '{{API usage}}': json.dumps(item.get('API_usage', {}), ensure_ascii=False),
                     }
                     pattern = re.compile("|".join(map(re.escape, replace_dict.keys())))
                     new_prompt = pattern.sub(lambda m: replace_dict[m.group(0)], prompt)
-                    # 代码生成
+                    # Dynamic update & patch generation
                     infer_result = call_llm(new_prompt, input_code)
                     infer_json = extract_json_blocks(infer_result)
-                    adapted_code = infer_json["适配代码"]
-                    if row[6] != -1 and adapted_code != "无":
-                        adapted_code = indent_code(infer_json["适配代码"], row[6])
-                    output_list.append([row[0], infer_json["适配建议"], adapted_code, row[2], row[3]])
+                    adapted_code = infer_json["adapted_code"]
+                    if str(row[6]) != "-1" and adapted_code != "None":
+                        adapted_code = indent_code(adapted_code, row[6])
+                    output_list.append([row[0], infer_json["adaptation_advice"], adapted_code, row[2], row[3]])
                     break
     os.makedirs(os.path.dirname(os.path.abspath(output_csv)), exist_ok=True)
     with open(output_csv, 'w', newline='', encoding='utf-8') as csvfile:
@@ -159,8 +161,8 @@ def code_generation(resource_path, position_csv=None, output_csv=None):
 
 
 if __name__ == '__main__':
-    prompt = """[Persona] 你是一个API变更自动适配器，用于将代码中过时的API更新为最新版本的使用方式。 [/Persona]
-[Audience] 需要适配的代码及API来自于OpenHarmony的应用。 [/Audience]
+    prompt = """[Persona] You are an automated mobile OS SDK API compatibility adapter responsible for updating incompatible API usages to conform to target OS versions while preserving original application functionality. [/Persona]
+[Audience] The target code and SDK APIs belong to mobile OS applications (such as HarmonyOS / OpenHarmony or Android). [/Audience]
 
 [Variable]
     [Preview API]
@@ -168,58 +170,58 @@ if __name__ == '__main__':
         [Preview API Behavior] {{Behavior Before}} [/Preview API Behavior]
         [New API Behavior] {{Behavior After}} [/New API Behavior]
         [API usage] {{API usage}} [/API usage]
-    [Preview API]
-    [API变更场景] {{scene}} [/API变更场景]
-    [适配指导]
+    [/Preview API]
+    [Impact Condition / Change Scenario] {{scene}} [/Impact Condition / Change Scenario]
+    [Adaptation Guidance]
         {{advice}}
-    [/适配指导]
+    [/Adaptation Guidance]
 [/Variable]
 
-[Instruction-1 API场景一致性判断]
-    [Command-1.1] 阅读给定的代码，生成这段代码的AST结构，字符串的形式。
-    [Command-1.2] 再根据生成的AST结构，分析出<Preview API Name>在代码中的使用场景（一句话总结）以及协作API。
-    [Command-1.3] 根据<API变更场景>以及Command-2得到的代码中API的使用场景，请你判断代码中的API是否符合变更场景，如果符合则说明需要针对该变更进行适配；否则就是不符合，则不需要适配。
-    [IF 不符合变更场景]
-        [Command-1.4] 输出以下OUTPUT的json格式，用markdown包裹。不再执行后续的Instruction。注意，整个Instruction-1只有这一个输出，如果是ELSE，则此Instruction无输出。
+[Instruction-1: Impact Condition Alignment]
+    [Command-1.1] Parse the supplied code context and construct a concise AST/structural representation of the code.
+    [Command-1.2] From the structural representation, summarize the concrete usage scenario of <Preview API Name> in one sentence and identify any collaborating APIs in the code.
+    [Command-1.3] Align <Impact Condition / Change Scenario> against the extracted code usage evidence to determine whether this concrete API usage satisfies the impact condition. If satisfied, adaptation is required; otherwise, the usage remains compatible without modification.
+    [IF the impact condition is NOT satisfied]
+        [Command-1.4] Output ONLY the JSON object below wrapped in a ```json Markdown code block, and do not execute subsequent instructions:
         [OUTPUT for Instruction-1]
             {
-                "适配建议": "与变更场景无关，无需适配",
-                "适配代码": "无"
+                "adaptation_advice": "Usage does not satisfy the impact condition; no adaptation required",
+                "adapted_code": "None"
             }
         [/OUTPUT]
     [ELSE]
-        [Command-1.5] 执行Instruction-2
+        [Command-1.5] Proceed to Instruction-2.
 [/Instruction-1]
 
-[Instruction-2 适配建议判断]
-    [Command-2.1] 根据<适配指导>中的内容，判断当前变更是否需要适配。满足以下两个条件之一：（1）如果<适配指导>中提到了无需适配或类似表达（2）当前代码已满足变更后的要求，则无需适配；否则就需要适配。
-    [IF 无需适配]
-        [Command-2.2] 输出以下OUTPUT的json格式，用markdown包裹。输出以下内容，不执行后续的Instruction。注意，整个Instruction-2只有这一个输出，如果是ELSE，则此Instruction无输出。
+[Instruction-2: Adaptation Necessity Assessment]
+    [Command-2.1] Check <Adaptation Guidance> against the current code. If either (1) <Adaptation Guidance> explicitly states that no code change is required for this usage, or (2) the current code already satisfies the target SDK requirements, then no adaptation is needed; otherwise adaptation is required.
+    [IF no adaptation is required]
+        [Command-2.2] Output ONLY the JSON object below wrapped in a ```json Markdown code block, and do not execute subsequent instructions:
         [OUTPUT for Instruction-2]
             {
-                "适配建议": "当前变更无需进行适配",
-                "适配代码": "无"
+                "adaptation_advice": "Current usage already conforms to target version behavior; no adaptation required",
+                "adapted_code": "None"
             }
         [/OUTPUT]
     [ELSE]
-        [Command-2.3] 执行Instruction-3
+        [Command-2.3] Proceed to Instruction-3.
 [/Instruction-2]
 
-[Instruction-3 API变更自动适配]
-	[Command-3.1] 给定的代码是一段使用了<Preview API Name>的<Preview Code>。<Preview API Name>在新版本发生了变化，变化情况如下所示：
-		（1）变更行为：{{title}}。
-		（2）变更影响：从变更之前“<Preview API Behavior>”变更为“<New API Behavior>”
-    [Command-3.2] 根据<适配指导>和<API usage>中的内容制定代码的修改方案，修改方案中考虑两个要求：（1）API的调用方式符合新版本的方式；（2）修改后要保证代码的整体逻辑、整体功能和输出结果不变，与修改前保持一致；
-    [Command-3.3] 按照修改方案直接对<Preview Code>修改。
-    [Command-3.4] 输出修改后的全部代码，并在修改的代码行同一行后添加注释，注释的格式为：“修改：+解释修改的原因与内容”。如果修改的内容属于某一函数内部具体的代码行，则注释加在该代码行同一行后；如果修改的是整个函数（包括新增函数），则注释加在函数名同一行之后。
-    [OUTPUT for Instruction-3 注意：输出以下json格式，用markdown包裹]
+[Instruction-3: Step Planning and Patch Generation]
+    [Command-3.1] The supplied <Preview Code> invokes <Preview API Name>, which evolved in API {{New API level}} as follows:
+        (1) Change Summary: {{title}}.
+        (2) Behavioral Impact: Changed from "<Preview API Behavior>" to "<New API Behavior>".
+    [Command-3.2] Formulate a modification plan using <Adaptation Guidance> and <API usage> satisfying two requirements: (1) conform to the target SDK's API specification and calling protocol; and (2) preserve the original application logic, side effects, and observable outputs.
+    [Command-3.3] Apply the modification plan directly to <Preview Code>.
+    [Command-3.4] Output the complete updated code snippet, appending an inline comment on each modified line (or after the function signature if an entire function is added or rewritten) in the format: `// Modified: <explanation of the reason and summary of the change>`.
+    [OUTPUT for Instruction-3: wrap the JSON object below in a ```json Markdown code block]
             {
-                "适配建议": "需要适配",
-                "适配代码": "修改后并添加了注释的代码"
+                "adaptation_advice": "Adaptation required",
+                "adapted_code": "<complete updated code with inline modification comments>"
             }
     [/OUTPUT]
 [/Instruction-3]"""
-    parser = argparse.ArgumentParser(description="Stage 2: Knowledge-guided AST/scene reasoning and code adaptation.")
+    parser = argparse.ArgumentParser(description="Stage 2: Impact condition alignment, step planning, and code adaptation.")
     parser.add_argument(
         "--position-csv",
         default=str(Path(__file__).resolve().parent / "output" / "position.csv"),
